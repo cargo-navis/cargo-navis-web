@@ -30,6 +30,12 @@ const nextConfig = {
   // the app: block lists match common ones (/ingest, /analytics, /posthog …). Its API paths end in a slash, which
   // Next would otherwise redirect away.
   skipTrailingSlashRedirect: true,
+  // Nothing in the app belongs in search results (www.cargo-navis.com is the public site), on every environment: the
+  // dashboard is behind login, and a driver link holds its access token. A header, not robots.txt `Disallow`, so
+  // crawlers still fetch pages and see it, and it also covers files and error pages.
+  async headers() {
+    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+  },
   async rewrites() {
     return [
       { source: '/cn-relay/static/:path*', destination: 'https://eu-assets.i.posthog.com/static/:path*' },
