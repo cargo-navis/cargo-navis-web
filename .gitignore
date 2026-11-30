@@ -53,3 +53,4 @@ next-env.d.ts
 
 # Vitest browser mode (failure screenshots)
 /.vitest/
+.env*
