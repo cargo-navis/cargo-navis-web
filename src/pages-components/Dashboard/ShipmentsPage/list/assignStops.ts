@@ -11,6 +11,8 @@ import type { Cargo, LoadingAddress } from '@/lib/api';
 import type { CargoStopDate } from '@/lib/api/vehicleStops';
 import { DateTimeFormat, formatDateString } from '@/lib/utils/date';
 
+import { cargoLoadUnloadDatesMessage } from '../NewShipmentPage/schema';
+
 export interface AssignStop {
   key: string;
   address: LoadingAddress;
@@ -97,6 +99,47 @@ export function cargoStopDatesFor(
     loadingDate: dateOf(cargo.id, 'loading'),
     unloadingDate: dateOf(cargo.id, 'unloading'),
   }));
+}
+
+/**
+ * Per stop with a wrong date, the message: a teret's istovar stop dated before its utovar stop (the nalog form's rule,
+ * shown on both sides). The dispatcher can change any date on the page, so the prefilled order is not enough.
+ */
+export function stopDateErrors(stops: AssignStop[], dates: Record<string, string | null>): Record<string, string> {
+  const errors: Record<string, string> = {};
+  for (const stop of stops) {
+    const date = dates[stop.key];
+    if (!date) continue;
+    for (const cargoId of stop.unloadingCargoIds) {
+      const loading = stops.find((item) => item.loadingCargoIds.includes(cargoId));
+      const loadingDate = loading ? dates[loading.key] : null;
+      if (!loading || !loadingDate || date >= loadingDate) continue;
+      errors[stop.key] ??= cargoLoadUnloadDatesMessage('unloading', loadingDate);
+      errors[loading.key] ??= cargoLoadUnloadDatesMessage('loading', date);
+    }
+  }
+  return errors;
+}
+
+/**
+ * The date that bounds a stop's, for the calendar dot and the hint under the date (as in the nalog form): for an
+ * istovar stop the latest utovar of its tereti (it can't be earlier), for a utovar stop the earliest istovar (it can't
+ * be later). A stop doing both is bounded as an istovar. Undefined without a dated other side.
+ */
+export function boundingStopDate(
+  stop: AssignStop,
+  stops: AssignStop[],
+  dates: Record<string, string | null>
+): { kind: Kind; date: string } | undefined {
+  const own: Kind = stop.unloadingCargoIds.length ? 'unloading' : 'loading';
+  const other: Kind = own === 'unloading' ? 'loading' : 'unloading';
+  const otherDates = cargoIds(stop, own)
+    .map((cargoId) => stops.find((item) => cargoIds(item, other).includes(cargoId)))
+    .map((item) => (item ? dates[item.key] : null))
+    .filter((date): date is string => !!date)
+    .sort();
+  const date = own === 'unloading' ? otherDates.at(-1) : otherDates[0];
+  return date ? { kind: other, date } : undefined;
 }
 
 /** `cargoStopDates` for the assign call, plus whether some stop has no date (then the page is needed). */

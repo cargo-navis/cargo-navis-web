@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { Cargo } from '@/lib/api';
 
-import { buildAssignStops, cargoStopDatesFor, defaultStopDates, getAssignStopDates } from './assignStops';
+import {
+  boundingStopDate,
+  buildAssignStops,
+  cargoStopDatesFor,
+  defaultStopDates,
+  getAssignStopDates,
+  stopDateErrors,
+} from './assignStops';
 
 // The basic merge (shared address + day, loading first) is in AssignVehiclePage/route.test.ts.
 
@@ -172,6 +179,61 @@ describe('cargoStopDatesFor', () => {
     expect(cargoStopDatesFor(cargos, stops, { 'A|Ulica A|2026-11-11': '2026-11-11' })).toEqual([
       { cargoId: 'c1', loadingDate: '2026-11-11', unloadingDate: null },
     ]);
+  });
+});
+
+describe('stopDateErrors', () => {
+  const cargos = [cargo('c1'), cargo('c2', { loadingAddress: address('C'), unloadingAddress: address('D') })];
+  const stops = buildAssignStops(cargos);
+
+  it('nothing when every istovar is on or after its utovar', () => {
+    expect(stopDateErrors(stops, defaultStopDates(stops, cargos))).toEqual({});
+    expect(stopDateErrors(stops, { ...defaultStopDates(stops, cargos), 'B|Ulica B|2026-11-13': '2026-11-11' })).toEqual(
+      {}
+    );
+  });
+
+  it('an istovar before its utovar: both stops, with the other date', () => {
+    const dates = { ...defaultStopDates(stops, cargos), 'B|Ulica B|2026-11-13': '2026-11-10' };
+    expect(stopDateErrors(stops, dates)).toEqual({
+      'A|Ulica A|2026-11-11': 'Utovar ne može biti nakon roka istovara (10.11.2026.).',
+      'B|Ulica B|2026-11-13': 'Rok istovara ne može biti prije utovara (11.11.2026.).',
+    });
+  });
+
+  it('nothing without a date on one side', () => {
+    expect(stopDateErrors(stops, { 'B|Ulica B|2026-11-13': '2026-11-10' })).toEqual({});
+  });
+});
+
+describe('boundingStopDate', () => {
+  // c1 and c2 load at A (11.11), c1 unloads at B (13.11), c2 at C (15.11).
+  const cargos = [cargo('c1'), cargo('c2', { unloadingAddress: address('C'), unloadingDueDate: '2026-11-15' })];
+  const stops = buildAssignStops(cargos);
+  const dates = defaultStopDates(stops, cargos);
+  const stop = (key: string) => stops.find((item) => item.key === key)!;
+
+  it('a utovar stop: the earliest istovar of its tereti', () => {
+    expect(boundingStopDate(stop('A|Ulica A|2026-11-11'), stops, dates)).toEqual({
+      kind: 'unloading',
+      date: '2026-11-13',
+    });
+  });
+
+  it('an istovar stop: the latest utovar of its tereti, from the edited dates', () => {
+    expect(boundingStopDate(stop('C|Ulica C|2026-11-15'), stops, dates)).toEqual({
+      kind: 'loading',
+      date: '2026-11-11',
+    });
+    expect(
+      boundingStopDate(stop('C|Ulica C|2026-11-15'), stops, { ...dates, 'A|Ulica A|2026-11-11': '2026-11-14' })
+    ).toEqual({ kind: 'loading', date: '2026-11-14' });
+  });
+
+  it('undefined without a date on the other side', () => {
+    expect(boundingStopDate(stop('B|Ulica B|2026-11-13'), stops, { ...dates, 'A|Ulica A|2026-11-11': null })).toBe(
+      undefined
+    );
   });
 });
 
