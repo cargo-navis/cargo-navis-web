@@ -17,13 +17,19 @@ describe('formatDate', () => {
   it('has no leading zeros and no spaces', () => {
     expect(formatDate(new Date(2026, 10, 7))).toBe('7.11.2026.');
     expect(formatDate('2026-01-05')).toBe('5.1.2026.');
-    expect(formatDateShort(new Date(2026, 10, 7))).toBe('7.11.');
-    expect(formatDateShort('2026-03-09T23:15:00')).toBe('9.3.');
+    expect(formatDateShort(new Date(2026, 10, 7), NOW)).toBe('7.11.');
+    expect(formatDateShort('2026-03-09T23:15:00', NOW)).toBe('9.3.');
+  });
+
+  it('keeps the year in the short form for other years', () => {
+    expect(formatDateShort('2025-12-31', NOW)).toBe('31.12.2025.');
+    expect(formatDateShort('2027-01-12', NOW)).toBe('12.1.2027.');
+    expect(formatDateTime(new Date(2027, 0, 12, 8, 42), { short: true, now: NOW })).toBe('12.1.2027. 08:42');
   });
 
   it('adds the time', () => {
     expect(formatDateTime(new Date(2026, 10, 7, 8, 42))).toBe('7.11.2026. 08:42');
-    expect(formatDateTime(new Date(2026, 10, 7, 8, 42), { short: true })).toBe('7.11. 08:42');
+    expect(formatDateTime(new Date(2026, 10, 7, 8, 42), { short: true, now: NOW })).toBe('7.11. 08:42');
   });
 });
 

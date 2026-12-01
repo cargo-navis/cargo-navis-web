@@ -300,6 +300,10 @@ describe('formatStopDate', () => {
     expect(formatStopDate('2026-10-22', now)).toBe('čet. 22.10.');
   });
 
+  it('adds the year for other years', () => {
+    expect(formatStopDate('2027-01-12', now)).toBe('uto. 12.1.2027.');
+  });
+
   it('returns "Bez datuma" for null', () => {
     expect(formatStopDate(null, now)).toBe('Bez datuma');
   });

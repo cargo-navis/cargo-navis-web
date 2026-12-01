@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 
 import type { Granularity } from '@/lib/api';
-import { formatDate, formatDateShort } from '@/lib/utils/date';
+import { formatDate, formatDayMonth } from '@/lib/utils/date';
 
 dayjs.extend(isoWeek);
 
@@ -42,7 +42,7 @@ const MONTHS_LONG = [
 const yearSuffix = (year: number, now: Date) => (year === now.getFullYear() ? '' : ` ’${String(year).slice(2)}`);
 
 export interface PeriodLabel {
-  /** On the axis: „10.11.”, „T46”, „Stu”, „2026”. */
+  /** On the axis: „10.11.”, „1.1. ’25”, „T46”, „Stu”, „2026”. */
   label: string;
   /** In the tooltip and the table view: „utorak, 10.11.2026.”, „46. tjedan 2026. · 9.11. – 15.11.2026.” … */
   long: string;
@@ -56,7 +56,7 @@ export function periodLabel(period: string, granularity: Granularity, now = new 
     case 'day': {
       const day = dayjs(period);
       return {
-        label: formatDateShort(day.toDate()),
+        label: `${formatDayMonth(period)}${yearSuffix(day.year(), now)}`,
         long: `${day.locale('hr').format('dddd')}, ${formatDate(period)}`,
       };
     }
@@ -68,7 +68,7 @@ export function periodLabel(period: string, granularity: Granularity, now = new 
       const year = start.isoWeekYear();
       return {
         label: `T${week}${yearSuffix(year, now)}`,
-        long: `${week}. tjedan ${year}. · ${formatDateShort(start.toDate())} – ${formatDate(end.toDate())}`,
+        long: `${week}. tjedan ${year}. · ${formatDayMonth(start.toDate())} – ${formatDate(end.toDate())}`,
       };
     }
     case 'month': {

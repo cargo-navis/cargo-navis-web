@@ -262,7 +262,7 @@ function RouteRow({
   children: React.ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-[4.25rem_1rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)]">
+    <li className="grid grid-cols-[5rem_1rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)]">
       <div className="pt-4">{date}</div>
       <div className="flex flex-col items-center">
         <span className={cn('h-4 w-0.5 shrink-0', fromAbove ? STATUS_BAR[fromAbove] : 'bg-transparent')} />

@@ -42,8 +42,8 @@ describe('numbers', () => {
 describe('periodLabel · day', () => {
   it.each([
     ['2026-11-15', { label: '15.11.', long: 'nedjelja, 15.11.2026.' }],
-    ['2025-01-01', { label: '1.1.', long: 'srijeda, 1.1.2025.' }],
-    ['2028-02-29', { label: '29.2.', long: 'utorak, 29.2.2028.' }],
+    ['2025-01-01', { label: '1.1. ’25', long: 'srijeda, 1.1.2025.' }],
+    ['2028-02-29', { label: '29.2. ’28', long: 'utorak, 29.2.2028.' }],
   ])('%s', (period, label) => expect(periodLabel(period, 'day', TODAY)).toEqual(label));
 });
 

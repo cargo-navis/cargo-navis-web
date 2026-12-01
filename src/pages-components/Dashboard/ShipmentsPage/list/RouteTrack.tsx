@@ -70,7 +70,7 @@ function groupBy<T>(items: T[], key: (item: T) => string) {
 /** One date, or „11.11.–12.11.” when merged cargos have different dates. */
 function endpointDates(dates: (string | null)[]) {
   const sorted = [...new Set(dates.filter((date): date is string => !!date))].sort();
-  const labels = [...new Set(sorted.map(formatDateShort))];
+  const labels = [...new Set(sorted.map((date) => formatDateShort(date)))];
   return {
     date: labels.length > 1 ? `${labels[0]}–${labels[labels.length - 1]}` : (labels[0] ?? '—'),
     firstDate: sorted[0] ?? null,

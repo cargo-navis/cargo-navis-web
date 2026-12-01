@@ -168,7 +168,7 @@ export function RoutePanel({
                   </span>
                   <div className="mb-2 flex min-w-0 flex-1 flex-col gap-0.5 rounded-lg bg-primary/5 px-3 py-2 text-sm ring-1 ring-primary/30 dark:bg-primary/15">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="w-12 shrink-0 text-xs tabular-nums">{formatDateShort(item.stop.date!)}</span>
+                      <span className="min-w-12 shrink-0 text-xs tabular-nums">{formatDateShort(item.stop.date!)}</span>
                       <KindLabels kinds={item.stop.kinds} />
                       <Badge size="sm" tone="brand">
                         Novo · #{orderNumber}
@@ -219,7 +219,7 @@ export function RoutePanel({
                   )}
                 >
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="w-12 shrink-0 text-xs tabular-nums">
+                    <span className="min-w-12 shrink-0 text-xs tabular-nums">
                       {stop.date ? formatDateShort(stop.date) : 'Bez datuma'}
                     </span>
                     <KindLabels done={done} kinds={kinds} />
