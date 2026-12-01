@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { track } from '@/lib/analytics';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/utils/date';
@@ -307,6 +308,7 @@ function StopMenu({
   onChangeDriverFrom(): void;
 }) {
   const done = isDone(stop);
+  const shipments = shipmentsOf(stop);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -315,6 +317,20 @@ function StopMenu({
         <Icon icon="IconDots" size="s" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
+        {/* One per nalog on this stop, in a new tab (the Ruta stays open); the number only when there are several. */}
+        {shipments.map(({ shipment }) => (
+          <DropdownMenuItem
+            key={shipment.id}
+            render={<a href={`/dashboard/shipments/${shipment.id}`} rel="noopener noreferrer" target="_blank" />}
+            onClick={() => track('nalog opened', { entry: 'stop_menu' })}
+          >
+            <Icon icon="IconExternalLink" size="s" /> Otvori nalog
+            {shipments.length > 1 && (
+              <span className="text-muted-foreground tabular-nums">#{shipment.orderNumber}</span>
+            )}
+          </DropdownMenuItem>
+        ))}
+        {shipments.length > 0 && <DropdownMenuSeparator />}
         <DropdownMenuItem onClick={onEdit}>
           <Icon icon="IconPencil" size="s" /> Uredi
         </DropdownMenuItem>
