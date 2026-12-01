@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dateFilterPatch, isInDateFilter, readDateFilter, withOneDateFilter } from './dateFilter';
+import { dateFilterPatch, dateFilterSort, isInDateFilter, readDateFilter, withOneDateFilter } from './dateFilter';
 
 describe('readDateFilter', () => {
   it('no dates: none', () => {
@@ -84,5 +84,19 @@ describe('isInDateFilter', () => {
     expect(isInDateFilter(null, sutra)).toBe(false);
     expect(isInDateFilter(undefined, sutra)).toBe(false);
     expect(isInDateFilter('2027-01-01', { type: 'loading', from: '2026-11-14' })).toBe(true);
+  });
+});
+
+describe('dateFilterSort', () => {
+  it('a range or a start only: earliest first, by the type’s date', () => {
+    expect(dateFilterSort({ type: 'any', from: '2026-11-01', to: '2026-11-07' })).toBe('activityDate,asc');
+    expect(dateFilterSort({ type: 'loading', from: '2026-11-01' })).toBe('loadingReadyDate,asc');
+    expect(dateFilterSort({ type: 'unloading', from: '2026-11-01', to: '2026-11-01' })).toBe('unloadingDueDate,asc');
+  });
+
+  it('an end only: latest first, so the first page is the days just before it', () => {
+    expect(dateFilterSort({ type: 'any', to: '2026-11-01' })).toBe('activityDate,desc');
+    expect(dateFilterSort({ type: 'loading', to: '2026-11-01' })).toBe('loadingReadyDate,desc');
+    expect(dateFilterSort({ type: 'unloading', to: '2026-11-01' })).toBe('unloadingDueDate,desc');
   });
 });

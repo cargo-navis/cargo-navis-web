@@ -4,7 +4,7 @@ import { InvoiceStatus, LoadStatus } from '@/lib/api/shipments';
 import { useShipments } from '@/lib/hooks';
 
 import { useShipmentsFiltersContext } from '../providers/ShipmentsFiltersProvider';
-import { DATE_FILTER_SORT, readDateFilter } from '../shared/dateFilter';
+import { dateFilterSort, readDateFilter } from '../shared/dateFilter';
 import { usePaginationQueryParamState } from './usePaginationQueryParamState';
 import { useShipmentsSortLocalStorage } from './useShipmentsSortLocalStorage';
 
@@ -33,8 +33,9 @@ export function useShipmentsPageData() {
       unloadingDueDateTo: filters.unloadingDueDateTo,
       page,
       size: pageSize,
-      // No sort picked + a date range: by date, earliest first („Po datumu” in the sort select).
-      sort: sort || (dateFilter ? DATE_FILTER_SORT[dateFilter.type] : undefined),
+      // No sort picked + a date range: by date („Po datumu” in the sort select; earliest first, latest first with an
+      // end only). A picked sort always wins.
+      sort: sort || (dateFilter ? dateFilterSort(dateFilter) : undefined),
     },
     enabled: isPaginationReady && isSortReady && !isApplyingUrlFilters,
     placeholderData: keepPreviousData,

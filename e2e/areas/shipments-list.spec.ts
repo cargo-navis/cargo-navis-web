@@ -189,7 +189,16 @@ test.describe('Shipments list', () => {
     await expect(page.getByText('Utovar ili istovar: do 17.6.2026.')).toBeVisible();
     await expect.poll(() => lastQuery()?.get('activityDateTo')).toBe(day(1));
     expect(lastQuery()?.has('activityDateFrom')).toBe(false);
-    expect(lastQuery()?.get('sort')).toBe('activityDate,asc');
+    // No sort picked: latest first, so an end date opens on the days just before it (not the oldest shipments).
+    expect(lastQuery()?.get('sort')).toBe('activityDate,desc');
+    await expect(page.getByRole('combobox', { name: 'Poredaj' })).toHaveText('Po datumu');
+    await expect.poll(() => orderNumbers(page)).toEqual(['2026/0102', '2026/0101', '2026/0099']);
+
+    // A picked sort wins.
+    await page.getByRole('combobox', { name: 'Poredaj' }).click();
+    await page.getByRole('option', { name: 'Spremno za utovar ↑' }).click();
+    await expect.poll(() => lastQuery()?.get('sort')).toBe('loadingReadyDate,asc');
+    expect(lastQuery()?.get('activityDateTo')).toBe(day(1));
     await expect.poll(() => orderNumbers(page)).toEqual(['2026/0099', '2026/0101', '2026/0102']);
   });
 

@@ -27,11 +27,11 @@ export const DATE_FILTER_TYPE_LABEL: Record<DateFilterType, string> = {
   unloading: 'Istovar',
 };
 
-/** While a range is on and no sort was picked: by date, earliest first (any: the date that matched). */
-export const DATE_FILTER_SORT: Record<DateFilterType, string> = {
-  any: 'activityDate,asc',
-  loading: 'loadingReadyDate,asc',
-  unloading: 'unloadingDueDate,asc',
+/** The sort field of each type (any: the date that matched). */
+const DATE_FILTER_SORT_FIELD: Record<DateFilterType, string> = {
+  any: 'activityDate',
+  loading: 'loadingReadyDate',
+  unloading: 'unloadingDueDate',
 };
 
 export interface DateFilter {
@@ -39,6 +39,15 @@ export interface DateFilter {
   /** YYYY-MM-DD; one may be missing (old links: „from 14.11.”). */
   from?: string;
   to?: string;
+}
+
+/**
+ * While a range is on and no sort was picked: by date, earliest first. With an end only („Do 1.11.”) latest first, so
+ * the first page shows the days just before that end; earliest first, every end date opened on the same oldest
+ * shipments.
+ */
+export function dateFilterSort(filter: DateFilter): string {
+  return `${DATE_FILTER_SORT_FIELD[filter.type]},${filter.to && !filter.from ? 'desc' : 'asc'}`;
 }
 
 /** The active date filter, if any. */
