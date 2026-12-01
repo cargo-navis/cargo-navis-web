@@ -98,9 +98,17 @@ export interface AnalyticsEvents {
   'column toggled': { column: string; visible: boolean };
   'nalog tab opened': { tab: 'pregled' | 'dokumenti' | 'napomene' };
   // row_icon / row_client / row_number: the open icon (row hover), the client name, the number in the Nalog column;
-  // row_new_tab: ⌘ / Ctrl / middle click on the row.
+  // row_new_tab: ⌘ / Ctrl / middle click on the row; stop_menu: the menu on a stop card.
   'nalog opened': {
-    entry: 'quick_look' | 'row_menu' | 'new_tab' | 'row_icon' | 'row_client' | 'row_number' | 'row_new_tab';
+    entry:
+      | 'quick_look'
+      | 'row_menu'
+      | 'new_tab'
+      | 'stop_menu'
+      | 'row_icon'
+      | 'row_client'
+      | 'row_number'
+      | 'row_new_tab';
   };
   'nalog edit opened': { entry: 'quick_look' | 'row_menu' };
   'document added': { entry: 'nalog' | 'stop'; file_count: number };

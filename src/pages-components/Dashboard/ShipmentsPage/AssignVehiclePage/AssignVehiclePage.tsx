@@ -2,7 +2,7 @@
  * Dodijeli vozilo (DECISIONS §5, lab /assign) — a page instead of today's AssignVehicleModal + SelectDriverDialog +
  * NotifyDriversDialog: /dashboard/shipments/[id]/assign, `?created=1` right after „Kreiraj nalog” (Korak 2 od 2, with
  * „Preskoči”), else from Nalog detail („Odustani”). Left: the nalog and its utovari / istovari with prefilled, editable
- * dates (one per address, the earliest of its tereta, as today). Right: the vehicle dropdown (where it will be on the
+ * dates (one stop per address and day, see assignStops.ts). Right: the vehicle dropdown (where it will be on the
  * loading day, what it already has on these days; vehicles without conflicts first), the driver (required when the
  * vehicle has none — KAN-145 `driverId`), and the vehicle's vertical route with the new stops. Sticky bar: vehicle ·
  * driver, „Obavijesti vozača”, Preskoči / Odustani, „Dodijeli KC 123-AB”. Same calls as today: assignShipmentToVehicle,
@@ -20,11 +20,11 @@ import { DatePicker } from '@/components/shared/date-picker';
 import { ENTITY_ICON } from '@/components/shared/entity-icons';
 import { EntityNotFound, isNotFoundError } from '@/components/shared/not-found';
 import { Panel } from '@/components/shared/panel';
-import { StopKindLabel } from '@/components/shared/stop-kind';
+import { STOP_KIND, type StopKind, StopKindLabel } from '@/components/shared/stop-kind';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldError } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError } from '@/components/ui/field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { track } from '@/lib/analytics';
 import type { Employee, Shipment, Vehicle } from '@/lib/api';
@@ -36,11 +36,19 @@ import {
   useVehicleStopsByVehicle,
 } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/utils/date';
 import { plural } from '@/lib/utils/plural';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 
 import { getDriversNotifiedToast, getStopDriverIds } from '../driverNotifications';
-import { type AssignStop, buildAssignStops, cargoStopDatesFor, defaultStopDates } from '../list/assignStops';
+import {
+  type AssignStop,
+  boundingStopDate,
+  buildAssignStops,
+  cargoStopDatesFor,
+  defaultStopDates,
+  stopDateErrors,
+} from '../list/assignStops';
 import { NalogFormHeader, NalogFormProblem } from '../NewShipmentPage/NalogFormLayout';
 import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
@@ -175,6 +183,8 @@ function AssignContent({
   const [driverId, setDriverId] = React.useState<string>();
   const [notify, setNotify] = React.useState(true);
   const [tried, setTried] = React.useState(false);
+  // The stop whose date was changed last: a wrong order is reported on it, not on the other side too.
+  const [lastChanged, setLastChanged] = React.useState<string>();
 
   const cargoIndex = React.useMemo(
     () => new Map(shipment.cargo.map((cargo, index) => [cargo.id, index + 1])),
@@ -191,7 +201,13 @@ function AssignContent({
 
   // Every vehicle that can drive a nalog (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
-    const stopsByVehicle = new Map((groups ?? []).map((group) => [group.vehicleId, group.stops]));
+    // Without this nalog's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
+    // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
+    const isOwn = (stop: VehicleStop) =>
+      [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
+    const stopsByVehicle = new Map(
+      (groups ?? []).map((group) => [group.vehicleId, group.stops.filter((stop) => !isOwn(stop))])
+    );
     return motorVehicles.map((vehicle: Vehicle) => {
       const stops = stopsByVehicle.get(vehicle.id) ?? [];
       const driverOfVehicle = vehicleDriverId(stops, employeesById);
@@ -202,11 +218,21 @@ function AssignContent({
         driverName: driverOfVehicle ? employeesById.get(driverOfVehicle)?.fullName : undefined,
       };
     });
-  }, [groups, motorVehicles, employeesById]);
+  }, [groups, motorVehicles, employeesById, shipment.id]);
 
   const row = rows.find((item) => item.vehicle.id === vehicleId);
   const driver = driverId ? employeesById.get(driverId) : undefined;
   const missingDates = assignStops.filter((stop) => !dates[stop.key]);
+  // An istovar dated before its utovar: both stops are wrong, the message shows right away on the one changed last
+  // (the other keeps its hint with the bound). Prefilled dates already in the wrong order: on the istovar, as the form.
+  const dateErrors = stopDateErrors(assignStops, dates);
+  const wrongDates = assignStops.filter((stop) => dateErrors[stop.key]);
+  const shownDateError = (stop: AssignStop) => {
+    if (!dateErrors[stop.key]) return undefined;
+    const onLastChanged = lastChanged !== undefined && !!dateErrors[lastChanged];
+    const shown = onLastChanged ? stop.key === lastChanged : stop.unloadingCargoIds.length > 0;
+    return shown ? dateErrors[stop.key] : undefined;
+  };
   const driverMissing = !!row && !row.driverId && !driverId;
 
   function selectVehicle(next: string | undefined) {
@@ -221,12 +247,12 @@ function AssignContent({
   }
 
   async function handleAssign() {
-    if (!row || missingDates.length || driverMissing) {
+    if (!row || missingDates.length || wrongDates.length || driverMissing) {
       setTried(true);
       const firstId = !row
         ? 'assign-vehicle'
-        : missingDates.length
-          ? `assign-date-${missingDates[0].key}`
+        : missingDates.length || wrongDates.length
+          ? `assign-date-${(missingDates[0] ?? assignStops.find(shownDateError) ?? wrongDates[0]).key}`
           : 'assign-driver';
       document.getElementById(firstId)?.focus();
       return;
@@ -237,7 +263,7 @@ function AssignContent({
       assigned = await assignShipment({
         shipmentId: shipment.id,
         vehicleId: row.vehicle.id,
-        cargoStopDates: cargoStopDatesFor(shipment.cargo, dates),
+        cargoStopDates: cargoStopDatesFor(shipment.cargo, assignStops, dates),
         // Only when it differs from the vehicle's: otherwise the stops inherit it (KAN-145).
         driverId: driverId && driverId !== row.driverId ? driverId : undefined,
       });
@@ -306,12 +332,16 @@ function AssignContent({
             <ol className="divide-y">
               {assignStops.map((stop) => (
                 <StopRow
+                  bound={boundingStopDate(stop, assignStops, dates)}
                   cargoLabel={cargoLabel(stop, cargoIndex)}
                   date={dates[stop.key] ?? null}
-                  invalid={tried && !dates[stop.key]}
+                  error={tried && !dates[stop.key] ? 'Odaberi datum.' : shownDateError(stop)}
                   key={stop.key}
                   stop={stop}
-                  onDate={(date) => setDates((current) => ({ ...current, [stop.key]: date }))}
+                  onDate={(date) => {
+                    setLastChanged(stop.key);
+                    setDates((current) => ({ ...current, [stop.key]: date }));
+                  }}
                 />
               ))}
             </ol>
@@ -389,7 +419,11 @@ function AssignContent({
             {fromCreate ? 'Preskoči' : 'Odustani'}
           </Button>
           <Button disabled={isLeaving} loading={isAssigning || isNotifying} onClick={() => void handleAssign()}>
-            {row ? (
+            {isAssigning ? (
+              'Dodjeljujem…'
+            ) : isNotifying ? (
+              'Obavještavam vozača…'
+            ) : row ? (
               <>
                 Dodijeli <span className="font-mono">{row.vehicle.registration}</span>
               </>
@@ -420,16 +454,26 @@ function cargoLabel(stop: AssignStop, cargoIndex: Map<string, number>) {
 function StopRow({
   stop,
   date,
+  bound,
   cargoLabel: label,
-  invalid,
+  error,
   onDate,
 }: {
   stop: AssignStop;
   date: string | null;
+  /** The other side's date this one can't cross (dot in the calendar, hint below), as in the nalog form. */
+  bound?: { kind: StopKind; date: string };
   cargoLabel?: string;
-  invalid: boolean;
+  error?: string;
   onDate(date: string | null): void;
 }) {
+  const marked = bound
+    ? {
+        date: dayjs(bound.date).toDate(),
+        label: bound.kind === 'loading' ? 'Utovar' : 'Rok istovara',
+        dotClassName: STOP_KIND[bound.kind].dot,
+      }
+    : undefined;
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -447,14 +491,24 @@ function StopRow({
           </span>
         </span>
       </span>
-      {/* Prefilled from the tereta (earliest date at this address), as today; change it here if needed. */}
+      {/* Prefilled from the tereti's dates at this address on this day; change it here if needed. */}
       <DatePicker
         id={`assign-date-${stop.key}`}
-        invalid={invalid}
+        invalid={!!error}
+        marked={marked}
         value={date ? dayjs(date).toDate() : null}
         onChange={(next) => onDate(next ? dayjs(next).format('YYYY-MM-DD') : null)}
       />
-      {invalid && <FieldError>Odaberi datum.</FieldError>}
+      {error ? (
+        <FieldError>{error}</FieldError>
+      ) : (
+        bound && (
+          <FieldDescription>
+            {bound.kind === 'loading' ? 'Najranije' : 'Najkasnije'} {formatDate(bound.date)} (
+            {bound.kind === 'loading' ? 'utovar' : 'istovar'})
+          </FieldDescription>
+        )
+      )}
     </li>
   );
 }
