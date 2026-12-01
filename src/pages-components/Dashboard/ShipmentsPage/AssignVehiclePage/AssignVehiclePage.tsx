@@ -2,7 +2,7 @@
  * Dodijeli vozilo (DECISIONS §5, lab /assign) — a page instead of today's AssignVehicleModal + SelectDriverDialog +
  * NotifyDriversDialog: /dashboard/shipments/[id]/assign, `?created=1` right after „Kreiraj nalog” (Korak 2 od 2, with
  * „Preskoči”), else from Nalog detail („Odustani”). Left: the nalog and its utovari / istovari with prefilled, editable
- * dates (one per address, the earliest of its tereta, as today). Right: the vehicle dropdown (where it will be on the
+ * dates (one stop per address and day, see assignStops.ts). Right: the vehicle dropdown (where it will be on the
  * loading day, what it already has on these days; vehicles without conflicts first), the driver (required when the
  * vehicle has none — KAN-145 `driverId`), and the vehicle's vertical route with the new stops. Sticky bar: vehicle ·
  * driver, „Obavijesti vozača”, Preskoči / Odustani, „Dodijeli KC 123-AB”. Same calls as today: assignShipmentToVehicle,
@@ -237,7 +237,7 @@ function AssignContent({
       assigned = await assignShipment({
         shipmentId: shipment.id,
         vehicleId: row.vehicle.id,
-        cargoStopDates: cargoStopDatesFor(shipment.cargo, dates),
+        cargoStopDates: cargoStopDatesFor(shipment.cargo, assignStops, dates),
         // Only when it differs from the vehicle's: otherwise the stops inherit it (KAN-145).
         driverId: driverId && driverId !== row.driverId ? driverId : undefined,
       });
@@ -447,7 +447,7 @@ function StopRow({
           </span>
         </span>
       </span>
-      {/* Prefilled from the tereta (earliest date at this address), as today; change it here if needed. */}
+      {/* Prefilled from the tereti's dates at this address on this day; change it here if needed. */}
       <DatePicker
         id={`assign-date-${stop.key}`}
         invalid={invalid}

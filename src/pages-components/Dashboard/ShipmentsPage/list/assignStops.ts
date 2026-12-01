@@ -1,7 +1,10 @@
 /**
- * The nalog's stops when assigning it to a vehicle, as today's AssignVehicleModal built them (shared by the Nalozi
- * quick-assign popover and the Dodijeli vozilo page). Cargos sharing an address make one stop; its date is the earliest
- * of those cargos' ready / due dates. Loading stops first, unloading-only stops after.
+ * The nalog's stops when assigning it to a vehicle (shared by the Nalozi quick-assign popover and the Dodijeli vozilo
+ * page). A stop is an address on a day, as the backend groups the new vehicle stops (street + postal code + date):
+ * tereti loaded / unloaded at the same address on the same day share a stop, the same address on another day is
+ * another stop (a vehicle that comes back to the utovar to unload a teret picked up elsewhere). An undated utovar /
+ * istovar makes its own undated stop (never guessed into a dated one: the dispatcher picks its date on the page).
+ * Ordered by date (undated last), utovari first on a day.
  */
 
 import type { Cargo, LoadingAddress } from '@/lib/api';
@@ -17,26 +20,49 @@ export interface AssignStop {
   unloadingCargoIds: string[];
 }
 
-function stopKey(address: Pick<LoadingAddress, 'postalCodeId' | 'streetName'>) {
-  return `${address.postalCodeId}|${address.streetName}`;
-}
+type Kind = 'loading' | 'unloading';
+
+const addressKey = (address: Pick<LoadingAddress, 'postalCodeId' | 'streetName'>) =>
+  `${address.postalCodeId}|${address.streetName}`;
+
+const dayOf = (date: string | null | undefined) => (date ? formatDateString(date, DateTimeFormat.IsoShort) : null);
+
+/** The cargo's own date for that side (YYYY-MM-DD), or null. */
+const cargoDay = (cargo: Cargo, kind: Kind) =>
+  dayOf(kind === 'loading' ? cargo.loadingReadyDate : cargo.unloadingDueDate);
+
+const cargoIds = (stop: AssignStop, kind: Kind) => (kind === 'loading' ? stop.loadingCargoIds : stop.unloadingCargoIds);
 
 export function buildAssignStops(cargos: Cargo[]): AssignStop[] {
-  const map = new Map<string, AssignStop>();
-  function add(address: LoadingAddress | undefined, cargo: Cargo, kind: 'loading' | 'unloading') {
-    if (!address) return;
-    const key = stopKey(address);
-    const stop = map.get(key) ?? { key, address, loadingCargoIds: [], unloadingCargoIds: [] };
-    stop[kind === 'loading' ? 'loadingCargoIds' : 'unloadingCargoIds'].push(cargo.id);
+  const sides = cargos.flatMap((cargo) =>
+    (['loading', 'unloading'] as const).flatMap((kind) => {
+      const address = kind === 'loading' ? cargo.loadingAddress : cargo.unloadingAddress;
+      return address ? [{ cargo, kind, address, day: cargoDay(cargo, kind) }] : [];
+    })
+  );
+  const stops = new Map<string, AssignStop & { day: string | null; order: number }>();
+  const add = ({ cargo, kind, address, day }: (typeof sides)[number], key: string) => {
+    const stop = stops.get(key) ?? {
+      key,
+      address,
+      day,
+      order: stops.size,
+      loadingCargoIds: [],
+      unloadingCargoIds: [],
+    };
+    cargoIds(stop, kind).push(cargo.id);
     stop.companyName ||= (kind === 'loading' ? cargo.loadingCompanyName : cargo.unloadingCompanyName) || undefined;
-    map.set(key, stop);
-  }
-  for (const cargo of cargos) {
-    add(cargo.loadingAddress, cargo, 'loading');
-    add(cargo.unloadingAddress, cargo, 'unloading');
-  }
+    stops.set(key, stop);
+  };
+  for (const side of sides) add(side, `${addressKey(side.address)}|${side.day ?? ''}`);
+
   const loadingFirst = (stop: AssignStop) => (stop.loadingCargoIds.length > 0 ? 0 : 1);
-  return [...map.values()].sort((a, b) => loadingFirst(a) - loadingFirst(b));
+  return [...stops.values()]
+    .sort((a, b) => {
+      if (a.day !== b.day) return !a.day ? 1 : !b.day ? -1 : a.day.localeCompare(b.day);
+      return loadingFirst(a) - loadingFirst(b) || a.order - b.order;
+    })
+    .map(({ day: _day, order: _order, ...stop }) => stop);
 }
 
 /** Each stop's date: the earliest loadingReadyDate / unloadingDueDate of its cargos (YYYY-MM-DD), or null. */
@@ -56,12 +82,20 @@ export function defaultStopDates(stops: AssignStop[], cargos: Cargo[]): Record<s
   );
 }
 
-/** `cargoStopDates` for the assign call from one date per stop. */
-export function cargoStopDatesFor(cargos: Cargo[], dates: Record<string, string | null>): CargoStopDate[] {
+/** `cargoStopDates` for the assign call: each teret's utovar / istovar takes the date of the stop it's in. */
+export function cargoStopDatesFor(
+  cargos: Cargo[],
+  stops: AssignStop[],
+  dates: Record<string, string | null>
+): CargoStopDate[] {
+  const dateOf = (cargoId: string, kind: Kind) => {
+    const stop = stops.find((item) => cargoIds(item, kind).includes(cargoId));
+    return stop ? (dates[stop.key] ?? null) : null;
+  };
   return cargos.map((cargo) => ({
     cargoId: cargo.id,
-    loadingDate: cargo.loadingAddress ? (dates[stopKey(cargo.loadingAddress)] ?? null) : null,
-    unloadingDate: cargo.unloadingAddress ? (dates[stopKey(cargo.unloadingAddress)] ?? null) : null,
+    loadingDate: dateOf(cargo.id, 'loading'),
+    unloadingDate: dateOf(cargo.id, 'unloading'),
   }));
 }
 
@@ -70,7 +104,7 @@ export function getAssignStopDates(cargos: Cargo[]): { cargoStopDates: CargoStop
   const stops = buildAssignStops(cargos);
   const dates = defaultStopDates(stops, cargos);
   return {
-    cargoStopDates: cargoStopDatesFor(cargos, dates),
+    cargoStopDates: cargoStopDatesFor(cargos, stops, dates),
     missingDates: stops.length === 0 || stops.some((stop) => !dates[stop.key]),
   };
 }
