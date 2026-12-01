@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dayLabel, groupByDay, groupWarnings, notificationsHref, tabFromQuery } from './notifications';
 
-const NOW = new Date(2026, 10, 19, 9, 30); // četvrtak 19.11.2026. 09:30
+const NOW = new Date(2026, 10, 19, 9, 30); // Thursday 19.11.2026. 09:30
 
 const at = (id: string, date: Date) => ({ id, createdAt: date.toISOString() });
 
@@ -32,7 +32,7 @@ describe('groupByDay', () => {
 });
 
 describe('dayLabel', () => {
-  it('says Danas / Jučer, else the short date (full date in other years)', () => {
+  it('says „Danas” / „Jučer”, else the short date (full date in other years)', () => {
     expect(dayLabel(new Date(2026, 10, 19, 0, 1), NOW)).toBe('Danas');
     expect(dayLabel(new Date(2026, 10, 18, 23, 59), NOW)).toBe('Jučer');
     expect(dayLabel(new Date(2026, 10, 7, 12), NOW)).toBe('7.11.');

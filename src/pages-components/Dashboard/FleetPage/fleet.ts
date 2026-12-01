@@ -3,8 +3,8 @@ import { daysFromToday, type ExpiryState, formatDate, getExpiryState } from '@/l
 import { plural } from '@/lib/utils/plural';
 
 /**
- * Flota (DECISIONS §5 „Flota”, lab /fleet): one page with type tabs (`?vrsta=<slug>`), vehicle page and form. Names,
- * labels and the deadline list every Flota screen shares.
+ * Fleet (DECISIONS §5 „Flota”, lab /fleet): one page with type tabs (`?vrsta=<slug>`), vehicle page and form. Names,
+ * labels and the deadline list every fleet screen shares.
  */
 
 export const FLEET_HREF = '/dashboard/fleet';
@@ -20,7 +20,7 @@ export interface VehicleTypeInfo {
   accusative: string;
   /** „Još nema poluprikolica”. */
   genitivePlural: string;
-  /** One line of meaning on the Vrsta radio card (which parts of the form appear). */
+  /** One line of meaning on the type („Vrsta”) radio card (which parts of the form appear). */
   description: string;
 }
 
@@ -91,9 +91,9 @@ const OLD_LIST_PATHS: Record<string, string> = {
 };
 export const oldListRedirect = (id: string): string | undefined => OLD_LIST_PATHS[id];
 
-/** Engine fields (Motor, tahograf, vatrogasni aparat, ADR): everything but a poluprikolica. */
+/** Engine fields (engine, tachograph, fire extinguisher, ADR): everything but a semi-trailer. */
 export const hasEngine = (type: VehicleEnum) => type !== VehicleEnum.TRAILER;
-/** Utovarni prostor (capacity, dimensions, Code XL, rampa, oprema): everything but a tegljač. */
+/** Load space (capacity, dimensions, Code XL, ramp, equipment): everything but a truck. */
 export const hasLoadSpace = (type: VehicleEnum) => type !== VehicleEnum.TRUCK;
 
 /** Croatian names (today's form shows the English ones: Tilt Truck, Cistern, Undercarriage for containers). */
@@ -106,7 +106,7 @@ export const LOAD_LABEL: Record<VehicleLoadEnum, string> = {
   [VehicleLoadEnum.KIPER]: 'Kiper',
 };
 
-/** Load types a type can have (as today: a solo kamion is never a cisterna or a kontejnerska šasija). */
+/** Load types a type can have (as today: a solo truck is never a tanker or a container chassis). */
 export function loadTypesFor(type: VehicleEnum): VehicleLoadEnum[] {
   const all = Object.keys(LOAD_LABEL) as VehicleLoadEnum[];
   if (type !== VehicleEnum.SOLO_TRUCK) return all;
@@ -210,7 +210,7 @@ export function formatDimensions(vehicle: Pick<Vehicle, 'dimensions'>) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Rokovi
+// Deadlines
 // ---------------------------------------------------------------------------------------------------------------------
 
 type DeadlineKey =
@@ -228,7 +228,10 @@ type DeadlineKey =
   | 'bigServiceExpiryDate'
   | 'tiresReplacementExpiryDate';
 
-/** Every deadline with the types it applies to (as today's form: tahograf, PP aparat, ADR not on poluprikolice; Code XL not on tegljači). */
+/**
+ * Every deadline with the types it applies to (as today's form: tachograph, fire extinguisher, ADR not on
+ * semi-trailers; Code XL not on trucks).
+ */
 export const DEADLINES: { key: DeadlineKey; label: string; group: string; appliesTo(type: VehicleEnum): boolean }[] = [
   { key: 'registrationExpiryDate', label: 'Registracija', group: 'Isprave', appliesTo: () => true },
   { key: 'mandatoryInsuranceExpiryDate', label: 'Obvezno osiguranje', group: 'Isprave', appliesTo: () => true },
@@ -273,18 +276,18 @@ export function problemsOf(vehicle: Vehicle, now: Date = new Date()) {
   };
 }
 
-/** Rokovi sort: more expired first, then more expiring soon. */
+/** Deadlines sort: more expired first, then more expiring soon. */
 export function deadlineSeverity(vehicle: Vehicle, now: Date = new Date()) {
   const { expired, soon } = problemsOf(vehicle, now);
   return expired.length * 100 + soon.length;
 }
 
-/** Rok is masculine: 1 istekao · 2 istekla · 5 isteklo. */
+/** „Rok” is masculine: 1 „istekao” · 2 „istekla” · 5 „isteklo”. */
 export const expiredWord = (count: number) => plural(count, ['istekao', 'istekla', 'isteklo']);
-/** 1 istječe · 2 istječu · 5 istječe (uskoro). */
+/** 1 „istječe” · 2 „istječu” · 5 „istječe” (soon). */
 export const soonWord = (count: number) => plural(count, ['istječe', 'istječu', 'istječe']);
 
-/** „Registracija: isteklo prije 8 d” / „Tahograf: istječe za 10 d” (Rokovi tooltip). */
+/** „Registracija: isteklo prije 8 d” / „Tahograf: istječe za 10 d” (deadlines tooltip). */
 export function deadlineSummary(deadline: Deadline, now: Date = new Date()) {
   const days = daysFromToday(deadline.date!, now);
   if (days < 0) return `${deadline.label}: isteklo prije ${-days} d`;
@@ -337,5 +340,5 @@ export function specsOf(vehicle: Vehicle) {
   return specs;
 }
 
-/** ADR chip in the header (a motor vehicle with an ADR date; its state is in Rokovi). */
+/** ADR chip in the header (a motor vehicle with an ADR date; its state is in the deadlines). */
 export const hasAdr = (vehicle: Vehicle) => hasEngine(vehicle.type) && !!vehicle.adrExpiryDate;

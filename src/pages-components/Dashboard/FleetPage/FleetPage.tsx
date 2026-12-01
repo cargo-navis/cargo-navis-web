@@ -50,14 +50,15 @@ import { DeadlinesCell } from './parts/DeadlinesCell';
 import { DeleteVehicleDialog } from './parts/DeleteVehicleDialog';
 
 /**
- * Flota (DECISIONS §5 „Flota”, lab /fleet „Popis”): one page with type tabs Sve · Tegljači · Poluprikolice · Solo
- * kamioni · Kombiji (+ counts) in `?vrsta=<slug>`; replaces Pregled flote and the 4 type pages (old URLs redirect in
- * next.config.mjs). Columns per tab, „Rokovi” (masculine agreement), search over registration (also without spaces),
- * brand and VIN, „Dodaj vozilo ▾”. One GET /api/fleet returns every type; tabs, search and sort run in the browser.
+ * Fleet (DECISIONS §5 „Flota”, lab /fleet „Popis”): one page with type tabs „Sve” · „Tegljači” · „Poluprikolice” ·
+ * „Solo kamioni” · „Kombiji” (+ counts) in `?vrsta=<slug>`; replaces the fleet overview and the 4 type pages (old URLs
+ * redirect in next.config.mjs). Columns per tab, „Rokovi” (masculine agreement), search over registration (also without
+ * spaces), brand and VIN, „Dodaj vozilo ▾”. One GET /api/fleet returns every type; tabs, search and sort run in the
+ * browser.
  */
 
 type Tab = 'all' | VehicleEnum;
-type SortKey = 'vehicle' | 'rokovi' | 'capacity';
+type SortKey = 'vehicle' | 'deadlines' | 'capacity';
 type Sort = { key: SortKey; dir: 'asc' | 'desc' } | null;
 
 const muted = <span className="text-muted-foreground">–</span>;
@@ -76,7 +77,7 @@ export const FleetPage = () => {
   useScrollRestoration('fleet', { isReady: !!vehicles });
 
   function setTab(next: Tab) {
-    const { vrsta: _vrsta, ...rest } = router.query;
+    const { vrsta: _type, ...rest } = router.query;
     const params = next === 'all' ? rest : { ...rest, vrsta: TYPE_OF[next].slug };
     setSort(null);
     void router.push({ pathname: router.pathname, query: params }, undefined, { shallow: true });
@@ -92,7 +93,7 @@ export const FleetPage = () => {
   const inTab = (vehicle: Vehicle) => tab === 'all' || vehicle.type === tab;
   const compare: Record<SortKey, (a: Vehicle, b: Vehicle) => number> = {
     vehicle: (a, b) => (a.registration ?? '').localeCompare(b.registration ?? '', 'hr'),
-    rokovi: (a, b) => deadlineSeverity(b) - deadlineSeverity(a),
+    deadlines: (a, b) => deadlineSeverity(b) - deadlineSeverity(a),
     capacity: (a, b) => (b.loadCapacity ?? 0) - (a.loadCapacity ?? 0),
   };
   // Default = by registration, as today (useVehicles sorts by it).
@@ -295,9 +296,9 @@ interface Column {
 
 /** „Sve” = what every type shares; a type tab adds its own. Every deadline goes into „Rokovi”. */
 function columnsFor(tab: Tab, sort: Sort, onSort: (sort: Sort) => void): Column[] {
-  const rokovi: Column = {
-    key: 'rokovi',
-    head: <SortHead label="Rokovi" sort={sort} sortKey="rokovi" onSort={onSort} />,
+  const deadlines: Column = {
+    key: 'deadlines',
+    head: <SortHead label="Rokovi" sort={sort} sortKey="deadlines" onSort={onSort} />,
     cell: (vehicle) => <DeadlinesCell vehicle={vehicle} />,
   };
   const type: Column = {
@@ -359,10 +360,10 @@ function columnsFor(tab: Tab, sort: Sort, onSort: (sort: Sort) => void): Column[
     cell: (vehicle) => (vehicle.ramp ? 'Da' : <span className="text-muted-foreground">Ne</span>),
   };
 
-  if (tab === VehicleEnum.TRUCK) return [euro, power, emptyWeight, rokovi];
-  if (tab === VehicleEnum.TRAILER) return [loadType, capacity, dimensions, rokovi];
-  if (tab === VehicleEnum.SOLO_TRUCK || tab === VehicleEnum.VAN) return [loadType, capacity, ramp, euro, rokovi];
-  return [type, loadSpace, rokovi];
+  if (tab === VehicleEnum.TRUCK) return [euro, power, emptyWeight, deadlines];
+  if (tab === VehicleEnum.TRAILER) return [loadType, capacity, dimensions, deadlines];
+  if (tab === VehicleEnum.SOLO_TRUCK || tab === VehicleEnum.VAN) return [loadType, capacity, ramp, euro, deadlines];
+  return [type, loadSpace, deadlines];
 }
 
 function SortHead({

@@ -40,7 +40,7 @@ export interface DriverStopDisponent {
   phoneNumber: string | null;
 }
 
-/** An order the driver has stops on, as listed in the Nalozi tab. */
+/** An order the driver has stops on, as listed in the shipments („Nalozi”) tab. */
 export interface DriverShipmentSummary {
   id: string;
   orderNumber: string;

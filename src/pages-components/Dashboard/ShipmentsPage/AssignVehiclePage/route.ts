@@ -1,6 +1,6 @@
 /**
- * What a vehicle looks like against the nalog being assigned (lab /assign `fitOf`, `timelineOf`): where it will be on
- * the loading day, what it already has on the new stops' days, and its route with the new stops slotted in by date.
+ * What a vehicle looks like against the shipment being assigned (lab /assign `fitOf`, `timelineOf`): where it will be
+ * on the loading day, what it already has on the new stops' days, and its route with the new stops slotted in by date.
  * Vehicle stops come from getVehicleStopsByVehicle: every unfinished stop + the last 5 finished ones per vehicle (the
  * backend ignores `limitPerVehicle`), so everything from today on is always there.
  */
@@ -11,7 +11,7 @@ import type { StopKind } from '@/components/shared/stop-kind';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
 import { isStopCompleted } from '@/lib/utils/vehicleStops';
 
-/** One stop of the nalog on this page: an address with its date (prefilled, editable). */
+/** One stop of the shipment on this page: an address with its date (prefilled, editable). */
 export interface NewStop {
   key: string;
   kinds: StopKind[];
@@ -21,7 +21,7 @@ export interface NewStop {
 
 export const dayOf = (date: string | null | undefined) => (date ? dayjs(date).format('YYYY-MM-DD') : null);
 
-/** Utovar and / or istovar at this stop (a stop can be both). */
+/** Loading and / or unloading at this stop (a stop can be both). */
 export function stopKinds(stop: Pick<VehicleStop, 'loadingCargos' | 'unloadingCargos'>): StopKind[] {
   const kinds: StopKind[] = [];
   if (stop.loadingCargos?.length) kinds.push('loading');

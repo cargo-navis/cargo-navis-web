@@ -19,8 +19,8 @@ import { RetryLine } from './RetryLine';
 const ROW_GRID = 'grid grid-cols-[1.25rem_minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-3 px-4 py-3';
 
 const KIND: Record<StopKind, { label: string; icon: 'IconPackageImport' | 'IconPackageExport'; tone: string }> = {
-  utovar: { label: 'Utovar', icon: 'IconPackageImport', tone: 'text-utovar' },
-  istovar: { label: 'Istovar', icon: 'IconPackageExport', tone: 'text-istovar' },
+  loading: { label: 'Utovar', icon: 'IconPackageImport', tone: 'text-loading' },
+  unloading: { label: 'Istovar', icon: 'IconPackageExport', tone: 'text-unloading' },
 };
 
 function StopRow({ stop, lookups }: { stop: TodayStop; lookups: Lookups }) {
@@ -103,7 +103,7 @@ function SkeletonRows() {
   );
 }
 
-/** „Danas”: today's utovari, then istovari; finished ones dimmed at the end of their group (lab /home). */
+/** „Danas”: today's loadings, then unloadings; finished ones dimmed at the end of their group (lab /home). */
 export function TodayPanel({
   stops,
   isError,
@@ -117,7 +117,7 @@ export function TodayPanel({
   lookups: Lookups;
   today: Date;
 }) {
-  const groups = (['utovar', 'istovar'] as const)
+  const groups = (['loading', 'unloading'] as const)
     .map((kind) => ({ kind, stops: (stops ?? []).filter((stop) => stop.kind === kind) }))
     .filter((group) => group.stops.length > 0);
 

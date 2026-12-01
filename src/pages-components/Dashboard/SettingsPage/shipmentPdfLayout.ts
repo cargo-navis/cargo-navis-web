@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the Tvrtka PDF preview, mirroring the backend nalog PDF (cargo-navis-api
+ * Pure helpers for the company PDF preview, mirroring the backend shipment PDF (cargo-navis-api
  * `GenerateShipmentPDFImpl` + `templates/shipment.html`): how it formats the tenant address, the footer line, the
  * terms lines, and how blocks flow onto A4 pages.
  */

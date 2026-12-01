@@ -41,7 +41,7 @@ export function getCargoLabel(cargo: CargoLike): string {
   return secondary ? `${primary} (${secondary})` : primary;
 }
 
-// 1, 21… paleta; 2–4, 22–24… palete; everything else paleta
+// 1, 21… „paleta”; 2–4, 22–24… „palete”; everything else „paleta”
 export function getPalletsNoun(count: number) {
   const lastDigit = count % 10;
   const lastTwoDigits = count % 100;

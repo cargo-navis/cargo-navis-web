@@ -52,7 +52,7 @@ function useEntityRange(data: PeriodsData) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Ukupno
+// Overview („Ukupno”)
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function Overview({ filters, data, today }: ViewProps) {
@@ -178,7 +178,7 @@ export function Overview({ filters, data, today }: ViewProps) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Vlastiti prijevoz
+// Own transport („Vlastiti prijevoz”)
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function Regular({ filters, data, today }: ViewProps) {
@@ -282,7 +282,7 @@ export function Regular({ filters, data, today }: ViewProps) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Agencijski nalozi
+// Agency shipments („Agencijski nalozi”)
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function Agency({ data, today }: ViewProps) {
@@ -308,8 +308,8 @@ export function Agency({ data, today }: ViewProps) {
   const totalCount = count?.totalAgency ?? sum(periods, (p) => p.countAgency);
   const revenue = price?.totalRevenueAgency ?? sum(periods, (p) => p.revenueAgency);
   const cost = price?.totalCostAgency ?? sum(periods, (p) => p.costAgency);
-  const ruc = revenue - cost;
-  const rucBefore = before?.price && before.price.totalRevenueAgency - before.price.totalCostAgency;
+  const totalMargin = revenue - cost;
+  const totalMarginBefore = before?.price && before.price.totalRevenueAgency - before.price.totalCostAgency;
 
   return (
     <div className="flex flex-col gap-4">
@@ -332,10 +332,10 @@ export function Agency({ data, today }: ViewProps) {
           value={eur(cost)}
         />
         <StatTile
-          delta={before && <Delta before={rucBefore} now={ruc} range={before.label} />}
+          delta={before && <Delta before={totalMarginBefore} now={totalMargin} range={before.label} />}
           label="RUC"
-          note={revenue ? `Marža ${percent((ruc / revenue) * 100)}` : undefined}
-          value={eur(ruc)}
+          note={revenue ? `Marža ${percent((totalMargin / revenue) * 100)}` : undefined}
+          value={eur(totalMargin)}
         />
       </StatTilesGrid>
       <div className="grid gap-4 2xl:grid-cols-2">

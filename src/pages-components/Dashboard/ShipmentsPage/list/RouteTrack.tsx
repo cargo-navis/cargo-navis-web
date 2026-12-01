@@ -3,10 +3,11 @@
  * and last stop, coloured by load status (grey waiting, red late, blue truck while loaded, green check unloaded).
  * Cargos sharing a loading or unloading point are drawn once with connected branches („auto” grouping = fewer rows).
  * Place layout picked in the lab: flag + postal + date chip on line 1, the name below (truncated).
- * Agency nalozi (`isAgency`): nobody reports, the dispatcher marks each teret by hand (routeData agencyRouteState) — no
- * red „Kasni”, no blue truck. All istovareno = green ✓ as own; all utovareno = green ✓ at the utovar, grey line; a date
+ * Agency shipments (`isAgency`): nobody reports, the dispatcher marks each cargo by hand (routeData agencyRouteState) —
+ * no red „Kasni”, no blue truck. All unloaded = green ✓ as own; all loaded = green ✓ at the loading, grey line; a date
  * passed and not marked = amber ring („Rok prošao · označi status”, date chip amber); otherwise grey.
- * With the Nalozi date filter on (`dateFilter`), the date chips in its range turn petrol: why the nalog is listed.
+ * With the Shipments date filter on (`dateFilter`), the date chips in its range turn petrol: why the shipment is
+ * listed.
  */
 
 import * as React from 'react';
@@ -201,7 +202,7 @@ function agencyEndpointStatus(point: Endpoint, side: Side): PointStatus {
   };
 }
 
-/** Own nalozi: as before (tracking from the Ruta). */
+/** Own shipments: as before (tracking from the route). */
 function ownEndpointStatus(point: Endpoint, side: Side): PointStatus {
   const { label, state } = endpointStatus(point, side);
   return { label, pill: TOOLTIP_PILL[state as keyof typeof TOOLTIP_PILL], icon: STATE[state].icon };
@@ -369,7 +370,7 @@ function TrackLine({ state, title }: { state: RouteState; title?: string }) {
   );
 }
 
-/** Hollow ring: a utovar / istovar not marked yet (grey), or its date passed (amber) — as the quick look's Relacija. */
+/** Hollow ring: a loading / unloading not marked yet (grey) or past its date (amber), as in „Relacija”. */
 function Ring({ overdue }: { overdue?: boolean }) {
   return (
     <span className="flex size-4 items-center justify-center">
@@ -389,7 +390,7 @@ const AGENCY_TITLE: Record<AgencyRouteState, string> = {
 };
 
 /**
- * Agency line: green only when everything is istovareno; a marked utovar gets its ✓ on the left and the line stays
+ * Agency line: green only when everything is unloaded; a marked loading gets its ✓ on the left and the line stays
  * grey (nobody tracks the vehicle); the amber ring sits at the end that needs a mark.
  */
 function AgencyTrackLine({ state }: { state: AgencyRouteState }) {
@@ -425,7 +426,7 @@ const CONNECTOR = {
   done: { bg: STATUS_BAR.done, border: STATUS_BORDER.done },
 };
 
-/** Colour of the shared part (trunk + bar + elbows) of a fan-out / fan-in; agency: green only once all istovareno. */
+/** Colour of the shared part (trunk + bar + elbows) of a fan-out / fan-in; agency: green only once all unloaded. */
 function trunkColor(group: RouteGroup, fanOut: boolean, isAgency?: boolean) {
   const cargos = group.left.flatMap((point) => point.cargos);
   if (isAgency) return agencyRouteState(cargos) === 'done' ? CONNECTOR.done : CONNECTOR.idle;
@@ -494,7 +495,8 @@ export function RouteTrack({
   if (!cargos.length) return <span className="text-muted-foreground">—</span>;
 
   return (
-    // Capped: the route column takes the table's spare width, and on wide screens utovar and istovar drifted far apart.
+    // Capped: the route column takes the table's spare width, and on wide screens loading and unloading drifted far
+    // apart.
     <DateFilterContext.Provider value={dateFilter}>
       <div className="flex max-w-[44rem] flex-col gap-3">
         {groups.map((group) => {

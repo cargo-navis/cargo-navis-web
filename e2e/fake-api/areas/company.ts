@@ -3,9 +3,9 @@ import type { Tenant } from '@/lib/api/tenant.d';
 import { day, serverNow } from '../../support/time';
 import { formField, noContent, ok, route } from '../http';
 import { newId, uuid } from '../ids';
-import { POSTAL_CODES, postalCode } from './ostalo';
+import { POSTAL_CODES, postalCode } from './misc';
 
-export function seedTvrtka(): Tenant & { logoUploads: number } {
+export function seedCompany(): Tenant & { logoUploads: number } {
   return {
     logoUploads: 0,
     id: uuid(901),
@@ -26,44 +26,44 @@ export function seedTvrtka(): Tenant & { logoUploads: number } {
   };
 }
 
-export const tvrtkaRoutes = [
-  route('GET', '/api/tenant', (_, db) => ok(tenant(db.tvrtka))),
+export const companyRoutes = [
+  route('GET', '/api/tenant', (_, db) => ok(tenant(db.company))),
   route('PUT', '/api/tenant', ({ body }, db) => {
     const { address, ...rest } = body ?? {};
-    Object.assign(db.tvrtka, rest);
-    if (address?.streetName) db.tvrtka.address.streetName = address.streetName;
+    Object.assign(db.company, rest);
+    if (address?.streetName) db.company.address.streetName = address.streetName;
     const code = POSTAL_CODES.find((item) => item.id === address?.postalCodeId);
     if (code)
-      Object.assign(db.tvrtka.address, {
+      Object.assign(db.company.address, {
         id: code.id,
         postalCode: code.postalCode,
         placeName: code.placeName,
         countryCode: code.countryCode,
       });
-    return ok(tenant(db.tvrtka));
+    return ok(tenant(db.company));
   }),
   // Each upload gets a new public URL, like the backend's (the app adds no cache-busting of its own). It points at a
   // real image of the app (public/logomark.png), so the <img> loads.
   route('POST', '/api/tenant/logo', (request, db) => {
-    db.tvrtka.logoUploads += 1;
+    db.company.logoUploads += 1;
     const name = formField(request, 'fileName') ?? formField(request, 'file') ?? 'logo.png';
-    db.tvrtka.logo = {
+    db.company.logo = {
       id: newId(),
       createdAt: serverNow(),
       name,
       mimeType: 'image/png',
       status: 'UPLOADED',
-      publicUrl: `/logomark.png?upload=${db.tvrtka.logoUploads}`,
+      publicUrl: `/logomark.png?upload=${db.company.logoUploads}`,
     };
-    return ok(tenant(db.tvrtka));
+    return ok(tenant(db.company));
   }),
   route('DELETE', '/api/tenant/logo', (_, db) => {
-    delete db.tvrtka.logo;
+    delete db.company.logo;
     return noContent();
   }),
 ];
 
 /** The tenant as the API returns it (without the test's bookkeeping). */
-function tenant({ logoUploads: _logoUploads, ...rest }: ReturnType<typeof seedTvrtka>): Tenant {
+function tenant({ logoUploads: _logoUploads, ...rest }: ReturnType<typeof seedCompany>): Tenant {
   return rest;
 }

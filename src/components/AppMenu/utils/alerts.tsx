@@ -72,7 +72,7 @@ const B = ({ children }: { children: ReactNode }) => <strong className="font-sem
 
 /**
  * Link target, one-line copy, icon and default tone of an alert. Used by the bell in the top bar and by the alert bars
- * on Početna.
+ * on Home.
  */
 export function getAlertItemData(alert: Alert) {
   const { ruleName, alertable } = alert;

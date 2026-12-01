@@ -1,4 +1,4 @@
-// Same rules as Moj račun: a password set from an invite is not weaker than one changed later.
+// Same rules as the account settings: a password set from an invite is not weaker than one changed later.
 import { PASSWORD_RULES, passwordRuleError } from '@/components/shared/password';
 
 import type { FormValues } from './types';

@@ -110,7 +110,7 @@ export interface RankingRow {
   revenue: number;
 }
 
-/** Top N by revenue with each one's share of these N (Klijenti, Vozači, Vozila). */
+/** Top N by revenue with each one's share of these N (clients, drivers, vehicles). */
 export function RankingTable({
   title,
   entity,
@@ -199,7 +199,7 @@ export interface ContractorRow {
   margin: number;
 }
 
-/** Podvozari by RUC; a loss in red with „Gubitak N %”. */
+/** Contractors by margin; a loss in red with „Gubitak N %”. */
 export function ContractorsTable({
   rows,
   dim,

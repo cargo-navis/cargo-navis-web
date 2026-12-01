@@ -6,10 +6,10 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { Skeleton } from '@/components/ui/skeleton';
 import { Icon, type IconType } from '@/ui';
 
-import type { NalogValues } from './values';
+import type { ShipmentFormValues } from './values';
 
 /** Back link + Sora title (lab /nalog-form header). */
-export function NalogFormHeader({
+export function ShipmentFormHeader({
   backHref,
   backLabel,
   title,
@@ -34,8 +34,8 @@ export function NalogFormHeader({
   );
 }
 
-/** First load: the form's shape (left card, two tereta cards). */
-export function NalogFormSkeleton() {
+/** First load: the form's shape (left card, two cargos cards). */
+export function ShipmentFormSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -63,7 +63,7 @@ export function NalogFormSkeleton() {
 }
 
 /** Something to say instead of the form (not found, not ready, failed to load). */
-export function NalogFormProblem({
+export function ShipmentFormProblem({
   icon = 'IconFileAlert',
   danger,
   title,
@@ -108,8 +108,8 @@ export function NalogFormProblem({
  * that: a background refetch must not reset what is being typed. A new `key` (another URL, e.g. /new?copyFromId=… →
  * /new) starts again.
  */
-export function useInitialValues(load: (() => Promise<NalogValues>) | null, key: string) {
-  const [state, setState] = React.useState<{ key: string; values: NalogValues | null; failed: boolean }>({
+export function useInitialValues(load: (() => Promise<ShipmentFormValues>) | null, key: string) {
+  const [state, setState] = React.useState<{ key: string; values: ShipmentFormValues | null; failed: boolean }>({
     key,
     values: null,
     failed: false,

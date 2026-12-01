@@ -12,13 +12,13 @@ import { isStopCompleted } from '@/lib/utils/vehicleStops';
 
 /**
  * Helpers over today's VehicleStop (lab /transports uses a simplified mock). A stop has no „kind” of its own: it is a
- * utovar when it loads cargo, an istovar when it unloads, both when it does both. The API returns a vehicle's stops in
- * route order, newest first.
+ * loading when it loads cargo, an unloading when it unloads, both when it does both. The API returns a vehicle's stops
+ * in route order, newest first.
  */
 
 export const isDone = isStopCompleted;
 
-/** Utovar and / or istovar, from the cargo the stop loads / unloads. Empty when it has no cargo yet. */
+/** Loading and / or unloading, from the cargo the stop loads / unloads. Empty when it has no cargo yet. */
 export function kindsOf(stop: VehicleStop): StopKind[] {
   const kinds: StopKind[] = [];
   if (stop.loadingCargos.length > 0) kinds.push('loading');
@@ -57,7 +57,7 @@ export function placeWithPostalCode(stop: VehicleStop) {
   return [address.postalCode, address.placeName].filter(Boolean).join(' ');
 }
 
-/** Companies at this address (from the cargo: loading company for utovari, unloading company for istovari). */
+/** Companies at this address (from the cargo: loading company for loadings, unloading company for unloadings). */
 export function companyOf(stop: VehicleStop) {
   const names = [
     ...stop.loadingCargos.map((cargo) => cargo.loadingCompanyName),
@@ -73,7 +73,7 @@ export interface StopShipment {
   cargo: string;
 }
 
-/** The stop's cargo grouped per nalog („#2041/2026 Podravka d.d. · 33 pal”). */
+/** The stop's cargo grouped per shipment („#2041/2026 Podravka d.d. · 33 pal”). */
 export function shipmentsOf(stop: VehicleStop): StopShipment[] {
   const map = new Map<
     string,

@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 
-import { extractDraft, NALOG, TERET } from '../fake-api/areas/nalozi';
-import { postalCode } from '../fake-api/areas/ostalo';
-import { KLIJENT, PODVOZAR } from '../fake-api/areas/partneri';
+import { postalCode } from '../fake-api/areas/misc';
+import { CLIENT, CONTRACTOR } from '../fake-api/areas/partners';
+import { CARGO, extractDraft, SHIPMENT } from '../fake-api/areas/shipments';
 import { expect, test } from '../support/test';
 import { day } from '../support/time';
 import { expectToast, pick } from '../support/ui';
@@ -12,9 +12,9 @@ const PDF = { name: 'Nalog Atlantic.pdf', mimeType: 'application/pdf', buffer: B
 /** The summary strip's „Ruta” card (route and dates line). */
 const routeCard = (page: Page) => page.getByText('Ruta', { exact: true }).first().locator('..');
 
-test.describe('Nalog detail', () => {
-  test('summary strip, tereti and the side panels of an own nalog', async ({ page }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.podravka}`);
+test.describe('Shipment detail', () => {
+  test('summary strip, cargo and the side panels of an own shipment', async ({ page }) => {
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}`);
     await expect(page.getByRole('heading', { level: 1, name: '2026/0101' })).toBeVisible();
     await expect(routeCard(page)).toContainText('Koprivnica → Split');
     await expect(routeCard(page)).toContainText('16.6. → 17.6.');
@@ -23,11 +23,11 @@ test.describe('Nalog detail', () => {
     await expect(page.getByText('Teret 1')).toBeVisible();
   });
 
-  test('summary dates: only utovar, only istovar, none', async ({ page, fakeApi }) => {
-    const cargo = fakeApi.db.nalozi.find((nalog) => nalog.id === NALOG.atlantic)!.cargo[0];
+  test('summary dates: only loading, only unloading, none', async ({ page, fakeApi }) => {
+    const cargo = fakeApi.db.shipments.find((shipment) => shipment.id === SHIPMENT.atlantic)!.cargo[0];
 
     cargo.unloadingDueDate = undefined;
-    await page.goto(`/dashboard/shipments/${NALOG.atlantic}`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.atlantic}`);
     await expect(routeCard(page)).toContainText('Utovar 17.6.');
 
     cargo.loadingReadyDate = undefined;
@@ -40,48 +40,48 @@ test.describe('Nalog detail', () => {
     await expect(routeCard(page)).toContainText('Bez datuma');
   });
 
-  test('agency nalog: podvozar, RUC and two tereti', async ({ page }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.agencija}`);
+  test('agency shipment: contractor, margin and two cargos', async ({ page }) => {
+    await page.goto(`/dashboard/shipments/${SHIPMENT.agency}`);
     await expect(page.getByRole('heading', { level: 1, name: '2026/0100' })).toBeVisible();
     await expect(page.getByText('Agencijski').first()).toBeVisible();
     await expect(page.getByText('Brzica prijevoz d.o.o.').first()).toBeVisible();
     await expect(page.getByText('#2026/0100-P')).toBeVisible();
     // 2100 € from Kraš, 1650 € to Brzica.
     await expect(page.getByText(/zarada 450/).first()).toBeVisible();
-    // The second teret has no dates: the strip shows utovar only, plus one more place.
+    // The second cargo has no dates: the strip shows the loading only, plus one more place.
     await expect(routeCard(page)).toContainText('Utovar 19.6.');
     await expect(page.getByText('Teret 1')).toBeVisible();
     await expect(page.getByText('Teret 2')).toBeVisible();
   });
 
   test('add a document', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.podravka}?tab=dokumenti`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}?tab=dokumenti`);
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
     await (await chooser).setFiles({ name: 'CMR 2026-0101.pdf', mimeType: 'application/pdf', buffer: PDF.buffer });
 
     await expectToast(page, 'Dokument dodan');
     await expect(page.getByText('CMR 2026-0101.pdf')).toBeVisible();
-    expect(fakeApi.calls('POST', `/api/shipments/${NALOG.podravka}/files`)).toHaveLength(1);
+    expect(fakeApi.calls('POST', `/api/shipments/${SHIPMENT.podravka}/files`)).toHaveLength(1);
   });
 
   test('invoice status change', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.podravka}`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}`);
     await page.getByRole('button', { name: 'Promijeni' }).click();
     await page.getByRole('menuitemradio', { name: 'Fakturiran', exact: true }).click();
     await expectToast(page, 'Status fakture: Fakturiran');
-    expect(fakeApi.calls('PATCH', `/api/shipments/${NALOG.podravka}`)[0].body).toEqual({ invoiceStatus: 'sent' });
+    expect(fakeApi.calls('PATCH', `/api/shipments/${SHIPMENT.podravka}`)[0].body).toEqual({ invoiceStatus: 'sent' });
   });
 
-  test('unknown nalog', async ({ page }) => {
+  test('unknown shipment', async ({ page }) => {
     await page.goto('/dashboard/shipments/00000000-0000-4000-a000-000000000599');
     await expect(page.getByText('Nalog nije pronađen')).toBeVisible();
   });
 });
 
-test.describe('Nalog form', () => {
+test.describe('Shipment form', () => {
   test('edit: change the price', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.podravka}/edit`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}/edit`);
     await expect(page.getByRole('heading', { level: 1, name: 'Uredi nalog #2026/0101' })).toBeVisible();
     const price = page.getByRole('textbox', { name: 'Cijena', exact: true });
     await expect(price).toHaveValue(/1\.?450/);
@@ -89,10 +89,10 @@ test.describe('Nalog form', () => {
     await page.getByRole('button', { name: 'Spremi promjene' }).click();
 
     await expectToast(page, 'Nalog #2026/0101 ažuriran');
-    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
-    expect(fakeApi.calls('PATCH', `/api/shipments/${NALOG.podravka}`)[0].body).toMatchObject({
+    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${SHIPMENT.podravka}$`));
+    expect(fakeApi.calls('PATCH', `/api/shipments/${SHIPMENT.podravka}`)[0].body).toMatchObject({
       price: 1600,
-      cargo: [{ id: TERET.podravka }],
+      cargo: [{ id: CARGO.podravka }],
     });
   });
 
@@ -108,14 +108,14 @@ test.describe('Nalog form', () => {
 
   test('save error keeps the form open', async ({ page, fakeApi }) => {
     fakeApi.fail('PATCH', '/api/shipments/:id');
-    await page.goto(`/dashboard/shipments/${NALOG.podravka}/edit`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}/edit`);
     await page.getByRole('textbox', { name: 'Cijena', exact: true }).fill('1600');
     await page.getByRole('button', { name: 'Spremi promjene' }).click();
     await expectToast(page, 'Dogodila se greška s unosom naloga');
     await expect(page).toHaveURL(/\/edit$/);
   });
 
-  test('agency nalog with a podvozar', async ({ page, fakeApi }) => {
+  test('agency shipment with a contractor', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/shipments/new');
     await pick(page, page.getByRole('combobox', { name: 'Klijent' }), 'Kraš', /Kraš d\.d\./);
     await page.getByRole('textbox', { name: 'Cijena', exact: true }).fill('2000');
@@ -143,16 +143,16 @@ test.describe('Nalog form', () => {
     await expectToast(page, 'Nalog #2026/0103 dodan');
     await expect(page).toHaveURL(/\/dashboard\/shipments$/);
     expect(fakeApi.calls('POST', '/api/agency-shipments')[0].body).toMatchObject({
-      clientId: KLIJENT.kras,
-      transportContractorId: PODVOZAR.brzica,
+      clientId: CLIENT.kras,
+      transportContractorId: CONTRACTOR.brzica,
       price: 2000,
       contractorPrice: 1500,
       cargo: [{ unloadingAddress: { postalCodeId: postalCode('21000').id } }],
     });
   });
 
-  test('copy a nalog', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.atlantic}`);
+  test('copy a shipment', async ({ page, fakeApi }) => {
+    await page.goto(`/dashboard/shipments/${SHIPMENT.atlantic}`);
     await page.getByRole('button', { name: 'Više akcija' }).first().click();
     await page.getByRole('menuitem', { name: 'Kopiraj nalog' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kopija naloga #2026/0102' })).toBeVisible();
@@ -160,11 +160,11 @@ test.describe('Nalog form', () => {
     await page.getByRole('button', { name: 'Kreiraj nalog' }).click();
 
     await expectToast(page, 'Nalog #2026/0103 dodan');
-    expect(fakeApi.calls('POST', '/api/shipments')[0].body).toMatchObject({ clientId: KLIJENT.atlantic, price: 980 });
+    expect(fakeApi.calls('POST', '/api/shipments')[0].body).toMatchObject({ clientId: CLIENT.atlantic, price: 980 });
   });
 
   test('delete from the detail page', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${NALOG.atlantic}`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.atlantic}`);
     await page.getByRole('button', { name: 'Više akcija' }).first().click();
     await page.getByRole('menuitem', { name: 'Obriši nalog' }).click();
     await page
@@ -174,19 +174,19 @@ test.describe('Nalog form', () => {
 
     await expectToast(page, 'Nalog #2026/0102 obrisan');
     await expect(page).toHaveURL(/\/dashboard\/shipments$/);
-    expect(fakeApi.calls('DELETE', `/api/shipments/${NALOG.atlantic}`)).toHaveLength(1);
+    expect(fakeApi.calls('DELETE', `/api/shipments/${SHIPMENT.atlantic}`)).toHaveLength(1);
   });
 });
 
-test.describe('Nalog from a PDF', () => {
+test.describe('Shipment from a PDF', () => {
   /** Waits for the upload, then lets the fake backend finish reading it, as the AI would. */
   async function uploadedDraft(page: Page, fakeApi: import('../fake-api').FakeApi) {
     await expectToast(page, '1 nalog učitan', 'Obrada je u tijeku.');
     await expect(page.getByText('Obrada u tijeku')).toBeVisible();
-    const draft = fakeApi.db.ostalo.drafts[0];
+    const draft = fakeApi.db.misc.drafts[0];
     expect(draft.fileName).toBe(PDF.name);
     extractDraft(fakeApi.db, draft.id, {
-      clientId: KLIJENT.atlantic,
+      clientId: CLIENT.atlantic,
       price: 990,
       externalOrderReference: 'ATL-PDF-1',
       extractedText: 'Nalog za prijevoz ATL-PDF-1',
@@ -235,13 +235,13 @@ test.describe('Nalog from a PDF', () => {
     await expectToast(page, 'Nalog #2026/0103 dodan');
     expect(fakeApi.calls('POST', '/api/shipments')[0].body).toMatchObject({
       draftId: draft.id,
-      clientId: KLIJENT.atlantic,
+      clientId: CLIENT.atlantic,
       price: 990,
     });
-    expect(fakeApi.db.ostalo.drafts[0].status).toBe('CONFIRMED');
+    expect(fakeApi.db.misc.drafts[0].status).toBe('CONFIRMED');
   });
 
-  test('drag and drop a PDF on the Nalozi page', async ({ page, fakeApi }) => {
+  test('drag and drop a PDF on the shipments page', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/shipments');
     await expect(page.getByRole('heading', { level: 1, name: 'Nalozi' })).toBeVisible();
     await page.evaluate(

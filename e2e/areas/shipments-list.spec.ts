@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { manyNalozi, NALOG } from '../fake-api/areas/nalozi';
+import { manyShipments, SHIPMENT } from '../fake-api/areas/shipments';
 import { expect, test } from '../support/test';
 import { day } from '../support/time';
 import { expectToast, isPhone } from '../support/ui';
@@ -28,7 +28,7 @@ test.describe('Shipments list', () => {
     await row(page, '2026/0101').click();
 
     if (isPhone(testInfo)) {
-      await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+      await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${SHIPMENT.podravka}$`));
       return;
     }
     // The quick look is named after the client.
@@ -39,13 +39,13 @@ test.describe('Shipments list', () => {
     await expect(sheet.getByRole('button', { name: 'Kopiraj ref. klijenta' })).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Utovari i istovari' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Otvori nalog' }).click();
-    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${SHIPMENT.podravka}$`));
   });
 
   test('quick look: a long client reference wraps, shown whole', async ({ page, fakeApi }, testInfo) => {
     test.skip(isPhone(testInfo), 'phones open the shipment on a row tap, no quick look');
     const long = 'FTL, HR 42206 Petrijanec > DE 27793 Wildeshausen, 13,6 LDM, Abholung 26.11.';
-    const shipment = fakeApi.db.nalozi.find((item) => item.id === NALOG.podravka)!;
+    const shipment = fakeApi.db.shipments.find((item) => item.id === SHIPMENT.podravka)!;
     shipment.externalOrderReference = long;
     await page.goto('/dashboard/shipments');
     await row(page, '2026/0101').click();
@@ -66,7 +66,7 @@ test.describe('Shipments list', () => {
     await expect(open).toHaveCSS('opacity', '1');
     await open.click();
 
-    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${SHIPMENT.podravka}$`));
     await expect(page.getByRole('dialog', { name: 'Podravka d.d.' })).toBeHidden();
   });
 
@@ -75,7 +75,7 @@ test.describe('Shipments list', () => {
     for (const text of ['Podravka d.d.', '#2026/0101']) {
       await page.goto('/dashboard/shipments');
       await row(page, '2026/0101').getByRole('link', { name: text }).click();
-      await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+      await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${SHIPMENT.podravka}$`));
       await expect(page.getByRole('dialog', { name: 'Podravka d.d.' })).toBeHidden();
     }
   });
@@ -219,7 +219,7 @@ test.describe('Shipments list', () => {
   });
 
   test('pagination', async ({ page, fakeApi }) => {
-    fakeApi.db.nalozi.push(...manyNalozi(30));
+    fakeApi.db.shipments.push(...manyShipments(30));
     await page.goto('/dashboard/shipments');
     await expect(page.getByText('Prikazano 1–25 od 34 rezultata').first()).toBeVisible();
 
@@ -268,7 +268,7 @@ test.describe('Shipments row menu', () => {
     await page.goto('/dashboard/shipments');
     await row(page, '2026/0101').click({ button: 'right' });
     const newTab = page.getByRole('menuitem', { name: 'Otvori u novom tabu' });
-    await expect(newTab).toHaveAttribute('href', `/dashboard/shipments/${NALOG.podravka}`);
+    await expect(newTab).toHaveAttribute('href', `/dashboard/shipments/${SHIPMENT.podravka}`);
     await expect(newTab).toHaveAttribute('target', '_blank');
   });
 
@@ -276,7 +276,7 @@ test.describe('Shipments row menu', () => {
     await page.goto('/dashboard/shipments');
     await page.getByRole('button', { name: 'Akcije za nalog 2026/0102' }).click();
     await page.getByRole('menuitem', { name: 'Kopiraj nalog' }).click();
-    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/new\\?copyFromId=${NALOG.atlantic}`));
+    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/new\\?copyFromId=${SHIPMENT.atlantic}`));
   });
 
   test('invoice status from the menu', async ({ page, fakeApi }) => {
@@ -286,7 +286,7 @@ test.describe('Shipments row menu', () => {
     await page.getByRole('menuitemradio', { name: 'Plaćen' }).click();
 
     await expectToast(page, 'Status fakture: Plaćen');
-    expect(fakeApi.calls('PATCH', `/api/shipments/${NALOG.atlantic}`)[0].body).toEqual({ invoiceStatus: 'paid' });
+    expect(fakeApi.calls('PATCH', `/api/shipments/${SHIPMENT.atlantic}`)[0].body).toEqual({ invoiceStatus: 'paid' });
   });
 
   test('delete: cancel keeps it, confirm removes it', async ({ page, fakeApi }) => {
@@ -307,7 +307,7 @@ test.describe('Shipments row menu', () => {
     await dialog.getByRole('button', { name: 'Obriši' }).click();
     await expectToast(page, 'Nalog #2026/0102 obrisan');
     await expect(row(page, '2026/0102')).toBeHidden();
-    expect(fakeApi.db.nalozi.some((shipment) => shipment.id === NALOG.atlantic)).toBe(false);
+    expect(fakeApi.db.shipments.some((shipment) => shipment.id === SHIPMENT.atlantic)).toBe(false);
   });
 
   test('delete fails: error toast, the shipment stays', async ({ page, fakeApi }) => {

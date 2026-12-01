@@ -4,7 +4,10 @@ import dayjs from 'dayjs';
 
 import { daysFromToday, formatDate, formatDateShort, formatTime } from '@/lib/utils/date';
 
-/** Aktivnost: „upravo”, „prije 12 min”, „prije 2 h”, „jučer 18:20”, „7.11. 08:42”, „7.11.2025.” (other years). */
+/**
+ * Activity („Aktivnost”): „upravo”, „prije 12 min”, „prije 2 h”, „jučer 18:20”, „7.11. 08:42”, „7.11.2025.” (other
+ * years).
+ */
 export function formatAgo(value: string | Date, now: Date = new Date()) {
   const minutes = Math.floor((now.getTime() - new Date(value).getTime()) / 60_000);
   const days = daysFromToday(value, now);

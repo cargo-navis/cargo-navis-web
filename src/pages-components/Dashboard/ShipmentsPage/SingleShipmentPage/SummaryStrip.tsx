@@ -1,6 +1,6 @@
 /**
- * One-line overview (lab /order SummaryStrip): Ruta (first → last place, dates, „još N mjesta”), Teret (LDM · kg,
- * tereti · palete), Vozilo / Podvozar, Cijena with the invoice pill (agency: + zarada).
+ * One-line overview (lab /order SummaryStrip): route (first → last place, dates, „još N mjesta”), cargo (LDM · kg,
+ * cargos · pallets), vehicle / contractor, price with the invoice pill (agency: + earnings).
  */
 
 import type { Shipment } from '@/lib/api';
@@ -31,7 +31,7 @@ function routeEnds(shipment: Shipment): { first?: Point; last?: Point; count: nu
   }
   const key = (address?: { postalCodeId?: string; streetName?: string } | null) =>
     address ? `${address.postalCodeId}|${address.streetName}` : '';
-  // By date, undated last (an empty date used to sort first and hide the dates the other tereti have).
+  // By date, undated last (an empty date used to sort first and hide the dates the other cargos have).
   const byDate = (a?: string | null, b?: string | null) => (a && b ? a.localeCompare(b) : a ? -1 : b ? 1 : 0);
   const loadings = shipment.cargo
     .filter((cargo) => cargo.loadingAddress)

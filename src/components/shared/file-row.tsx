@@ -16,9 +16,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Icon, type IconType } from '@/ui';
 
 /**
- * A file in a list (DECISIONS §2 „File rows”: employees, vehicles, nalozi). Row click = preview. On the right the date;
- * on hover / keyboard focus it gives way to ⬇ download + 🗑 delete in the same spot; touch screens show both. Delete
- * goes through `FileDeleteDialog`. Labs /employees, /fleet.
+ * A file in a list (DECISIONS §2 „File rows”: employees, vehicles, shipments). Row click = preview. On the right the
+ * date; on hover / keyboard focus it gives way to ⬇ download + 🗑 delete in the same spot; touch screens show both.
+ * Delete goes through `FileDeleteDialog`. Labs /employees, /fleet.
  */
 export function FileRow({
   name,

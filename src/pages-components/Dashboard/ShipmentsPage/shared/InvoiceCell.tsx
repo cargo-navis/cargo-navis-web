@@ -17,7 +17,7 @@ import { useChangeInvoiceStatus } from './actions';
 import { formatEuro } from './format';
 import { INVOICE_STATUS_LABEL, INVOICE_STATUSES, invoiceDateLines, type InvoiceInfo } from './invoice';
 
-/** The invoice pill (same tones everywhere: table, Faktura panel, summary strip). */
+/** The invoice pill (same tones everywhere: table, invoice panel, summary strip). */
 export function InvoiceBadge({ info, size }: { info: InvoiceInfo; size?: 'sm' | 'md' | 'lg' }) {
   return (
     <InvoiceStatusBadge
@@ -32,7 +32,7 @@ export function InvoiceBadge({ info, size }: { info: InvoiceInfo; size?: 'sm' | 
 
 /**
  * „Status fakture” (lab /tables invoice-cell.tsx, picked B amber): badge + the one detail that matters now; hover lists
- * the amount and dates. `align="start"` for the Faktura panel.
+ * the amount and dates. `align="start"` for the invoice panel.
  */
 export function InvoiceCell({
   info,
@@ -75,7 +75,7 @@ export function InvoiceCell({
   );
 }
 
-/** „Promijeni ▾”: the invoice status, no confirm (Faktura panel and the list's quick look). */
+/** „Promijeni ▾”: the invoice status, no confirm (invoice panel and the list's quick look). */
 export function InvoiceStatusMenu({ shipment }: { shipment: Shipment }) {
   const { change, isPending } = useChangeInvoiceStatus();
   return (

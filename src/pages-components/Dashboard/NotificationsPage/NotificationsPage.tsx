@@ -13,11 +13,11 @@ import { AlertsTab } from './components/AlertsTab';
 import { type NotificationsTab, tabFromQuery } from './notifications';
 
 /**
- * Obavijesti (lab /notifications, option A): where Početna's „Još N…” and the bell's „Vidi više” lead. Two line tabs in
+ * Notifications (lab /notifications, option A): where Home's „Još N…” and the bell's „Vidi više” lead. Two line tabs in
  * `?tab=paznja|aktivnost`:
- * - Treba pažnju (getAlerts, incl. overdue invoices): a to-do list grouped by kind, each group linking to the list
+ * - „Treba pažnju” (getAlerts, incl. overdue invoices): a to-do list grouped by kind, each group linking to the list
  *   that owns it. No read state: an item goes away once it's fixed.
- * - Aktivnost (getNotifications): a feed by day, read / unread, „Označi sve pročitanim”.
+ * - „Aktivnost” (getNotifications): a feed by day, read / unread, „Označi sve pročitanim”.
  * Neither API pages its results, so both lists load in full.
  */
 export const NotificationsPage = () => {

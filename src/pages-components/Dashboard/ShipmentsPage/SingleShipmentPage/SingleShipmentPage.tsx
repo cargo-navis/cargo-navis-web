@@ -1,9 +1,9 @@
 /**
- * Nalog detail (DECISIONS §5 „Nalog detail”): header, summary strip, tabs Pregled / Dokumenti / Napomene (tab in the
- * URL). Pregled is lab /order-route option A „Ruta kao glavni sadržaj” (decided 2026-11-19): the wide main column is
- * the Ruta (agency: Relacija) as a status timeline with the Tereti cards below it; the narrow right column Faktura,
- * Vozilo i vozač / Podvozar, email recipients (KAN-112) and Napomene. Below xl the right column stacks under the
- * main one. Povijest is left out: the API has no log.
+ * Shipment detail (DECISIONS §5 „Nalog detail”): header, summary strip, tabs „Pregled” / „Dokumenti” / „Napomene” (tab
+ * in the URL). The overview is lab /order-route option A „Ruta kao glavni sadržaj” (decided 2026-11-19): the wide main
+ * column is the route (agency: „Relacija”) as a status timeline with the cargo cards below it; the narrow right column
+ * invoice, vehicle and driver / contractor, email recipients (KAN-112) and notes. Below xl the right column stacks
+ * under the main one. History („Povijest”) is left out: the API has no log.
  */
 
 import { useRouter } from 'next/router';
@@ -87,7 +87,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
   const { tab, setTab } = useDetailTab();
   const openAssign = () => void push(assignVehicleHref(shipment.id));
   const documentsCount = documentsOf(shipment).length;
-  // Interna + Vanjska: how many are written (0–2).
+  // Internal + external note: how many are written (0–2).
   const notesCount = [shipment.internalNote, shipment.isAgency ? shipment.externalNote : undefined].filter((note) =>
     note?.trim()
   ).length;
@@ -108,7 +108,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
             )}
           </TabsTrigger>
           <TabsTrigger value="napomene">
-            {/* An own nalog has the one note (NotesTab). */}
+            {/* An own shipment has the one note (NotesTab). */}
             {shipment.isAgency ? 'Napomene' : 'Napomena'}
             {notesCount > 0 && (
               <Badge className="tabular-nums" size="sm">
@@ -118,7 +118,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
           </TabsTrigger>
         </TabsList>
         <TabsContent className="pt-5" value="pregled">
-          {/* Side column 30% (at least 360px), so the Ruta doesn't stretch across wide screens (2026-11-23). */}
+          {/* Side column 30% (at least 360px), so the route doesn't stretch across wide screens (2026-11-23). */}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
             <div className="flex min-w-0 flex-col gap-8">
               <RouteSection shipment={shipment} />
@@ -146,7 +146,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
   );
 }
 
-/** First load: the page's shape (header, strip, tabs, Ruta + side column). */
+/** First load: the page's shape (header, strip, tabs, route + side column). */
 function PageSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-6">

@@ -1,9 +1,9 @@
-import { manyNalozi } from '../fake-api/areas/nalozi';
+import { manyShipments } from '../fake-api/areas/shipments';
 import { expect, test } from '../support/test';
 import { day } from '../support/time';
 
-test.describe('Analitika', () => {
-  test('Ukupno: totals, comparison to the previous period, top clients', async ({ page, fakeApi }) => {
+test.describe('Analytics', () => {
+  test('„Ukupno” tab: totals, comparison to the previous period, top clients', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/analytics');
     await expect(page.getByRole('tab', { name: 'Ukupno' })).toHaveAttribute('aria-selected', 'true');
 
@@ -17,10 +17,10 @@ test.describe('Analitika', () => {
   });
 
   test('comparison with the previous period', async ({ page, fakeApi }) => {
-    // One nalog in the 6 months before the default period (from 16.12.2025.), so there is something to compare to.
-    const [old] = manyNalozi(1);
+    // One shipment in the 6 months before the default period (from 16.12.2025.), so there is something to compare to.
+    const [old] = manyShipments(1);
     old.createdAt = '2025-11-03T09:00:00.000Z';
-    fakeApi.db.nalozi.push(old);
+    fakeApi.db.shipments.push(old);
     await page.goto('/dashboard/analytics');
     await expect(page.getByText(/u odnosu na prethodnih 6 mjeseci/).first()).toBeVisible();
   });
@@ -44,19 +44,19 @@ test.describe('Analitika', () => {
     await expect.poll(froms).toContain('2025-12-16');
   });
 
-  test('Vlastiti prijevoz: per driver and per vehicle', async ({ page }) => {
+  test('„Vlastiti prijevoz” tab: per driver and per vehicle', async ({ page }) => {
     await page.goto('/dashboard/analytics?tab=regular');
     await expect(page.getByRole('cell', { name: /Ivan Horvat/ })).toBeVisible();
     await expect(page.getByRole('cell', { name: /ZG-1234-AB/ })).toBeVisible();
   });
 
-  test('Agencijski nalozi: per podvozar', async ({ page }) => {
+  test('„Agencijski nalozi” tab: per contractor', async ({ page }) => {
     await page.goto('/dashboard/analytics?tab=agency');
     await expect(page.getByRole('cell', { name: /Brzica prijevoz/ })).toBeVisible();
   });
 
   test('no data for the period', async ({ page, fakeApi }) => {
-    fakeApi.db.nalozi.length = 0;
+    fakeApi.db.shipments.length = 0;
     await page.goto('/dashboard/analytics');
     await expect(page.getByText('Nema podataka za odabrano razdoblje.').first()).toBeVisible();
   });

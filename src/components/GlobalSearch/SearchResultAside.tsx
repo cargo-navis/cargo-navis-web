@@ -13,7 +13,7 @@ interface SearchResultAsideProps {
 
 /**
  * Right-aligned column beside a search result, e.g. a shipment's cargo („Konzerve +1” / „14 paleta · 9.300 kg”). Used
- * in ⌘K and on the Pretraga page; the first line's tooltip lists every cargo description.
+ * in ⌘K and on the Search page; the first line's tooltip lists every cargo description.
  */
 export const SearchResultAside = ({ aside, query, className }: SearchResultAsideProps) => (
   <span className={cn('flex shrink-0 flex-col items-end text-right', className)}>

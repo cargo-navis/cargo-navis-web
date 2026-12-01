@@ -5,8 +5,8 @@ import { Icon } from '@/ui';
 
 /**
  * A driver's initials in their colour (FNV-1a of the employee id → `--driver-1…5`, DECISIONS §1); red dashed with a
- * person icon when there's no driver. Use it wherever a driver appears (Prijevozi, Dodijeli vozilo, Nalozi Vozač).
- * Lab /transports.
+ * person icon when there's no driver. Use it wherever a driver appears (Vehicle stops, „Dodijeli vozilo”, the Shipments
+ * „Vozač” column). Lab /transports.
  */
 export function DriverAvatar({
   driverId,

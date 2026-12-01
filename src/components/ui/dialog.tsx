@@ -36,7 +36,7 @@ export const PhoneSheetContext = React.createContext(false);
 
 /**
  * The sheet's body: Dialog's padding and gap inside the Drawer, scrolls on its own (the footer sticks to the bottom).
- * × stays for parity with desktop; swipe, backdrop tap and Odustani close it too.
+ * × stays for parity with desktop; swipe, backdrop tap and „Odustani” close it too.
  */
 export function PhoneSheetContent({
   className,

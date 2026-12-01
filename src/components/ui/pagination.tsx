@@ -31,7 +31,7 @@ type PaginationLinkProps = {
 
 /**
  * Decided (KAN-55, /overlays/pagination): count above the table, pages below only; numbers with ellipsis
- * (`paginationPages`), arrows only (no Prethodna / Sljedeća words), current page grey (our „selected” look), 32px,
+ * (`paginationPages`), arrows only (no „Prethodna” / „Sljedeća” words), current page grey (our „selected” look), 32px,
  * scroll to the table top after a change. Phones and narrow cards: `PaginationCompact` („‹ 3 od 25 ›”, 40px).
  */
 function PaginationLink({ className, isActive, size = 'icon-sm', ...props }: PaginationLinkProps) {

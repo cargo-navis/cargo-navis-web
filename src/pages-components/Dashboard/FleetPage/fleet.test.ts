@@ -28,7 +28,7 @@ const vehicle = (overrides: Partial<Vehicle>): Vehicle =>
     ...overrides,
   }) as Vehicle;
 
-describe('Rokovi words (masculine)', () => {
+describe('deadline words (masculine)', () => {
   it.each([
     [1, 'istekao'],
     [2, 'istekla'],
@@ -36,13 +36,13 @@ describe('Rokovi words (masculine)', () => {
     [5, 'isteklo'],
     [11, 'isteklo'],
     [21, 'istekao'],
-  ])('%i rok → %s', (count, word) => expect(expiredWord(count)).toBe(word));
+  ])('%i deadline → %s', (count, word) => expect(expiredWord(count)).toBe(word));
 
   it.each([
     [1, 'istječe'],
     [3, 'istječu'],
     [5, 'istječe'],
-  ])('%i uskoro → %s', (count, word) => expect(soonWord(count)).toBe(word));
+  ])('%i soon → %s', (count, word) => expect(soonWord(count)).toBe(word));
 });
 
 describe('deadlinesOf', () => {

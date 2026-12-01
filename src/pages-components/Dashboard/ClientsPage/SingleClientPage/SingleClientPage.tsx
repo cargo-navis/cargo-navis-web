@@ -13,7 +13,7 @@ import { fromClient } from '@/pages-components/Dashboard/Partners/partners';
 import { ClientNotificationEmails } from './ClientNotificationEmails';
 import { ClientMoney, ClientOrders } from './ClientOrders';
 
-/** Klijent detail (lab /partners „Detalj” + KAN-112 notification contacts). */
+/** Client detail (lab /partners „Detalj” + KAN-112 notification contacts). */
 export const SingleClientPage = () => {
   const { query } = useRouter();
   const id = query.id as string | undefined;

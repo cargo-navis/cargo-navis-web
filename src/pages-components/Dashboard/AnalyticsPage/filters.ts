@@ -6,11 +6,11 @@ import { ALL_DATES_LABEL, type DateRange, type DateRangePreset } from '@/compone
 import type { Granularity } from '@/lib/api';
 
 /**
- * Analitika filters, kept in the URL (lab /analytics): ?tab=regular&razdoblje=3m&po=tjedan&vozac=…
+ * Analytics filters, kept in the URL (lab /analytics): ?tab=regular&razdoblje=3m&po=tjedan&vozac=…
  * - tab: overview (no param) · regular · agency (today's param, so old links keep working);
- * - razdoblje: a preset (default 6m, „sve” = Svi datumi) or od + do (YYYY-MM-DD) for a custom range;
+ * - razdoblje: a preset (default 6m, „sve” = „Svi datumi”) or od + do (YYYY-MM-DD) for a custom range;
  * - po: dan · tjedan · mjesec (default) · godina;
- * - klijent (Ukupno), vozac / vozilo (Vlastiti prijevoz, one or the other). Entity filters reset when the tab changes.
+ * - klijent (overview), vozac / vozilo (own transport, one or the other). Entity filters reset when the tab changes.
  */
 
 export type View = 'overview' | 'regular' | 'agency';
@@ -34,7 +34,10 @@ interface Preset extends DateRangePreset {
   key: PresetKey;
   /** Length in months (ytd: from 1 January; sve: no limit). */
   months?: number;
-  /** „u odnosu na …” after a tile's change (agreement: prethodna 3 mjeseca, prethodnih 6 mjeseci, prethodne 2 godine). */
+  /**
+   * „u odnosu na …” after a tile's change (agreement: „prethodna 3 mjeseca”, „prethodnih 6 mjeseci”, „prethodne 2
+   * godine”).
+   */
   previous?: string;
 }
 
@@ -48,7 +51,7 @@ const lastMonths = (key: PresetKey, label: string, months: number, previous: str
   range: (today) => ({ from: monthsBack(today, months), to: today }),
 });
 
-/** As today (DateRangeFilter), Svi datumi included. Passed to the shared DateRangePicker. */
+/** As today (DateRangeFilter), „Svi datumi” included. Passed to the shared DateRangePicker. */
 export const PRESETS: Preset[] = [
   {
     key: 'ytd',

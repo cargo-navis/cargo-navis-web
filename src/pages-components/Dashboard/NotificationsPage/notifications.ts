@@ -9,7 +9,7 @@ export type NotificationsTab = 'paznja' | 'aktivnost';
 
 export const NOTIFICATIONS_HREF = '/dashboard/notifications';
 
-/** `/dashboard/notifications?tab=…` (Početna's „Još N…”, the bell's „Vidi više”). */
+/** `/dashboard/notifications?tab=…` (Home's „Još N…”, the bell's „Vidi više”). */
 export const notificationsHref = (tab: NotificationsTab) => `${NOTIFICATIONS_HREF}?tab=${tab}`;
 
 /** `?tab=` → tab; anything else is „Treba pažnju”. */
@@ -49,7 +49,7 @@ export function dayLabel(date: string | Date, now: Date = new Date()) {
   return dayjs(date).year() === now.getFullYear() ? formatDateShort(date) : formatDate(date);
 }
 
-/** Aktivnost: newest first, one group per calendar day. */
+/** „Aktivnost”: newest first, one group per calendar day. */
 export function groupByDay<T extends { createdAt: string }>(items: T[], now: Date = new Date()): DayGroup<T>[] {
   const sorted = [...items].sort((a, b) => dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf());
   const groups: DayGroup<T>[] = [];

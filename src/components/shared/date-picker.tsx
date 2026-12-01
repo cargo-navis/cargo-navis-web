@@ -12,7 +12,7 @@ import { Icon } from '@/ui';
 /**
  * Date fields (lab /forms date-fields.tsx): a trigger styled like an input (40px outline button, calendar icon),
  * Croatian calendar in a popover, „7.11.2026.” format, × to clear. YearPicker = 12-year grid (Calendar has no year
- * view). DateRangePicker = presets on the left + two months (Analitika, Nalozi).
+ * view). DateRangePicker = presets on the left + two months (Analytics, Shipments).
  */
 
 /** Trigger styled like an input (outline button), so it lines up with the other fields. */
@@ -201,7 +201,7 @@ export function YearPicker({
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Date range with presets (Analitika; Nalozi date filter with `future` and the type in `header`)
+// Date range with presets (Analytics; Shipments date filter with `future` and the type in `header`)
 // ---------------------------------------------------------------------------------------------------------------------
 
 export type { DateRange };
@@ -232,7 +232,7 @@ export interface DateRangePreset {
   range(today: Date): DateRange | undefined;
 }
 
-/** Looking back (Analitika). */
+/** Looking back (Analytics). */
 export const DATE_RANGE_PRESETS: DateRangePreset[] = [
   { label: 'Od početka godine', range: (today) => ({ from: new Date(today.getFullYear(), 0, 1), to: today }) },
   { label: 'Zadnja 3 mjeseca', range: (today) => ({ from: addMonths(today, -3), to: today }) },
@@ -243,7 +243,7 @@ export const DATE_RANGE_PRESETS: DateRangePreset[] = [
   { label: ALL_DATES_LABEL, range: () => undefined },
 ];
 
-/** Around today, mostly ahead (Nalozi: loading dates are planned days). */
+/** Around today, mostly ahead (Shipments: loading dates are planned days). */
 export const UPCOMING_DATE_RANGE_PRESETS: DateRangePreset[] = [
   { label: 'Danas', range: (today) => ({ from: today, to: today }) },
   { label: 'Sutra', range: (today) => ({ from: addDays(today, 1), to: addDays(today, 1) }) },
@@ -264,8 +264,8 @@ function sameDay(a: Date | undefined, b: Date | undefined) {
 /**
  * Presets on the left, two months on the right. A range is picked with two clicks (start, end; the same day twice =
  * that day) and only then reported, so the page doesn't refetch on the first click; closing after one click keeps the
- * previous range. `future` allows days after today (Nalozi), otherwise they're disabled (Analitika). `header` sits
- * above both (Nalozi: the date type), `labelPrefix` goes before the trigger text while a range is set.
+ * previous range. `future` allows days after today (Shipments), otherwise they're disabled (Analytics). `header` sits
+ * above both (Shipments: the date type), `labelPrefix` goes before the trigger text while a range is set.
  * `openEnded` (shipments list) adds a footer under the calendar: a hint, then after the first click „Od 23.11.
  * nadalje” (`{ from, to: undefined }`) and „Do 23.11.” (`{ from: undefined, to }`): one end only, like the old
  * from / to fields (client complaint, 2026-12-01).

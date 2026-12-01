@@ -10,7 +10,7 @@ import { SetPasswordForm } from './SetPasswordForm';
 
 const TITLE = 'Postavi lozinku';
 
-/** Invite link `/set-password?token=…&email=…`: set the first password, then on to Prijava. */
+/** Invite link `/set-password?token=…&email=…`: set the first password, then on to the login. */
 export const SetPasswordPage = () => {
   const { isReady, query } = useRouter();
   // The backend rejected the token (used, expired or malformed).

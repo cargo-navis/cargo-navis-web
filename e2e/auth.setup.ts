@@ -1,4 +1,4 @@
-import { KORISNIK } from './fake-api/areas/korisnik';
+import { USER } from './fake-api/areas/user';
 import { AUTH_STATE } from './support/paths';
 import { expect, test } from './support/test';
 
@@ -7,8 +7,8 @@ import { expect, test } from './support/test';
 // starts by refreshing it with this cookie, like a reloaded tab.
 test('log in once', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(KORISNIK.email);
-  await page.getByLabel('Lozinka').fill(KORISNIK.password);
+  await page.getByLabel('Email').fill(USER.email);
+  await page.getByLabel('Lozinka').fill(USER.password);
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.context().storageState({ path: AUTH_STATE });

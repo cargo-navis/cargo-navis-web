@@ -19,7 +19,7 @@ export interface EntityNotFoundCopy {
   create: { label: string; href: string };
 }
 
-/** D „Kontekstualno”: title and description agree with the noun's gender (nalog / vozilo …). */
+/** D „Kontekstualno”: title and description agree with the noun's gender („nalog” / „vozilo” …). */
 export const ENTITY_NOT_FOUND: Record<EntityKind, EntityNotFoundCopy> = {
   shipment: {
     icon: 'IconFileOff',
@@ -33,7 +33,7 @@ export const ENTITY_NOT_FOUND: Record<EntityKind, EntityNotFoundCopy> = {
     title: 'Vozilo nije pronađeno',
     description: 'Možda je obrisano.',
     list: { label: 'Sva vozila', href: '/dashboard/fleet' },
-    // No ?vrsta=: the form opens on tegljač with the type picker.
+    // No ?vrsta=: the form opens on truck with the type picker.
     create: { label: 'Dodaj vozilo', href: '/dashboard/fleet/new' },
   },
   employee: {
@@ -51,7 +51,7 @@ export const ENTITY_NOT_FOUND: Record<EntityKind, EntityNotFoundCopy> = {
     create: { label: 'Dodaj klijenta', href: '/dashboard/clients/new' },
   },
   contractor: {
-    // Tabler has no TruckLoadingOff (and TruckOff is the vehicle's): the podvozar icon itself.
+    // Tabler has no TruckLoadingOff (and TruckOff is the vehicle's): the contractor icon itself.
     icon: 'IconTruckLoading',
     title: 'Podvozar nije pronađen',
     description: 'Možda je obrisan.',

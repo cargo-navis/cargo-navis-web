@@ -1,8 +1,8 @@
 /**
- * Tereti (lab /order parts.tsx CargoCards): one card per cargo — „Teret 1”, what and how much, LDM · kg, status; utovar
- * → istovar side by side (date, place, company, street, reference, note); the description below. Agency nalozi set the
- * cargo status by hand (a neutral badge with the „Status tereta (ručno)” menu, shared/cargoStatus); own nalozi get it
- * from the Ruta.
+ * Cargo cards (lab /order parts.tsx CargoCards): one card per cargo — „Teret 1”, what and how much, LDM · kg, status;
+ * loading → unloading side by side (date, place, company, street, reference, note); the description below. Agency
+ * shipments set the cargo status by hand (a neutral badge with the „Status tereta (ručno)” menu, shared/cargoStatus);
+ * own shipments get it from the route.
  */
 
 import { CountryFlag } from '@/components/shared/country-flag';

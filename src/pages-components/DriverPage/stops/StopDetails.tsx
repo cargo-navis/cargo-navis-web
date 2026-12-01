@@ -65,8 +65,8 @@ const AddressRow: React.FC<{ stop: DriverStop }> = ({ stop }) => {
 
 /**
  * What happens to the cargo of one kind at the stop: per order the company at the site (else the client), the order
- * number with its totals, references, every cargo and the dispatcher's notes. Utovar orange / istovar teal, green with
- * a check once confirmed.
+ * number with its totals, references, every cargo and the dispatcher's notes. Loading orange / unloading teal, green
+ * with a check once confirmed.
  */
 const CargoSection: React.FC<{
   kind: StopKind;
@@ -134,7 +134,7 @@ const CargoSection: React.FC<{
 };
 
 /**
- * The stop's cargo sections (utovar first) with the address and Navigacija in the first one, then the actions
+ * The stop's cargo sections (loading first) with the address and „Navigacija” in the first one, then the actions
  * (confirm, documents, dispatcher).
  */
 export const StopDetails: React.FC<StopDetailsProps> = ({ stop, isInTimeline, actions }) => {

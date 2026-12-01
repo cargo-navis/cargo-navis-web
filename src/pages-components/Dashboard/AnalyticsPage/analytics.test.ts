@@ -11,7 +11,7 @@ import {
 import { eur, percent, periodLabel } from './format';
 import { mergePeriods } from './usePeriods';
 
-const TODAY = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026.
+const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 describe('periodLabel', () => {
   it('labels days, weeks, months and years', () => {

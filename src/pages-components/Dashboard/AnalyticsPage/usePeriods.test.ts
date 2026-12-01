@@ -4,7 +4,7 @@ import type { Granularity, ShipmentAnalytics, ShipmentPriceAnalytics } from '@/l
 
 import { mergePeriods } from './usePeriods';
 
-const TODAY = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026.
+const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 const counts = (granularity: Granularity, periods: ShipmentAnalytics['periods']): ShipmentAnalytics => ({
   totalRegular: 0,

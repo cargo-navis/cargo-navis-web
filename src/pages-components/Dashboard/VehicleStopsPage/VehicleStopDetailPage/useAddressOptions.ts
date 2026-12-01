@@ -22,7 +22,7 @@ export interface PickedAddress {
 }
 
 /**
- * Addresses to pick from (today's AddressSearchSelect): every loading / unloading address of the active nalozi, plus
+ * Addresses to pick from (today's AddressSearchSelect): every loading / unloading address of the active shipments, plus
  * the stop's own address when editing. Picking one fills the address and the cargo that loads / unloads there.
  */
 export function useAddressOptions(stop?: VehicleStop) {

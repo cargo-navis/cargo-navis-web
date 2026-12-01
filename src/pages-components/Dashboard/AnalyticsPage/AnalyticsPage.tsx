@@ -14,14 +14,15 @@ import { usePeriods } from './usePeriods';
 import { Agency, Overview, Regular } from './views';
 
 /**
- * Analitika (DECISIONS §5, lab /analytics): tabs Ukupno · Vlastiti prijevoz · Agencijski nalozi; one filter row (period,
- * Dan / Tjedan / Mjesec / Godina, klijent or vozač / vozilo) kept in the URL; tiles with the change vs the previous
- * period; two charts per tab (shadcn charts on Recharts, one axis each); tables whose rows open the entity.
+ * Analytics (DECISIONS §5, lab /analytics): tabs „Ukupno” · „Vlastiti prijevoz” · „Agencijski nalozi”; one filter row
+ * (period, „Dan” / „Tjedan” / „Mjesec” / „Godina”, client or driver / vehicle) kept in the URL; tiles with the change
+ * vs the previous period; two charts per tab (shadcn charts on Recharts, one axis each); tables whose rows open the
+ * entity.
  */
 export const AnalyticsPage = () => {
   const { isReady, today, view, filters, setView, setFilters } = useAnalyticsFilters();
 
-  // Analytics: which filter changed; the value only for period presets and Dan / Tjedan / Mjesec / Godina (never ids).
+  // Analytics: which filter changed; the value only for period presets and day / week / month / year (never ids).
   function changeFilters(patch: Partial<Filters>) {
     setFilters(patch);
     if (patch.selection) {

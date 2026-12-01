@@ -1,13 +1,13 @@
 /**
- * Nalog form (DECISIONS §5 „Nalog form”, lab /nalog-form): new, copy, from draft (✦ AI marks, file banner, suggested
- * client banner) and edit. Left card: Nalog (Klijent + „Novi klijent”, Cijena, Vanjska referenca, KAN-112 recipients,
- * „Tko vozi?” radio cards → podvozar, its price, live RUC + marža) and Napomene; right: Tereti, each with its utovar /
- * istovar in a dialog (the parked „per teret” entry; „Ruta pa tereti” is not built). Validation on blur and on save;
- * the primary action is always enabled and jumps to the first problem; actions in a sticky bottom bar.
+ * Shipment form (DECISIONS §5 „Nalog form”, lab /nalog-form): new, copy, from draft (✦ AI marks, file banner, suggested
+ * client banner) and edit. Left card: shipment (client + „Novi klijent”, price, external reference, KAN-112 recipients,
+ * „Tko vozi?” radio cards → contractor, its price, live margin + margin %) and notes; right: cargos, each with its
+ * loading / unloading in a dialog (the parked „per teret” entry; „Ruta pa tereti” is not built). Validation on blur and
+ * on save; the primary action is always enabled and jumps to the first problem; actions in a sticky bottom bar.
  *
- * Behaviour and API calls are today's ShipmentForm: the same yup schema and payload transforms, create / update /
- * agency create / update / convert to and from agency, draftId on create. After creating an own nalog: the Dodijeli
- * vozilo page (Korak 2).
+ * Behaviour and API calls are the pre-redesign ShipmentForm's: the same yup schema and payload transforms, create /
+ * update / agency create / update / convert to and from agency, draftId on create. After creating an own shipment: the
+ * Assign vehicle page („Korak 2”).
  */
 
 import { useRouter } from 'next/router';
@@ -42,10 +42,10 @@ import { PartnerForm } from '../../Partners/PartnerForm';
 import { assignVehicleHref } from '../shared/actions';
 import { formatEuro, formatKg, formatNumber } from '../shared/format';
 import { CargoList } from './CargoCard';
-import { type NalogFormApi, NalogFormProvider, Section } from './form-context';
+import { Section, type ShipmentFormApi, ShipmentFormProvider } from './form-context';
 import { useSuggestedClient } from './hooks';
-import { NalogFields, NoteFields } from './NalogFields';
 import { getShipmentSchema } from './schema';
+import { NoteFields, ShipmentFormFields } from './ShipmentFormFields';
 import type { ShipmentFields } from './types.d';
 import { transformFormDataToAgencyPayload, transformFormDataToPayload } from './utils';
 import {
@@ -54,16 +54,16 @@ import {
   fieldDomId,
   fieldKeyOf,
   fieldOrder,
-  type NalogValues,
   parseNumber,
   patchCargo,
+  type ShipmentFormValues,
   toShipmentFields,
 } from './values';
 
-export type NalogFormMode = 'new' | 'copy' | 'draft' | 'edit';
+export type ShipmentFormMode = 'new' | 'copy' | 'draft' | 'edit';
 
 /** Every problem, keyed by the form's field keys (first message per field). */
-function validate(schema: Yup.AnyObjectSchema, values: NalogValues): Record<string, string> {
+function validate(schema: Yup.AnyObjectSchema, values: ShipmentFormValues): Record<string, string> {
   try {
     schema.validateSync(toShipmentFields(values), { abortEarly: false });
     return {};
@@ -78,7 +78,7 @@ function validate(schema: Yup.AnyObjectSchema, values: NalogValues): Record<stri
   }
 }
 
-export function NalogForm({
+export function ShipmentForm({
   mode,
   initial,
   tenant,
@@ -86,13 +86,13 @@ export function NalogForm({
   draft,
   cancelHref,
 }: {
-  mode: NalogFormMode;
-  initial: NalogValues;
+  mode: ShipmentFormMode;
+  initial: ShipmentFormValues;
   tenant: Tenant;
-  /** Edit: the saved nalog. */
+  /** Edit: the saved shipment. */
   shipment?: Shipment;
   draft?: ShipmentDraft;
-  /** Where Odustani goes. */
+  /** Where „Odustani” goes. */
   cancelHref: string;
 }) {
   const router = useRouter();
@@ -106,8 +106,8 @@ export function NalogForm({
   const { mutateAsync: convertToAgency } = useConvertShipmentToAgency();
   const { mutateAsync: convertToRegular } = useConvertShipmentToRegular();
 
-  const [values, setValues] = React.useState<NalogValues>(initial);
-  const [baseline, setBaseline] = React.useState<NalogValues>(initial);
+  const [values, setValues] = React.useState<ShipmentFormValues>(initial);
+  const [baseline, setBaseline] = React.useState<ShipmentFormValues>(initial);
   const [touched, setTouched] = React.useState<Set<string>>(() => new Set());
   const [triedToSave, setTriedToSave] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -127,8 +127,8 @@ export function NalogForm({
 
   const suggested = useSuggestedClient({ draft, onOpenClientForm: () => setPartnerDialog('client') });
 
-  // KAN-112: a new nalog starts from the client's automatic contacts, filled in whenever a client is picked (today's
-  // NotificationEmailsField); a saved nalog keeps its own list. Filling for the starting client isn't a change.
+  // KAN-112: a new shipment starts from the client's automatic contacts, filled in whenever a client is picked (today's
+  // NotificationEmailsField); a saved shipment keeps its own list. Filling for the starting client isn't a change.
   const autofilledClient = React.useRef<string | undefined>(undefined);
   React.useEffect(() => {
     if (isEdit) return;
@@ -154,7 +154,7 @@ export function NalogForm({
     });
   };
 
-  const api: NalogFormApi = {
+  const api: ShipmentFormApi = {
     values,
     tenantId: tenant.id,
     clients,
@@ -235,7 +235,7 @@ export function NalogForm({
       });
       showSuccessToast({ title: `Nalog #${created.orderNumber} dodan` });
       setBaseline(values);
-      // Own nalog: Korak 2, Dodijeli vozilo. Agency: the podvozar drives, back to the list (today).
+      // Own shipment: step 2, the Assign vehicle page. Agency: the contractor drives, back to the list (today).
       void router.push(data.isAgency ? '/dashboard/shipments' : assignVehicleHref(created.id, { created: true }));
     } catch (error) {
       console.error(error);
@@ -264,11 +264,11 @@ export function NalogForm({
     suggested.clearClientFormValues();
   }
 
-  // Outside click / Esc / Odustani: close at once when nothing was typed, else ask „Odbaciti promjene?”.
+  // Outside click / Esc / „Odustani”: close at once when nothing was typed, else ask „Odbaciti promjene?”.
   const partnerGuard = useDiscardGuard({ dirty: partnerDirty, onClose: closePartnerDialog });
 
   return (
-    <NalogFormProvider value={api}>
+    <ShipmentFormProvider value={api}>
       <div className="flex flex-col gap-6">
         {mode === 'draft' && draft && (
           <DraftBanners
@@ -282,7 +282,7 @@ export function NalogForm({
         <div className="grid items-start gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
           <div className="flex flex-col gap-6 rounded-xl border bg-card p-5">
             <Section title="Nalog">
-              <NalogFields
+              <ShipmentFormFields
                 onNewClient={() => {
                   suggested.clearClientFormValues();
                   setPartnerDialog('client');
@@ -306,7 +306,7 @@ export function NalogForm({
       </div>
       {guard.discardDialog}
 
-      {/* Novi klijent / podvozar: Partneri's form in a dialog (today's NewClientModal / NewContractorModal). */}
+      {/* „Novi klijent” / „Novi podvozar”: Partners form in a dialog (today's NewClientModal / NewContractorModal). */}
       <Dialog open={!!partnerDialog} onOpenChange={(open) => !open && partnerGuard.requestClose()}>
         <DialogContent size="lg">
           <DialogHeader>
@@ -330,14 +330,14 @@ export function NalogForm({
         </DialogContent>
       </Dialog>
       {partnerGuard.discardDialog}
-    </NalogFormProvider>
+    </ShipmentFormProvider>
   );
 }
 
 /** „iz emaila” for a draft that came by email, „iz dokumenta” for an uploaded one. */
 const draftSourceWord = (draft?: ShipmentDraft) => (draft?.source === 'EMAIL' ? 'emaila' : 'dokumenta');
 
-/** „2 tereta · 12,5 LDM · 15.500 kg · 1.850 €”, problems after a save attempt, Odustani + the primary action. */
+/** „2 tereta · 12,5 LDM · 15.500 kg · 1.850 €”, problems after a save attempt, „Odustani” + the primary action. */
 function SubmitBar({
   values,
   errorCount,
@@ -346,7 +346,7 @@ function SubmitBar({
   onCancel,
   onSave,
 }: {
-  values: NalogValues;
+  values: ShipmentFormValues;
   errorCount: number;
   isEdit: boolean;
   saving: boolean;

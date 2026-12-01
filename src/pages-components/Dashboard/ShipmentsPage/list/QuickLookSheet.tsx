@@ -1,12 +1,13 @@
 /**
- * Quick look at a nalog from the Nalozi list (DECISIONS §3 Sheet, labs /overlays/sheet + /overlays QuickLookSheet):
- * floating md (512) side sheet, `modal={false}` and no backdrop, so the table stays usable. A click on another row
- * switches to that nalog; a click anywhere else (filters, sidebar, empty space) closes it, as do × and Esc. Read + small
- * actions: quick assign, „Obavijesti” (the drivers, as on the Nalog detail), invoice status, „✓ Potvrdi utovar / istovar” on the vehicle's next stop (own nalog with a
- * vehicle, as on the Nalog detail; undo stays there), Uredi and „Otvori nalog” (the full page). Not on phones: the row opens the page.
- * The route is last, under the data rows: utovari / istovari as a vertical timeline by date (RouteStops, lab /quick-look
- * variant A). Agency nalozi (lab „Nalog: Agencijski”): nobody reports, the dispatcher marks each teret by hand — a
- * „Status tereta ▸” per teret in the Teret row, and „Relacija” („Planirano s naloga.”) with a mark button per stop
+ * Quick look at a shipment from the Shipments list (DECISIONS §3 Sheet, labs /overlays/sheet + /overlays
+ * QuickLookSheet): floating md (512) side sheet, `modal={false}` and no backdrop, so the table stays usable. A click on
+ * another row switches to that shipment; a click anywhere else (filters, sidebar, empty space) closes it, as do × and
+ * Esc. Read + small actions: quick assign, „Obavijesti” (the drivers, as on the Shipment detail), invoice status, „✓
+ * Potvrdi utovar / istovar” on the vehicle's next stop (own shipment with a vehicle, as on the Shipment detail; undo
+ * stays there), „Uredi” and „Otvori nalog” (the full page). Not on phones: the row opens the page. The route is last,
+ * under the data rows: loadings / unloadings as a vertical timeline by date (RouteStops, lab /quick-look variant A).
+ * Agency shipments (lab „Nalog: Agencijski”): nobody reports, the dispatcher marks each cargo by hand — a „Status
+ * tereta ▸” per cargo in the cargo row, and „Relacija” („Planirano s naloga.”) with a mark button per stop
  * (AgencyRouteStops).
  */
 
@@ -43,7 +44,7 @@ import { AgencyRouteStops, RouteStops } from './RouteStops';
 const KEEPS_OPEN = '[data-quick-look-rows], [data-slot="toast-viewport"], [role="menu"], [role="alertdialog"]';
 
 export function QuickLookSheet({ shipment, onClose }: { shipment: Shipment | undefined; onClose(): void }) {
-  // The last nalog stays inside while the sheet animates out.
+  // The last shipment stays inside while the sheet animates out.
   const [shown, setShown] = React.useState(shipment);
   if (shipment && shipment !== shown) setShown(shipment);
   const popupRef = React.useRef<HTMLDivElement>(null);
@@ -118,7 +119,7 @@ function ReferenceRow({ label, value }: { label: string; value: string }) {
 
 const Missing = () => <span className="text-muted-foreground">—</span>;
 
-/** Agency: each teret's hand-set status („Nije utovaren” / „Označeno: Utovaren”) and its „Status tereta ▸” menu. */
+/** Agency: each cargo's hand-set status („Nije utovaren” / „Označeno: Utovaren”) and its „Status tereta ▸” menu. */
 function AgencyCargoStatuses({ shipment }: { shipment: Shipment }) {
   return (
     <div className="mt-2 flex flex-col">
@@ -152,7 +153,7 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
   const client = shipment.clientId ? clientsById.get(shipment.clientId) : undefined;
   const notes = [
     { label: 'Napomena', text: shipment.internalNote },
-    // Agency only, as in the form and Napomene (an own nalog may hold an old, hidden one).
+    // Agency only, as in the form and the notes tab (an own shipment may hold an old, hidden one).
     { label: 'Napomena za podvozara', text: shipment.isAgency ? shipment.externalNote : undefined },
   ].filter((note) => !!note.text);
   const margin =
@@ -188,7 +189,7 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <div className="divide-y text-sm">
-          {/* The order numbers the client / podvozar know it by (nalog header, Podvozar panel): copied into emails. */}
+          {/* The order numbers the client / contractor know it by (header, contractor panel): copied into emails. */}
           {shipment.externalOrderReference && (
             <ReferenceRow label="Ref. klijenta" value={shipment.externalOrderReference} />
           )}
@@ -229,7 +230,7 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
                   <span className="min-w-0 truncate">
                     {assignment.driver?.fullName ?? assignment.assignDriver ?? <Missing />}
                   </span>
-                  {/* Same action as the Nalog detail's header: the unfinished stops' drivers, asks again when sent. */}
+                  {/* Same action as the detail page's header: the unfinished stops' drivers, asks again when sent. */}
                   <div className="-my-1 shrink-0">
                     <NotifyDriversButton clientName={client?.name} compact shipment={shipment} />
                   </div>

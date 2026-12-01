@@ -4,7 +4,7 @@ import { useClients } from '@/lib/hooks';
 import { PartnerList } from '@/pages-components/Dashboard/Partners/PartnerList';
 import { toClientPartners } from '@/pages-components/Dashboard/Partners/partners';
 
-/** Klijenti (lab /partners „Popis”). */
+/** Clients (lab /partners „Popis”). */
 export const ClientsPage = () => {
   const { data, isLoading, isError, isFetching, refetch } = useClients({ select: toClientPartners });
 

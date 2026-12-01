@@ -12,7 +12,7 @@ function isFileDrag(event: DragEvent) {
   return !!event.dataTransfer?.types?.includes('Files');
 }
 
-/** Drop a PDF anywhere on the Nalozi page → a new nalog u pripremi. */
+/** Drop a PDF anywhere on the Shipments page → a new draft shipment. */
 export const ShipmentsDropZone: React.FC<ShipmentsDropZoneProps> = ({ onFilesAccepted }) => {
   const uploadFiles = useUploadDraftFiles(onFilesAccepted, 'dropzone');
   const dragCounter = useRef(0);

@@ -43,7 +43,7 @@ const values = (overrides: Partial<StopFormValues> = {}): StopFormValues => ({
 });
 
 describe('toFormCargo', () => {
-  it('labels the cargo and keeps its nalog', () => {
+  it('labels the cargo and keeps its shipment', () => {
     expect(toFormCargo({ id: 'c1', metadata }, shipment)).toEqual({
       id: 'c1',
       shipment,

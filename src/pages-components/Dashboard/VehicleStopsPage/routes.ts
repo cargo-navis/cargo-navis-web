@@ -3,7 +3,7 @@ import type { VehicleStop, VehicleStopGroup } from '@/lib/api/vehicleStops';
 
 import { type RouteFacts, routeFacts } from './routeFacts';
 
-/** One vehicle in the Prijevozi list. `stops` = the API's order (newest first). */
+/** One vehicle in the vehicle stops list. `stops` = the API's order (newest first). */
 export interface VehicleRoute {
   vehicleId: string;
   registration: string;
@@ -12,7 +12,7 @@ export interface VehicleRoute {
   facts: RouteFacts;
 }
 
-/** The vehicle's Ruta page; `stopId` scrolls to that stop and highlights it. */
+/** The vehicle's route page; `stopId` scrolls to that stop and highlights it. */
 export function routeHref(vehicleId: string, stopId?: string) {
   return `/dashboard/vehicle-stops/${vehicleId}${stopId ? `?highlight=${encodeURIComponent(stopId)}` : ''}`;
 }

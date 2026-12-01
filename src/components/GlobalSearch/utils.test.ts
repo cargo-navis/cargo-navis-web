@@ -83,7 +83,7 @@ describe('getCargoSummary', () => {
     expect(getCargoSummary(cargos)?.primaryTooltip).toEqual(['Transformer', 'Cables']);
   });
 
-  it('uses palete for 2–4 pallets', () => {
+  it('uses „palete” for 2–4 pallets', () => {
     expect(getCargoSummary([makeCargo({ palleteAmount: 3 })])?.secondaryLead).toBe('3 palete');
     expect(getCargoSummary([makeCargo({ palleteAmount: 12 })])?.secondaryLead).toBe('12 paleta');
   });
@@ -151,7 +151,7 @@ describe('shipment results', () => {
   const mapShipment = (overrides: Partial<SearchShipment>) =>
     mapOne('shipments', makeResults({ shipments: page([makeShipment(overrides)]) }));
 
-  it('links the nalog and shows the client and the reference', () => {
+  it('links the shipment and shows the client and the reference', () => {
     expect(mapShipment({ clientName: 'Bomark Pak', externalOrderReference: 'PO-77' })).toEqual({
       id: 's1',
       href: '/dashboard/shipments/s1',
@@ -167,7 +167,7 @@ describe('shipment results', () => {
     expect(mapShipment({ transportContractorName: 'Đurić Šped' }).subtitle).toBe('Đurić Šped');
   });
 
-  it('puts the podvozar of an agency nalog on its own line', () => {
+  it('puts the contractor of an agency shipment on its own line', () => {
     const item = mapShipment({ isAgency: true, clientName: 'Bomark Pak', transportContractorName: 'Đurić Šped' });
     expect(item).toMatchObject({
       isAgency: true,

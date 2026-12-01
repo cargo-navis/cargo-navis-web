@@ -12,7 +12,7 @@ export interface SearchResultItem {
   href: string;
   title: string;
   subtitle?: string;
-  // Labelled line below the subtitle, e.g. "Podvozar: …" for agency shipments
+  // Labelled line below the subtitle, e.g. „Podvozar: …” for agency shipments
   detail?: {
     label: string;
     value: string;
@@ -40,7 +40,7 @@ export interface SearchCategory {
   icon: IconType;
   // Genitive plural used in "Prikaži svih {total} {noun}"
   pluralNoun: string;
-  // Noun forms for counts ("1 nalog", "3 naloga", "5 naloga")
+  // Noun forms for counts („1 nalog”, „3 naloga”, „5 naloga”)
   forms: PluralForms;
   mapItems(results: GlobalSearchResults): SearchResultItem[];
 }

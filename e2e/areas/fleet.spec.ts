@@ -1,9 +1,9 @@
-import { VOZILO } from '../fake-api/areas/vozila';
+import { VEHICLE } from '../fake-api/areas/vehicles';
 import { expect, test } from '../support/test';
 import { day } from '../support/time';
 import { expectToast } from '../support/ui';
 
-test.describe('Flota', () => {
+test.describe('Fleet', () => {
   test('list with type tabs', async ({ page }) => {
     await page.goto('/dashboard/fleet');
     await expect(page.getByRole('tab', { name: /Tegljači\s*2/ })).toBeVisible();
@@ -17,7 +17,7 @@ test.describe('Flota', () => {
   });
 
   test('expiry warnings: expired and due within 30 days', async ({ page, fakeApi }) => {
-    const truck = fakeApi.db.vozila.find((vehicle) => vehicle.id === VOZILO.tegljac1)!;
+    const truck = fakeApi.db.vehicles.find((vehicle) => vehicle.id === VEHICLE.truck1)!;
     truck.registrationExpiryDate = day(-8);
     truck.tachographExpiryDate = day(10);
 
@@ -27,14 +27,14 @@ test.describe('Flota', () => {
     // The other truck is fine.
     await expect(page.getByRole('row').filter({ hasText: 'ZG-5678-CD' })).toContainText('Sve u roku');
 
-    await page.goto(`/dashboard/fleet/${VOZILO.tegljac1}`);
+    await page.goto(`/dashboard/fleet/${VEHICLE.truck1}`);
     await expect(page.getByText('Istekli rokovi')).toBeVisible();
     await expect(page.getByText('Registracija (isteklo 8.6.2026.)')).toBeVisible();
     await expect(page.getByText('Isteklo prije 8 d').first()).toBeVisible();
     await expect(page.getByText('Istječe za 10 d').first()).toBeVisible();
   });
 
-  test('create a tegljač', async ({ page, fakeApi }) => {
+  test('create a truck', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/fleet/new?vrsta=tegljaci');
     await expect(page.getByRole('heading', { level: 1, name: 'Novo vozilo' })).toBeVisible();
 
@@ -51,21 +51,21 @@ test.describe('Flota', () => {
   });
 
   test('edit the registration', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/fleet/${VOZILO.tegljac2}/edit`);
+    await page.goto(`/dashboard/fleet/${VEHICLE.truck2}/edit`);
     await expect(page.getByRole('heading', { level: 1, name: 'Uredi: ZG-5678-CD' })).toBeVisible();
     await page.getByLabel('Registracija', { exact: true }).fill('ZG-5678-XY');
     await page.getByRole('button', { name: 'Spremi promjene' }).click();
 
     await expectToast(page, 'Vozilo ažurirano', 'ZG-5678-XY');
-    await expect(page).toHaveURL(new RegExp(`/dashboard/fleet/${VOZILO.tegljac2}$`));
-    expect(fakeApi.calls('PATCH', `/api/fleet/${VOZILO.tegljac2}`)[0].body).toEqual({
+    await expect(page).toHaveURL(new RegExp(`/dashboard/fleet/${VEHICLE.truck2}$`));
+    expect(fakeApi.calls('PATCH', `/api/fleet/${VEHICLE.truck2}`)[0].body).toEqual({
       registration: 'ZG-5678-XY',
       type: 'TRUCK',
     });
   });
 
   test('delete a vehicle', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/fleet/${VOZILO.tegljac2}`);
+    await page.goto(`/dashboard/fleet/${VEHICLE.truck2}`);
     await page.getByRole('button', { name: 'Više akcija' }).click();
     await page.getByRole('menuitem', { name: 'Obriši vozilo' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Obrisati vozilo?' });
@@ -73,7 +73,7 @@ test.describe('Flota', () => {
     await dialog.getByRole('button', { name: 'Obriši' }).click();
 
     await expectToast(page, 'Vozilo obrisano', 'ZG-5678-CD');
-    expect(fakeApi.db.vozila.some((vehicle) => vehicle.id === VOZILO.tegljac2)).toBe(false);
+    expect(fakeApi.db.vehicles.some((vehicle) => vehicle.id === VEHICLE.truck2)).toBe(false);
   });
 
   test('error state', async ({ page, fakeApi }) => {

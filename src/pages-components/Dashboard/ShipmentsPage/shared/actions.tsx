@@ -26,7 +26,7 @@ import { INVOICE_STATUS_LABEL } from './invoice';
 export const shipmentHref = (id: string) => `/dashboard/shipments/${id}`;
 export const editShipmentHref = (id: string) => `/dashboard/shipments/${id}/edit`;
 export const copyShipmentHref = (id: string) => `/dashboard/shipments/new?copyFromId=${id}`;
-/** Dodijeli vozilo page; `created` = right after „Kreiraj nalog” (Korak 2 od 2). */
+/** Assign vehicle page; `created` = right after „Kreiraj nalog” („Korak 2 od 2”). */
 export const assignVehicleHref = (id: string, { created = false } = {}) =>
   `/dashboard/shipments/${id}/assign${created ? '?created=1' : ''}`;
 export const NEW_SHIPMENT_HREF = '/dashboard/shipments/new';
@@ -34,8 +34,8 @@ export const NEW_SHIPMENT_HREF = '/dashboard/shipments/new';
 export const PDF_LANGUAGES = SHIPMENT_PDF_LANGUAGES;
 
 /**
- * Invoice status from a menu (row ⋯, Faktura „Promijeni ▾”); no confirm (DECISIONS §2: cheap). The row and the nalog
- * change at once (optimistic, rolled back on error); the update hooks then refetch the list.
+ * Invoice status from a menu (row ⋯, the invoice panel's „Promijeni ▾”); no confirm (DECISIONS §2: cheap). The row and
+ * the shipment change at once (optimistic, rolled back on error); the update hooks then refetch the list.
  */
 export function useChangeInvoiceStatus() {
   const queryClient = useQueryClient();
@@ -81,8 +81,8 @@ export interface PdfDocument {
 }
 
 /**
- * PDFs of a nalog (today's ShipmentActions): own = one; agency = for the client and, from the outgoing (child) order,
- * for the contractor.
+ * PDFs of a shipment (today's ShipmentActions): own = one; agency = for the client and, from the outgoing (child)
+ * order, for the contractor.
  */
 export function getPdfDocuments(
   shipment: Shipment,
@@ -142,7 +142,7 @@ export function useDownloadShipmentPdf(entry: 'detail' | 'row_menu') {
 
 /**
  * „Obrisati nalog #2041?” (AlertDialog, replaces window.confirm). Mount it only while it's needed: it holds the delete
- * mutations of this one nalog.
+ * mutations of this one shipment.
  */
 export function DeleteShipmentDialog({
   shipment,

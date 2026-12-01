@@ -34,7 +34,7 @@ const NEW: NewStop[] = [
   { key: 'b', kinds: ['unloading'], date: '2026-11-13' },
 ];
 
-describe('Dodijeli vozilo · route', () => {
+describe('Assign vehicle · route', () => {
   it('orders a vehicle’s stops by date, undated last', () => {
     expect(chronological([stop('u', null, 'loading'), ...STOPS]).map((item) => item.id)).toEqual([
       's0',
@@ -66,7 +66,7 @@ describe('Dodijeli vozilo · route', () => {
             : item.type
     );
 
-  it('window: 2 before the new dates, all between them, a Danas line; older ones fade out', () => {
+  it('window: 2 before the new dates, all between them, a „Danas” line; older ones fade out', () => {
     const items = timelineOf(STOPS, NEW, TODAY);
     expect(ids(items)).toEqual(['history', 's2', 's3', 'today', 's4', 'new-a', 's5', 'new-b']);
     expect(items.find((item) => item.type === 'stop' && item.stop.id === 's4')).toMatchObject({ clash: true });
@@ -101,7 +101,7 @@ describe('Dodijeli vozilo · route', () => {
     expect(ids(timelineOf(BUSY, NEW, TODAY, true)).slice(-6)).toEqual(['new-b', 'p1', 'p2', 'p3', 'p4', 'u']);
   });
 
-  it('Danas only inside the window', () => {
+  it('„Danas” only inside the window', () => {
     const later: NewStop[] = [{ key: 'z', kinds: ['loading'], date: '2026-11-18' }];
     expect(ids(timelineOf(BUSY, later, TODAY))).toEqual(['history', 'p1', 'p2', 'p3', 'new-z', 'p4', 'more-1']);
   });
@@ -117,7 +117,7 @@ describe('Dodijeli vozilo · route', () => {
   });
 });
 
-describe('Dodijeli vozilo · stops of the nalog', () => {
+describe('Assign vehicle · stops of the shipment', () => {
   const address = (id: string) => ({
     postalCodeId: id,
     streetName: `Ulica ${id}`,

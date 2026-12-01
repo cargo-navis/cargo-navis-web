@@ -9,7 +9,7 @@ function errorCode(error: unknown) {
   return (error as { response?: { data?: { errorCode?: string } } })?.response?.data?.errorCode;
 }
 
-/** Završeno / Poništi and Obavijesti for one stop, with today's error handling in the new words. */
+/** „Završeno” / „Poništi” and „Obavijesti” for one stop, with today's error handling in the new words. */
 export function useStopActions(stop: VehicleStop, driverName: string | undefined) {
   const { mutateAsync: complete, isPending: isCompleting } = useCompleteVehicleStop(stop.id);
   const { mutateAsync: uncomplete, isPending: isUncompleting } = useUncompleteVehicleStop(stop.id);

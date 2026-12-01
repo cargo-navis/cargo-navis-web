@@ -13,7 +13,7 @@ function startPositionsFrom(value: unknown): PositionEnum[] {
   return value === 'ured' ? [PositionEnum.Dispatcher] : [PositionEnum.Driver];
 }
 
-/** Novi zaposlenik (lab /employees „Novi”). */
+/** New employee (lab /employees „Novi”). */
 export const NewEmployeePage = () => {
   const router = useRouter();
 

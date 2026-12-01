@@ -15,7 +15,7 @@ interface AnalyticsQueryOptions {
   enabled?: boolean;
 }
 
-// Analitika keeps the previous numbers on screen (dimmed) while a filter change refetches (DECISIONS §2 Loading).
+// Analytics keeps the previous numbers on screen (dimmed) while a filter change refetches (DECISIONS §2 Loading).
 
 export function useShipmentAnalytics(params: GetShipmentAnalyticsParams, options?: AnalyticsQueryOptions) {
   return useQuery({

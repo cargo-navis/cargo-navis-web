@@ -6,7 +6,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { PalleteType } from '@/lib/utils/palletes';
 import { Icon } from '@/ui';
 
-import { ChoiceCards, ErrorText, Label, NumberInput, Section, useNalogForm } from './form-context';
+import { ChoiceCards, ErrorText, Label, NumberInput, Section, useShipmentForm } from './form-context';
 import { StopBlock } from './StopBlock';
 import { autoLdm, type CargoValues, emptyCargo, fieldDomId, isLdmAuto } from './values';
 
@@ -25,9 +25,9 @@ const DIMENSIONS = [
   { key: 'height', label: 'Visina' },
 ] as const;
 
-/** Tereti (lab /nalog-form `CargoList`): one card per teret, „Dodaj teret” below. */
+/** Cargos (lab /nalog-form `CargoList`): one card per cargo, „Dodaj teret” below. */
 export function CargoList() {
-  const { values, set } = useNalogForm();
+  const { values, set } = useShipmentForm();
   return (
     <Section title="Tereti">
       <div className="flex flex-col gap-4">
@@ -63,7 +63,7 @@ function CargoCard({
   total: number;
   onRemove(): void;
 }) {
-  const { setCargo, errorOf, touch } = useNalogForm();
+  const { setCargo, errorOf, touch } = useShipmentForm();
   const key = (field: string) => `${cargo.key}.${field}`;
   const update = (patch: Partial<CargoValues>, field?: string) => setCargo(cargo.key, patch, field && key(field));
   const palletsError = errorOf(key('palleteAmount'));
@@ -74,7 +74,7 @@ function CargoCard({
         <h3 className="font-heading text-base font-bold tracking-tight">Teret {index + 1}</h3>
         {total > 1 && (
           <Button
-            // Several cards each have one: the name says which teret.
+            // Several cards each have one: the name says which cargo.
             aria-label={`Ukloni teret ${index + 1}`}
             className="text-muted-foreground hover:text-destructive"
             size="sm"
@@ -93,8 +93,8 @@ function CargoCard({
         ]}
         size="sm"
         value={cargo.type}
-        // Today: switching type starts the count again (pallets vs kolete share the field).
-        onChange={(type) => update({ type, palleteAmount: '', hasKolete: false })}
+        // Today: switching type starts the count again (pallets vs parcels share the field).
+        onChange={(type) => update({ type, palleteAmount: '', hasParcels: false })}
       />
 
       {cargo.type === 'standard' ? (
@@ -159,14 +159,14 @@ function CargoCard({
           <div className="flex flex-wrap items-start gap-3">
             <label className="flex h-10 items-center gap-2 text-sm">
               <Checkbox
-                checked={cargo.hasKolete}
+                checked={cargo.hasParcels}
                 onCheckedChange={(checked) =>
-                  update({ hasKolete: !!checked, palleteAmount: checked ? cargo.palleteAmount || '1' : '' })
+                  update({ hasParcels: !!checked, palleteAmount: checked ? cargo.palleteAmount || '1' : '' })
                 }
               />
               Kolete
             </label>
-            {cargo.hasKolete && (
+            {cargo.hasParcels && (
               <Field className="w-32" data-invalid={palletsError ? true : undefined}>
                 {/* The checkbox above says what this is; screen readers need the field's own name. */}
                 <label className="sr-only" htmlFor={fieldDomId(key('palleteAmount'))}>
@@ -210,7 +210,7 @@ function CargoCard({
 
 /** LDM: computed from pallets / dimensions („izračunato”) until the user types their own. */
 function LdmField({ cargo }: { cargo: CargoValues }) {
-  const { setCargo, errorOf, touch } = useNalogForm();
+  const { setCargo, errorOf, touch } = useShipmentForm();
   const field = `${cargo.key}.ldm`;
   const error = errorOf(field);
   const isAuto = !!cargo.ldm && isLdmAuto(cargo) && autoLdm(cargo) !== undefined;
@@ -233,7 +233,7 @@ function LdmField({ cargo }: { cargo: CargoValues }) {
 }
 
 function WeightField({ cargo }: { cargo: CargoValues }) {
-  const { setCargo, errorOf, touch } = useNalogForm();
+  const { setCargo, errorOf, touch } = useShipmentForm();
   const field = `${cargo.key}.weight`;
   const error = errorOf(field);
   return (

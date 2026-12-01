@@ -1,7 +1,7 @@
 /**
- * „Obavijesti vozača” for one nalog (today's NotifyDriversButton flow): notifies the drivers of its unfinished stops;
- * when they were already notified it asks first („Obavijestiti ponovno?”). One code path for the Nalog detail's header,
- * the quick look's Vozač row and the Nalozi row menu (⋯ / right-click).
+ * „Obavijesti vozača” for one shipment (today's NotifyDriversButton flow): notifies the drivers of its unfinished
+ * stops; when they were already notified it asks first („Obavijestiti ponovno?”). One code path for the Shipment
+ * detail's header, the quick look's driver row and the shipments row menu (⋯ / right-click).
  */
 
 import * as React from 'react';

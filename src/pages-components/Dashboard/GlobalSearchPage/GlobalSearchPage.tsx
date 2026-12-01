@@ -33,8 +33,8 @@ const PAGE_SIZE = 20;
 const ALL_PER_CATEGORY = 5;
 
 /**
- * Pretraga (DECISIONS §5, lab /search): „Pretraga za „x”” (the query comes from the top-bar search, no field here),
- * tabs Sve + categories with counts (Sve = top 5 per category + „Prikaži svih N …”), ⌘K rows, 20 per page. Query, tab
+ * Search (DECISIONS §5, lab /search): „Pretraga za „x”” (the query comes from the top-bar search, no field here), tabs
+ * „Sve” + categories with counts („Sve” = top 5 per category + „Prikaži svih N …”), ⌘K rows, 20 per page. Query, tab
  * and page live in the URL (?query=…&type=…&page=…).
  */
 export const GlobalSearchPage = () => {
@@ -68,7 +68,7 @@ interface SearchResultsProps {
 }
 
 const SearchResults = ({ query, type, page, setPage, setType }: SearchResultsProps) => {
-  // Every category's total (tab counts) + its top 5 (Sve).
+  // Every category's total (tab counts) + its top 5 („Sve”).
   const { data, isError, isFetching, isPlaceholderData, refetch } = useGlobalSearch(query);
   const showDimmed = useDelayedFlag(isFetching && isPlaceholderData);
 

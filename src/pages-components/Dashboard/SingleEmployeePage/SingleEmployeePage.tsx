@@ -49,7 +49,7 @@ import { Icon } from '@/ui';
 
 import { EmployeeFiles } from './EmployeeFiles';
 
-/** Zaposlenik detail (lab /employees „Detalj”, DECISIONS §5). */
+/** Employee detail (lab /employees „Detalj”, DECISIONS §5). */
 export const SingleEmployeePage = () => {
   const { query } = useRouter();
   const id = query.id as string | undefined;
@@ -360,7 +360,10 @@ function ResendInvite({ employee }: { employee: Employee }) {
   );
 }
 
-/** Zadnji nalozi: the driver's last 5 by loading date, newest first (today's getShipments driver filter). */
+/**
+ * Recent shipments („Zadnji nalozi”): the driver's last 5 by loading date, newest first (today's getShipments driver
+ * filter).
+ */
 function DriverOrders({ driverId }: { driverId: string }) {
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useShipments({

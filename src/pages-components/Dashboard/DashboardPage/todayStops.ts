@@ -1,19 +1,20 @@
 import dayjs from 'dayjs';
 
+import type { StopKind } from '@/components/shared/stop-kind';
 import { LoadStatus } from '@/lib/api/shipments';
 import type { Cargo, Shipment } from '@/lib/api/shipments.d';
 import type { VehicleStop } from '@/lib/api/vehicleStops.d';
 
-export type StopKind = 'utovar' | 'istovar';
+export type { StopKind };
 
-/** One row of „Danas”: a nalog's utovar or istovar today at one place (its tereti there summed up). */
+/** One row of „Danas”: a shipment's loading or unloading today at one place (its cargos there summed up). */
 export interface TodayStop {
   id: string;
   kind: StopKind;
   shipmentId: string;
   orderNumber: string;
   clientId?: string;
-  /** Agency nalog: the contractor does the transport, no vehicle of ours. */
+  /** Agency shipment: the contractor does the transport, no vehicle of ours. */
   isAgency: boolean;
   contractorId?: string;
   countryCode?: string;
@@ -42,37 +43,37 @@ export function summarizeCargo(cargos: Pick<Cargo, 'weight' | 'ldm' | 'metadata'
 }
 
 const stopCargoIds = (stop: VehicleStop, kind: StopKind) =>
-  (kind === 'utovar' ? stop.loadingCargos : stop.unloadingCargos)?.map((cargo) => cargo.id) ?? [];
+  (kind === 'loading' ? stop.loadingCargos : stop.unloadingCargos)?.map((cargo) => cargo.id) ?? [];
 
 /** Done when the vehicle stop is confirmed; without a stop (agency) from the cargo's load status. */
 function isCargoDone(cargo: Cargo, kind: StopKind, stop: VehicleStop | undefined) {
   if (stop) return Boolean(stop.completedAt);
-  if (kind === 'utovar') return cargo.loadStatus === LoadStatus.Loaded || cargo.loadStatus === LoadStatus.Unloaded;
+  if (kind === 'loading') return cargo.loadStatus === LoadStatus.Loaded || cargo.loadStatus === LoadStatus.Unloaded;
   return cargo.loadStatus === LoadStatus.Unloaded;
 }
 
 /**
- * Today's utovari and istovari from the two Nalozi queries (loading today, unloading today), merged by id. Each nalog
- * gives one row per kind and place; finished rows go after the open ones (dimmed in the list).
+ * Today's loadings and unloadings from the two Shipments queries (loading today, unloading today), merged by id. Each
+ * shipment gives one row per kind and place; finished rows go after the open ones (dimmed in the list).
  */
 export function buildTodayStops(shipments: Shipment[], today: Date = new Date()): TodayStop[] {
   const isToday = (date?: string) => !!date && dayjs(date).isSame(today, 'day');
   const unique = [...new Map(shipments.map((shipment) => [shipment.id, shipment])).values()];
   const rows: TodayStop[] = [];
 
-  for (const kind of ['utovar', 'istovar'] as const) {
+  for (const kind of ['loading', 'unloading'] as const) {
     for (const shipment of unique) {
       const stops = shipment.vehicleStops ?? [];
       const groups = new Map<string, Cargo[]>();
       for (const cargo of shipment.cargo ?? []) {
-        if (!isToday(kind === 'utovar' ? cargo.loadingReadyDate : cargo.unloadingDueDate)) continue;
-        const address = kind === 'utovar' ? cargo.loadingAddress : cargo.unloadingAddress;
+        if (!isToday(kind === 'loading' ? cargo.loadingReadyDate : cargo.unloadingDueDate)) continue;
+        const address = kind === 'loading' ? cargo.loadingAddress : cargo.unloadingAddress;
         const key = [address?.countryCode, address?.postalCode, address?.placeName].join('|');
         groups.set(key, [...(groups.get(key) ?? []), cargo]);
       }
 
       for (const [key, cargos] of groups) {
-        const address = kind === 'utovar' ? cargos[0].loadingAddress : cargos[0].unloadingAddress;
+        const address = kind === 'loading' ? cargos[0].loadingAddress : cargos[0].unloadingAddress;
         const stopOf = (cargo: Cargo) => stops.find((stop) => stopCargoIds(stop, kind).includes(cargo.id));
         // Only the stop that carries this cargo: unassigned cargo shows „+ Dodijeli vozilo”.
         const stop = stopOf(cargos[0]);

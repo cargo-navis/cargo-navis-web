@@ -14,7 +14,7 @@ import { Icon } from '@/ui';
 import { fleetListHref, TYPE_OF, typeFromSlug, vehicleHref } from '../fleet';
 import { VehicleForm } from './VehicleForm';
 
-/** Novo vozilo: /dashboard/fleet/new?vrsta=<slug> (the type preselected from „Dodaj …”; tegljač when missing). */
+/** New vehicle: /dashboard/fleet/new?vrsta=<slug> (the type preselected from „Dodaj …”; truck when missing). */
 export const NewVehiclePage = () => {
   const router = useRouter();
   const type = typeFromSlug(router.query.vrsta) ?? VehicleEnum.TRUCK;
@@ -31,7 +31,7 @@ export const NewVehiclePage = () => {
   );
 };
 
-/** Uredi vozilo: /dashboard/fleet/[id]/edit. */
+/** Edit vehicle: /dashboard/fleet/[id]/edit. */
 export const EditVehiclePage = () => {
   const router = useRouter();
   const id = typeof router.query.id === 'string' ? router.query.id : '';

@@ -8,26 +8,26 @@ import { Button } from '@/components/ui/button';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 import { CargoList } from './CargoCard';
-import { type NalogFormApi, NalogFormProvider } from './form-context';
+import { type ShipmentFormApi, ShipmentFormProvider } from './form-context';
 import { getShipmentSchema } from './schema';
 import {
   type CargoValues,
   emptyCargo,
   fieldDomId,
   fieldKeyOf,
-  type NalogValues,
   patchCargo,
+  type ShipmentFormValues,
   toShipmentFields,
 } from './values';
 
 const TENANT = 'tenant-1';
 
 /**
- * The Nalog form's state for its Tereti section, wired like NalogForm (same schema, same LDM patching, problems shown
- * once a field is left or after a save attempt), without the page's queries, router and mutations.
+ * The Shipment form's state for its cargo section, wired like ShipmentForm (same schema, same LDM patching, problems
+ * shown once a field is left or after a save attempt), without the page's queries, router and mutations.
  */
 function CargoForm({ cargo = [emptyCargo()] }: { cargo?: CargoValues[] }) {
-  const [values, setValues] = React.useState<NalogValues>(() => ({
+  const [values, setValues] = React.useState<ShipmentFormValues>(() => ({
     externalOrderReference: '',
     clientId: 'client-1',
     transportContractorId: TENANT,
@@ -58,7 +58,7 @@ function CargoForm({ cargo = [emptyCargo()] }: { cargo?: CargoValues[] }) {
     }
   }, [schema, values]);
 
-  const api: NalogFormApi = {
+  const api: ShipmentFormApi = {
     values,
     tenantId: TENANT,
     clients: [],
@@ -77,10 +77,10 @@ function CargoForm({ cargo = [emptyCargo()] }: { cargo?: CargoValues[] }) {
 
   return (
     <TooltipProvider>
-      <NalogFormProvider value={api}>
+      <ShipmentFormProvider value={api}>
         <CargoList />
         <Button onClick={() => setTriedToSave(true)}>Kreiraj nalog</Button>
-      </NalogFormProvider>
+      </ShipmentFormProvider>
     </TooltipProvider>
   );
 }
@@ -101,7 +101,7 @@ async function enter(field: ReturnType<typeof page.getByLabelText>, value: strin
 }
 
 describe('CargoCard', () => {
-  it('a new teret: Palete, Euro, number fields empty, no problems shown yet', async () => {
+  it('a new cargo: Pallets, Euro, number fields empty, no problems shown yet', async () => {
     await render(<CargoForm />);
 
     await expect.element(page.getByRole('heading', { name: 'Teret 1' })).toBeVisible();
@@ -113,7 +113,7 @@ describe('CargoCard', () => {
     await expect.element(weight()).toHaveValue('');
     await expect.element(computed()).not.toBeInTheDocument();
     await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
-    // One teret can't be removed.
+    // One cargo can't be removed.
     await expect.element(page.getByRole('button', { name: 'Ukloni teret 1' })).not.toBeInTheDocument();
   });
 
@@ -182,7 +182,7 @@ describe('CargoCard', () => {
   });
 
   describe('cargo type', () => {
-    it('Izvanredni teret swaps the pallet fields for dimensions and starts the count again', async () => {
+    it('„Izvanredni teret” swaps the pallet fields for dimensions and starts the count again', async () => {
       await render(<CargoForm />);
       await userEvent.fill(pallets(), '3');
       await userEvent.fill(weight(), '800');
@@ -204,15 +204,15 @@ describe('CargoCard', () => {
       await expect.element(page.getByLabelText('Duljina')).not.toBeInTheDocument();
     });
 
-    it('Kolete: ticking shows the count (1), unticking hides it', async () => {
+    it('Parcels: ticking shows the count (1), unticking hides it', async () => {
       const cargo = emptyCargo();
       await render(<CargoForm cargo={[cargo]} />);
       await radio('Izvanredni teret').click();
 
-      const kolete = page.getByRole('checkbox', { name: 'Kolete' });
+      const parcels = page.getByRole('checkbox', { name: 'Kolete' });
       const count = () => page.elementLocator(document.getElementById(fieldDomId(`${cargo.key}.palleteAmount`))!);
-      await kolete.click();
-      await expect.element(kolete).toBeChecked();
+      await parcels.click();
+      await expect.element(parcels).toBeChecked();
       await expect.element(count()).toHaveValue('1');
       await expect.element(page.getByText('kom', { exact: true })).toBeVisible();
 
@@ -220,14 +220,15 @@ describe('CargoCard', () => {
       await userEvent.tab();
       await expect.element(page.getByText('Najmanje 1 komad.')).toBeVisible();
 
-      await kolete.click();
-      await expect.element(kolete).not.toBeChecked();
+      await parcels.click();
+      await expect.element(parcels).not.toBeChecked();
       expect(document.getElementById(fieldDomId(`${cargo.key}.palleteAmount`))).toBeNull();
       await expect.element(page.getByText('Najmanje 1 komad.')).not.toBeInTheDocument();
     });
 
-    // Regression: the kolete count field had no label (only the „kom” unit), an unnamed field to a screen reader (KAN-153).
-    it('Kolete: the count field has a name', async () => {
+    // Regression: the parcels count field had no label (only the „kom” unit), an unnamed field to a screen reader
+    // (KAN-153).
+    it('Parcels: the count field has a name', async () => {
       await render(<CargoForm />);
       await radio('Izvanredni teret').click();
       await page.getByRole('checkbox', { name: 'Kolete' }).click();
@@ -282,7 +283,7 @@ describe('CargoCard', () => {
       await expect.element(page.getByText('Upiši broj paleta.')).not.toBeInTheDocument();
     });
 
-    it('after a save attempt every problem shows, utovar / istovar too', async () => {
+    it('after a save attempt every problem shows, loading / unloading too', async () => {
       await render(<CargoForm />);
       await page.getByRole('button', { name: 'Kreiraj nalog' }).click();
 
@@ -302,7 +303,7 @@ describe('CargoCard', () => {
     });
   });
 
-  describe('Tereti', () => {
+  describe('Cargos', () => {
     it('„Dodaj teret” adds a card; each can then be removed', async () => {
       await render(<CargoForm />);
       await page.getByRole('button', { name: 'Dodaj teret' }).click();
@@ -318,13 +319,13 @@ describe('CargoCard', () => {
 
       await page.getByRole('button', { name: 'Ukloni teret 1' }).click();
       await expect.element(page.getByRole('heading', { name: 'Teret 2' })).not.toBeInTheDocument();
-      // Teret 2 is now Teret 1, with its values.
+      // „Teret 2” is now „Teret 1”, with its values.
       await expect.element(ldm()).toHaveValue('0,8');
       await expect.element(page.getByRole('button', { name: 'Ukloni teret 1' })).not.toBeInTheDocument();
     });
 
-    // Regression: with several tereta every remove button was just „Ukloni” (KAN-153).
-    it('each remove button names its teret', async () => {
+    // Regression: with several cargos every remove button was just „Ukloni” (KAN-153).
+    it('each remove button names its cargo', async () => {
       await render(<CargoForm />);
       await page.getByRole('button', { name: 'Dodaj teret' }).click();
       await expect.element(page.getByRole('button', { name: 'Ukloni teret 2' })).toBeVisible();

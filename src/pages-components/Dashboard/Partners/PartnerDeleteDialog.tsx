@@ -21,16 +21,16 @@ import { Icon } from '@/ui';
 import { useDeletePartner } from './hooks';
 import { normalizeSearch, type Partner, PARTNER_WORDS, type PartnerKind } from './partners';
 
-/** The word to type for a big delete: the first word of the name („Podravka d.d.” → PODRAVKA). */
+/** The word to type for a big delete: the first word of the name („Podravka d.d.” → „PODRAVKA”). */
 function confirmWord(name: string) {
   const first = name.trim().split(/\s+/)[0] ?? '';
   return first.replace(/[^\p{L}\p{N}-]/gu, '').toUpperCase() || name.trim().toUpperCase();
 }
 
 /**
- * Obriši (lab /overlays/confirm: confirm-danger, „type the name when it has nalozi”). A client's nalozi are counted
- * with today's getShipments({ clientId }); a contractor's can't be yet (no transportContractorId filter), so it gets
- * the plain confirm.
+ * Delete („Obriši”, lab /overlays/confirm: confirm-danger, „type the name when it has nalozi”). A client's shipments
+ * are counted with today's getShipments({ clientId }); a contractor's can't be yet (no transportContractorId filter),
+ * so it gets the plain confirm.
  */
 export function PartnerDeleteDialog({
   kind,
@@ -63,7 +63,7 @@ export function PartnerDeleteDialog({
   const isClient = kind === 'client';
   const orderCount = isClient ? (orders?.totalElements ?? 0) : 0;
   const word = shown ? confirmWord(shown.name) : '';
-  // Client: wait for the nalozi count; if it can't be loaded, ask for the name anyway (never skip the big confirm).
+  // Client: wait for the shipment count; if it can't be loaded, ask for the name anyway (never skip the big confirm).
   const counting = isClient && countLoading;
   const needsTyping = orderCount > 0 || (isClient && countFailed);
   const typedOk = !needsTyping || normalizeSearch(typed) === normalizeSearch(word);

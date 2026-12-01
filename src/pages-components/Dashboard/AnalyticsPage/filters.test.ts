@@ -13,7 +13,7 @@ import {
   toIso,
 } from './filters';
 
-const TODAY = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026.
+const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 describe('URL vocabulary', () => {
   it.each([
@@ -25,7 +25,7 @@ describe('URL vocabulary', () => {
     expect(GRANULARITY.find((item) => item.param === param)?.key).toBe(key);
   });
 
-  it('knows the razdoblje presets in picker order', () => {
+  it('knows the period presets in picker order', () => {
     expect(PRESETS.map((preset) => [preset.key, preset.label])).toEqual([
       ['ytd', 'Od početka godine'],
       ['3m', 'Zadnja 3 mjeseca'],

@@ -72,7 +72,7 @@ function FitLine({ row, newStops, today }: { row: VehicleRow; newStops: NewStop[
 }
 
 /**
- * Vozilo (lab `VehicleDropdown`): searchable by registration, brand, driver and place (today's modal search); each
+ * Vehicle (lab `VehicleDropdown`): searchable by registration, brand, driver and place (today's modal search); each
  * option says where the vehicle will be on the loading day and warns about stops on the same days. Vehicles with
  * nothing on these days first.
  */
@@ -150,7 +150,7 @@ export function VehicleCombobox({
   );
 }
 
-/** Vozač: the same searchable select; each option says what the driver drove lately („KC 123-AB · zadnje 6.11.”). */
+/** Driver: the same searchable select; each option says what the driver drove lately („KC 123-AB · zadnje 6.11.”). */
 export function DriverCombobox({
   id,
   drivers,

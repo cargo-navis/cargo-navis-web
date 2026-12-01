@@ -22,11 +22,11 @@ function Calendar({
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
-  /** One day with a small coloured dot under its number (e.g. the utovar's date in the istovar's picker). */
+  /** One day with a small coloured dot under its number (e.g. the loading date in the unloading date's picker). */
   marked?: { date: Date; dotClassName: string };
 }) {
   const defaultClassNames = getDefaultClassNames();
-  // The year dropdown stops at this year by default; rokovi, dates and documents live in the future too.
+  // The year dropdown stops at this year by default; deadlines, dates and documents live in the future too.
   const lastMonth = endMonth ?? (captionLayout === 'label' ? undefined : new Date(new Date().getFullYear() + 10, 11));
 
   return (

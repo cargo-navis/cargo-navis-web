@@ -13,13 +13,22 @@ import { Icon } from '@/ui';
 
 import { formatEuro, formatNumber, getMargin } from '../shared/format';
 import { STATUS_TEXT } from '../shared/tones';
-import { AiMark, ChoiceCards, ErrorText, FieldLink, Label, NumberInput, Section, useNalogForm } from './form-context';
+import {
+  AiMark,
+  ChoiceCards,
+  ErrorText,
+  FieldLink,
+  Label,
+  NumberInput,
+  Section,
+  useShipmentForm,
+} from './form-context';
 import { PartnerCombobox } from './PartnerCombobox';
 import { fieldDomId, parseNumber, withAgency } from './values';
 
-/** Nalog (lab /nalog-form `NalogFields`): Klijent, Cijena, Vanjska referenca, KAN-112 recipients, „Tko vozi?”. */
-export function NalogFields({ onNewClient, onNewContractor }: { onNewClient(): void; onNewContractor(): void }) {
-  const { values, set, errorOf, touch, clients } = useNalogForm();
+/** Shipment fields (lab /nalog-form `NalogFields`): client, price, external ref, KAN-112 recipients, „Tko vozi?”. */
+export function ShipmentFormFields({ onNewClient, onNewContractor }: { onNewClient(): void; onNewContractor(): void }) {
+  const { values, set, errorOf, touch, clients } = useShipmentForm();
   const clientError = errorOf('clientId');
   const priceError = errorOf('price');
 
@@ -78,7 +87,7 @@ export function NalogFields({ onNewClient, onNewContractor }: { onNewClient(): v
 }
 
 function AgencyFields({ onNewContractor }: { onNewContractor(): void }) {
-  const { values, set, errorOf, touch, contractors, tenantId } = useNalogForm();
+  const { values, set, errorOf, touch, contractors, tenantId } = useShipmentForm();
   const contractorError = errorOf('transportContractorId');
   const priceError = errorOf('agencyPrice');
   const price = parseNumber(values.price);
@@ -154,12 +163,12 @@ function AgencyFields({ onNewContractor }: { onNewContractor(): void }) {
 }
 
 /**
- * KAN-112 recipients (no lab; today's NotificationEmailsField in the look of the Nalog page's recipients dialog):
+ * KAN-112 recipients (no lab; today's NotificationEmailsField in the look of the Shipment page's recipients dialog):
  * chips with ×, a field to add one (Enter, „Dodaj” or leaving the field; checked then, not per keystroke), the client's
- * contacts not on the list as one-click suggestions. A new nalog starts from the client's automatic contacts.
+ * contacts not on the list as one-click suggestions. A new shipment starts from the client's automatic contacts.
  */
 function RecipientsField() {
-  const { values, set, clients, errorOf } = useNalogForm();
+  const { values, set, clients, errorOf } = useShipmentForm();
   const [draft, setDraft] = React.useState('');
   const [inputError, setError] = React.useState<string | null>(null);
   // The typed email first; then a problem with the list itself (e.g. over the limit after a client change).
@@ -267,13 +276,13 @@ function RecipientsField() {
 }
 
 /**
- * Napomene (lab `NoteFields`): „Napomena” is internal; „Napomena za podvozara” goes on the podvozar's PDF (agency only).
- * An own nalog has the one note, so the section is „Napomena”, the field drops its own label (screen readers keep it;
- * the ✦ AI mark moves to the title) and the hint (nothing to tell it apart from) — „Napomene” over „Napomena” read
+ * Notes (lab `NoteFields`): „Napomena” is internal; „Napomena za podvozara” goes on the contractor's PDF (agency only).
+ * An own shipment has the one note, so the section is „Napomena”, the field drops its own label (screen readers keep
+ * it; the ✦ AI mark moves to the title) and the hint (nothing to tell it apart from) — „Napomene” over „Napomena” read
  * twice.
  */
 export function NoteFields() {
-  const { values, set } = useNalogForm();
+  const { values, set } = useShipmentForm();
   const textarea = (
     <Textarea
       id={fieldDomId('internalNote')}

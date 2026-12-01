@@ -45,7 +45,7 @@ describe('buildAssignStops', () => {
     expect(stops[2].unloadingCargoIds).toEqual(['c1', 'c2']);
   });
 
-  it('one address on the same day can be an istovar and an utovar', () => {
+  it('one address on the same day can be an unloading and a loading', () => {
     const stops = buildAssignStops([
       cargo('c1', { loadingAddress: address('A'), unloadingAddress: address('B'), unloadingDueDate: '2026-11-12' }),
       cargo('c2', { loadingAddress: address('B'), loadingReadyDate: '2026-11-12', unloadingAddress: address('C') }),
@@ -58,8 +58,8 @@ describe('buildAssignStops', () => {
   });
 
   it('the same address on another day is another stop (the vehicle comes back)', () => {
-    // #138/11/2026: utovar T1 + T2 in Donja Bistra 23.11, T1 istovar 24.11, T2 utovar in Živinice 26.11 and its
-    // istovar back in Donja Bistra 27.11. One Donja Bistra stop on 23.11 sent T2's istovar on 23.11 too.
+    // #138/11/2026: loading T1 + T2 in Donja Bistra 23.11, T1 unloading 24.11, T2 loading in Živinice 26.11 and its
+    // unloading back in Donja Bistra 27.11. One Donja Bistra stop on 23.11 sent T2's unloading on 23.11 too.
     const cargos = [
       cargo('t1', {
         loadingAddress: address('DB'),
@@ -94,8 +94,8 @@ describe('buildAssignStops', () => {
     ]);
   });
 
-  it('an undated utovar / istovar gets its own undated stop, even when its address has a dated one', () => {
-    // Never guessed into a dated stop: with the address on several days it could land before its own utovar.
+  it('an undated loading / unloading gets its own undated stop, even when its address has a dated one', () => {
+    // Never guessed into a dated stop: with the address on several days it could land before its own loading.
     const stops = buildAssignStops([
       cargo('c1'),
       cargo('c2', { loadingReadyDate: undefined, unloadingDueDate: undefined, unloadingAddress: address('C') }),
@@ -150,7 +150,7 @@ describe('defaultStopDates', () => {
     expect(defaultStopDates(buildAssignStops(cargos), cargos)).toEqual({ 'A|Ulica A|': null, 'B|Ulica B|': null });
   });
 
-  it('an istovar and a later utovar at one address keep their own dates', () => {
+  it('an unloading and a later loading at one address keep their own dates', () => {
     const cargos = [
       cargo('c1', { unloadingAddress: address('B'), unloadingDueDate: '2026-11-12' }),
       cargo('c2', { loadingAddress: address('B'), loadingReadyDate: '2026-11-14', unloadingAddress: address('C') }),
@@ -186,14 +186,14 @@ describe('stopDateErrors', () => {
   const cargos = [cargo('c1'), cargo('c2', { loadingAddress: address('C'), unloadingAddress: address('D') })];
   const stops = buildAssignStops(cargos);
 
-  it('nothing when every istovar is on or after its utovar', () => {
+  it('nothing when every unloading is on or after its loading', () => {
     expect(stopDateErrors(stops, defaultStopDates(stops, cargos))).toEqual({});
     expect(stopDateErrors(stops, { ...defaultStopDates(stops, cargos), 'B|Ulica B|2026-11-13': '2026-11-11' })).toEqual(
       {}
     );
   });
 
-  it('an istovar before its utovar: both stops, with the other date', () => {
+  it('an unloading before its loading: both stops, with the other date', () => {
     const dates = { ...defaultStopDates(stops, cargos), 'B|Ulica B|2026-11-13': '2026-11-10' };
     expect(stopDateErrors(stops, dates)).toEqual({
       'A|Ulica A|2026-11-11': 'Utovar ne može biti nakon roka istovara (10.11.2026.).',
@@ -213,14 +213,14 @@ describe('boundingStopDate', () => {
   const dates = defaultStopDates(stops, cargos);
   const stop = (key: string) => stops.find((item) => item.key === key)!;
 
-  it('a utovar stop: the earliest istovar of its tereti', () => {
+  it('a loading stop: the earliest unloading of its cargos', () => {
     expect(boundingStopDate(stop('A|Ulica A|2026-11-11'), stops, dates)).toEqual({
       kind: 'unloading',
       date: '2026-11-13',
     });
   });
 
-  it('an istovar stop: the latest utovar of its tereti, from the edited dates', () => {
+  it('an unloading stop: the latest loading of its cargos, from the edited dates', () => {
     expect(boundingStopDate(stop('C|Ulica C|2026-11-15'), stops, dates)).toEqual({
       kind: 'loading',
       date: '2026-11-11',

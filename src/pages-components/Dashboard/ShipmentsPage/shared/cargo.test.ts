@@ -78,7 +78,7 @@ describe('cargo labels', () => {
     expect(cargoDimensions(custom({ length: 0, width: 0, height: 0 }))).toBeNull();
   });
 
-  it('quantity: pallets, dimensions or Izvanredni teret', () => {
+  it('quantity: pallets, dimensions or „Izvanredni teret”', () => {
     expect(cargoQuantity(pallets(14))).toBe('14 × EUR paleta 120×80');
     expect(cargoQuantity(pallets(undefined))).toBe('0 × EUR paleta 120×80');
     expect(cargoQuantity(custom({ length: 4, width: 2.5, height: 3.2 }))).toBe('4 × 2,5 × 3,2 m');

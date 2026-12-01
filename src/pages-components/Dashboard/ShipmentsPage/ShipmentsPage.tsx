@@ -1,8 +1,8 @@
 /**
- * Nalozi (DECISIONS §5 „Nalozi”, labs /tables, /nalog, /routes, /invoice, /overlays/pagination|loading|empty): header
- * with „Učitaj nalog” + „Dodaj nalog”, page tabs Nalozi / Nalozi u pripremi (count of ready drafts, tab in the URL),
- * toolbar + chip row, the table, pages below. Page in the URL, page size remembered. A row click opens the quick look
- * sheet (desktop; phones open the nalog page).
+ * Shipments (DECISIONS §5 „Nalozi”, labs /tables, /nalog, /routes, /invoice, /overlays/pagination|loading|empty):
+ * header with „Učitaj nalog” + „Dodaj nalog”, page tabs „Nalozi” / „Nalozi u pripremi” (count of ready drafts, tab in
+ * the URL), toolbar + chip row, the table, pages below. Page in the URL, page size remembered. A row click opens the
+ * quick look sheet (desktop; phones open the shipment page).
  */
 
 import { useRouter } from 'next/router';

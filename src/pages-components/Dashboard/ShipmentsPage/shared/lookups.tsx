@@ -6,15 +6,15 @@ import { VehicleEnum } from '@/lib/api/vehicles';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
 import { useClients, useContractors, useEmployees, useVehicles } from '@/lib/hooks';
 
-/** Names behind the ids on a nalog (clients, contractors, vehicles, employees), loaded once per page. */
+/** Names behind the ids on a shipment (clients, contractors, vehicles, employees), loaded once per page. */
 export interface ShipmentLookups {
   isLoading: boolean;
   clientsById: Map<string, Client>;
   contractorsById: Map<string, Contractor>;
   vehiclesById: Map<string, Vehicle>;
-  /** Including deleted, so old nalozi still show their driver's name. */
+  /** Including deleted, so old shipments still show their driver's name. */
   employeesById: Map<string, Employee>;
-  /** Trucks, solo trucks and vans (what can be assigned to a nalog), by registration. */
+  /** Trucks, solo trucks and vans (what can be assigned to a shipment), by registration. */
   motorVehicles: Vehicle[];
   /** Active drivers, by name. */
   drivers: Employee[];
@@ -66,6 +66,6 @@ export function useLookups() {
   return context;
 }
 
-/** The nalog's newest vehicle stop (today's list logic: the last in `vehicleStops`). */
+/** The shipment's newest vehicle stop (today's list logic: the last in `vehicleStops`). */
 export const getLatestStop = (shipment: Pick<Shipment, 'vehicleStops'>): VehicleStop | undefined =>
   shipment.vehicleStops?.[shipment.vehicleStops.length - 1];

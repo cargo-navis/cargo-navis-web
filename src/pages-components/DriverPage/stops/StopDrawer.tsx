@@ -69,7 +69,7 @@ interface StopDrawerProps {
   onStopCompleted(stopId: string): void;
 }
 
-/** A stop of the route: cargo, address with Navigacija, confirm, documents (📎, camera upload) and the dispatcher. */
+/** A stop of the route: cargo, address with „Navigacija”, confirm, documents (📎, camera upload) and the dispatcher. */
 export const StopDrawer: React.FC<StopDrawerProps> = ({ stop, isNext, isOpen, onOpenChange, onStopCompleted }) => (
   <Drawer open={isOpen} onOpenChange={keepOpenOnToastPress(onOpenChange)}>
     <DrawerContent>

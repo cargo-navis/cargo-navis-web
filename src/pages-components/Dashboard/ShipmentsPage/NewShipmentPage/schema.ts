@@ -34,7 +34,7 @@ const cargoMetadataSchema = Yup.object().shape({
 });
 
 /**
- * Shared with the utovar / istovar dialog's date check; names the other date, so it's clear what it clashes with:
+ * Shared with the loading / unloading dialog's date check; names the other date, so it's clear what it clashes with:
  * „Rok istovara ne može biti prije utovara (23.11.2026.).” / „Utovar ne može biti nakon roka istovara (28.11.2026.).”
  */
 export function cargoLoadUnloadDatesMessage(kind: 'loading' | 'unloading', otherDate: string) {
@@ -54,7 +54,7 @@ const cargoSchema = Yup.object().shape({
     .optional(),
   loadingAddress: getAddressSchema({ message: 'Dodaj utovar.' }),
   loadingCompanyName: Yup.string().optional(),
-  // The order of the two dates is checked once, on the istovar (the same rule both ways).
+  // The order of the two dates is checked once, on the unloading (the same rule both ways).
   loadingReadyDate: Yup.string().optional(),
   loadingReference: Yup.string().optional(),
   loadingDescription: Yup.string().optional(),
@@ -131,7 +131,7 @@ export function getShipmentSchema(tenantId: string) {
 
       const tenantCount = (transportContractorId === tenantId ? 1 : 0) + (clientId === tenantId ? 1 : 0);
 
-      // Own nalog: the form sets the tenant as the contractor, so a problem here is about the client.
+      // Own shipment: the form sets the tenant as the contractor, so a problem here is about the client.
       if (tenantCount === 0) {
         return this.createError({
           path: 'clientId',

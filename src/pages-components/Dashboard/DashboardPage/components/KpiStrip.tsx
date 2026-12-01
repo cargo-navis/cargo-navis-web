@@ -18,7 +18,7 @@ import { RetryLine } from './RetryLine';
 const ISO = 'YYYY-MM-DD';
 
 /**
- * Nalozi already filtered (the API's filter names; the Nalozi page reads them from the URL).
+ * Shipments already filtered (the API's filter names; the Shipments page reads them from the URL).
  */
 const shipmentsHref = (params: Record<string, string>) => `/dashboard/shipments?${new URLSearchParams(params)}`;
 
@@ -48,7 +48,7 @@ function KpiTile({
       </div>
     );
   }
-  // A tile is a shortcut: it opens Nalozi already filtered (or Analitika).
+  // A tile is a shortcut: it opens Shipments already filtered (or Analytics).
   return (
     <Link
       className="group flex flex-col gap-1 rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -117,7 +117,7 @@ export function KpiStrip({
   today,
 }: {
   stops: TodayStop[] | undefined;
-  /** Today's nalozi failed to load: the two „Danas” tiles offer a retry. */
+  /** Today's shipments failed to load: the two „Danas” tiles offer a retry. */
   stopsError?: { onRetry(): void };
   overdueOldestDays: number | undefined;
   today: Date;
@@ -126,8 +126,8 @@ export function KpiStrip({
   const { days, previousTotal, error: daysError } = useLastSevenDays(today);
   const day = dayjs(today).format(ISO);
 
-  const loads = stops?.filter((stop) => stop.kind === 'utovar');
-  const unloads = stops?.filter((stop) => stop.kind === 'istovar');
+  const loads = stops?.filter((stop) => stop.kind === 'loading');
+  const unloads = stops?.filter((stop) => stop.kind === 'unloading');
   const week = days?.reduce((sum, item) => sum + item.count, 0);
   const change = week !== undefined && previousTotal ? ((week - previousTotal) / previousTotal) * 100 : undefined;
 

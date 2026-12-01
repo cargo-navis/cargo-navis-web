@@ -15,8 +15,8 @@ import { fromContractor } from '@/pages-components/Dashboard/Partners/partners';
 import { formatEuro } from '@/pages-components/Dashboard/Partners/parts';
 
 /**
- * Money strip of a contractor (lab /partners `MONEY.contractor`): this year's agency nalozi with them as the carrier,
- * from getTransportContractorsAnalytics (cost, revenue, margin).
+ * Money strip of a contractor (lab /partners `MONEY.contractor`): this year's agency shipments with them as the
+ * carrier, from getTransportContractorsAnalytics (cost, revenue, margin).
  */
 function ContractorMoney({ contractorId }: { contractorId: string }) {
   const year = dayjs().year();
@@ -68,8 +68,8 @@ function ContractorMoney({ contractorId }: { contractorId: string }) {
 }
 
 /**
- * Podvozar detail (lab /partners „Detalj”). Their agency nalozi are left out until the backend can filter nalozi
- * by contractor (transportContractorId).
+ * Contractor detail (lab /partners „Detalj”). Their agency shipments are left out until the backend can filter
+ * shipments by contractor (transportContractorId).
  */
 export const SingleContractorPage = () => {
   const { query } = useRouter();

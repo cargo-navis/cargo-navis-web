@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { compact, eur, int, percent, periodLabel } from './format';
 
-const TODAY = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026.
+const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 /** Intl puts no-break spaces before „€” and „tis.”. */
 const spaces = (text: string) => text.replace(/\s/g, ' ');

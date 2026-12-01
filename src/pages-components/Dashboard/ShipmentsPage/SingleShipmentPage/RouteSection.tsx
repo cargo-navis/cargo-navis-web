@@ -1,18 +1,18 @@
 /**
- * Ruta, the main column of the Nalog detail's Pregled (lab /order-route option A „Ruta kao glavni sadržaj”, decided
- * 2026-11-19): a vertical status timeline, one card per utovar / istovar in date order. Left the date and weekday, then
- * the marker on the line, then the card: UTOVAR / ISTOVAR (grey UTOVARENO / ISTOVARENO once done; the ONLY orange /
- * teal), place, company · street, tereti „T1 · 5,2 t · 8 pal”, reference, 📎 count, the utovar / istovar note.
- * Status colours are the quick look's (list/RouteStops + routeData): green ✓ + green line done, blue truck on the line
- * into the next stop when the vehicle is on its way, red clock (late utovar) / red truck (late istovar), hollow grey
- * not started.
- * - Own nalog with a vehicle: one row per vehicle stop (routeData buildVehicleRouteStops) — the stop's `completedAt`
+ * Route, the main column of the shipment detail's „Pregled” tab (lab /order-route option A „Ruta kao glavni sadržaj”,
+ * decided 2026-11-19): a vertical status timeline, one card per loading / unloading in date order. Left the date and
+ * weekday, then the marker on the line, then the card: „UTOVAR” / „ISTOVAR” (grey „UTOVARENO” / „ISTOVARENO” once done;
+ * the ONLY orange / teal), place, company · street, cargos „T1 · 5,2 t · 8 pal”, reference, 📎 count, the loading /
+ * unloading note. Status colours are the quick look's (list/RouteStops + routeData): green ✓ + green line done, blue
+ * truck on the line into the next stop when the vehicle is on its way, red clock (late loading) / red truck (late
+ * unloading), hollow grey not started.
+ * - Own shipment with a vehicle: one row per vehicle stop (routeData buildVehicleRouteStops) — the stop's `completedAt`
  *   is done, and the next stop (first not done) is tinted, „Sljedeće”, with „✓ Potvrdi utovar / istovar”. Driver
  *   notice per stop (messageSentAt), done stops quieter with „Potvrđeno · when” (the API keeps no who). ⋯: „Označi
- *   nedovršenom” (disabled with the reason when a later stop already used the cargo), confirm out of order, Dodaj
- *   dokument, Otvori rutu vozila.
- * - Own nalog without a vehicle: the plan from the tereti (buildRouteStops), nothing to confirm yet.
- * - Agency nalog: „Relacija” + „Planirano s naloga.”, the dispatcher's hand marks exactly as the quick look's agency
+ *   nedovršenom” (disabled with the reason when a later stop already used the cargo), confirm out of order, „Dodaj
+ *   dokument”, „Otvori rutu vozila”.
+ * - Own shipment without a vehicle: the plan from the cargos (buildRouteStops), nothing to confirm yet.
+ * - Agency shipment: „Relacija” + „Planirano s naloga.”, the dispatcher's hand marks exactly as the quick look's agency
  *   mode (useAgencyRoute): marked = green ✓ + green line, „Označeno ručno”; date passed and not marked = amber ring and
  *   tint, „Rok prošao · označi status”, the mark button amber; otherwise grey. „Označi utovareno / istovareno” on every
  *   unmarked stop, undo in ⋯. No truck, no red „Kasni”, no „Sljedeće”, no driver notices.
@@ -76,10 +76,10 @@ import { NEXT_STOP_CARD, OVERDUE_STOP_CARD, STATUS_BAR, STATUS_TEXT } from '../s
 import { uploadFiles as uploadWithLimit } from '../shared/upload';
 import { useToggleStop, WithReason } from '../shared/vehicleStopConfirm';
 
-const UTOVARI = ['utovar', 'utovara', 'utovara'] as const;
-const ISTOVARI = ['istovar', 'istovara', 'istovara'] as const;
+const LOADING_FORMS = ['utovar', 'utovara', 'utovara'] as const;
+const UNLOADING_FORMS = ['istovar', 'istovara', 'istovara'] as const;
 
-/** One teret at a stop, on the side (utovar / istovar) it's handled there. */
+/** One cargo at a stop, on the side (loading / unloading) it's handled there. */
 interface Side {
   kind: RouteStopKind;
   cargo: Cargo;
@@ -97,7 +97,7 @@ const unique = (values: (string | null | undefined)[]) => [
 const sideValues = (sides: Side[], field: keyof (typeof SIDE_FIELDS)['loading']) =>
   unique(sides.map(({ kind, cargo }) => cargo[SIDE_FIELDS[kind][field]]));
 
-/** „T1 · 5,2 t · 8 pal” (or „· izvanredni” for a teret with its own dimensions). */
+/** „T1 · 5,2 t · 8 pal” (or „· izvanredni” for a cargo with its own dimensions). */
 function cargoChip(cargo: Cargo, number: number) {
   return [
     `T${number}`,
@@ -129,10 +129,10 @@ function countText(rows: { kinds: RouteStopKind[]; done: boolean }[], word: 'got
   const loadings = rows.filter((row) => row.kinds.includes('loading')).length;
   const unloadings = rows.filter((row) => row.kinds.includes('unloading')).length;
   const done = rows.filter((row) => row.done).length;
-  return `${pluralCount(loadings, UTOVARI)} · ${pluralCount(unloadings, ISTOVARI)} · ${done} od ${rows.length} ${word}`;
+  return `${pluralCount(loadings, LOADING_FORMS)} · ${pluralCount(unloadings, UNLOADING_FORMS)} · ${done} od ${rows.length} ${word}`;
 }
 
-/** Date column: „7.11.” + weekday; red when late (own nalozi only), grey once done. */
+/** Date column: „7.11.” + weekday; red when late (own shipments only), grey once done. */
 function DateCell({
   date,
   done,
@@ -175,7 +175,7 @@ function KindWords({ kinds, done }: { kinds: RouteStopKind[]; done: boolean }) {
   ));
 }
 
-/** Place, company · street, tereti + ref + extra (📎), and the note — the card's body under the first line. */
+/** Place, company · street, cargos + ref + extra (📎), and the note — the card's body under the first line. */
 function StopDetails({
   place,
   street,
@@ -280,7 +280,7 @@ function RouteRow({
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Own nalog with a vehicle: the vehicle stops
+// Own shipment with a vehicle: the vehicle stops
 // ---------------------------------------------------------------------------------------------------------------------
 
 function VehicleStopMenu({
@@ -308,7 +308,7 @@ function VehicleStopMenu({
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     const uploaded = await uploadWithLimit(files, (file) => upload({ file, fileName: file.name }));
-    // The nalog lists its stops' files (Dokumenti, 📎 counts).
+    // The shipment lists its stops' files (documents tab, 📎 counts).
     if (uploaded > 0) {
       track('document added', { entry: 'stop', file_count: uploaded });
       void queryClient.invalidateQueries({ queryKey: ['shipment', shipmentId] });
@@ -518,10 +518,10 @@ function VehicleRoute({ shipment }: { shipment: Shipment }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Own nalog without a vehicle: the plan from the tereti (the quick look's stops)
+// Own shipment without a vehicle: the plan from the cargos (the quick look's stops)
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** The tereti of a quick-look stop as sides, plus the street(s) of their address on that side. */
+/** The cargos of a quick-look stop as sides, plus the street(s) of their address on that side. */
 function planSides(kind: RouteStopKind, ids: string[], cargosById: Map<string, Cargo>) {
   const sides = ids
     .map((id) => cargosById.get(id))
@@ -592,7 +592,7 @@ function PlanRoute({ shipment }: { shipment: Shipment }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Agency nalog: Relacija, marked by hand
+// Agency shipment: „Relacija”, marked by hand
 // ---------------------------------------------------------------------------------------------------------------------
 
 function AgencyRoute({ shipment }: { shipment: Shipment }) {

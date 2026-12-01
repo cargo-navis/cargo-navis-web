@@ -1,4 +1,4 @@
-import { INVITE } from '../fake-api/areas/korisnik';
+import { INVITE } from '../fake-api/areas/user';
 import { expect, test } from '../support/test';
 import { expectToast, isPhone } from '../support/ui';
 
