@@ -17,8 +17,8 @@ import { Icon } from '@/ui';
 const FILE_SIZE_LIMIT_IN_MB = 10;
 
 /**
- * Datoteke (lab /employees, DECISIONS §2 File rows): row click = preview in a new tab (today's), ⬇ / 🗑 on hover,
- * delete confirms. „Dodaj” or drop files on the panel; today's upload rules (10 MB per file).
+ * Files („Datoteke”, lab /employees, DECISIONS §2 File rows): row click = preview in a new tab (today's), ⬇ / 🗑 on
+ * hover, delete confirms. „Dodaj” or drop files on the panel; today's upload rules (10 MB per file).
  */
 export function EmployeeFiles({ employee }: { employee: Employee }) {
   const { mutateAsync: upload, isPending: uploading } = useUploadEmployeeFile(employee.id);

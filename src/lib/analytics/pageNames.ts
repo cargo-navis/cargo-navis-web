@@ -1,8 +1,8 @@
 /**
  * A readable Croatian name for every dashboard page (KAN-134, 2026-11-27): sent as `page_name` on every event (page
- * views, actions, clicks), so PostHog insights can break down by „Nalozi” instead of `/dashboard/shipments`, and every nalog
- * counts as one „Nalog” instead of one URL per id. Keep in step with src/pages/dashboard (a missing route sends no
- * name; the URL still is).
+ * views, actions, clicks), so PostHog insights can break down by „Nalozi” instead of `/dashboard/shipments`, and every
+ * shipment counts as one „Nalog” instead of one URL per id. Keep in step with src/pages/dashboard (a missing route
+ * sends no name; the URL still is).
  */
 
 /** Route pattern (`[x]` = any one segment) → name. */
@@ -14,7 +14,7 @@ const PAGES: [pattern: string, name: string][] = [
   ['/dashboard/shipments/[id]/edit', 'Uredi nalog'],
   ['/dashboard/shipments/[id]/assign', 'Dodijeli vozilo'],
   ['/dashboard/vehicle-stops', 'Prijevozi'],
-  // Only resolves a stop's vehicle and replaces itself with its Ruta (notification links): not a Ruta view.
+  // Only resolves a stop's vehicle and replaces itself with its route page (notification links): not a route view.
   ['/dashboard/vehicle-stops/stop/[stopId]', 'Ruta (redirecting...)'],
   ['/dashboard/vehicle-stops/[vehicleId]', 'Ruta'],
   ['/dashboard/fleet', 'Flota'],
@@ -49,7 +49,7 @@ function matches(pattern: string, path: string) {
 
 /**
  * The page's name from its URL (path + query; a trailing slash is ignored). Exact segments win over `[id]` (the list
- * order: „new” comes before „[id]”). Nalozi with `?tab=drafts` is „Nalozi u pripremi”.
+ * order: „new” comes before „[id]”). The shipments list with `?tab=drafts` is „Nalozi u pripremi”.
  */
 export function pageNameOf(url: string): string | undefined {
   const { pathname, searchParams } = new URL(url, 'https://app.local');

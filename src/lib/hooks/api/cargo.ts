@@ -20,8 +20,8 @@ export function useUpdateCargo(shipmentId: string) {
       return updateCargo(shipmentId, id, cargoData);
     },
     onMutate: async (data) => {
-      // Instant update of the nalog's cached entry: only the changed teret in its cargo list. (It used to write under
-      // the teret's id — a key nothing reads — and would have turned the list into an object.)
+      // Instant update of the shipment's cached entry: only the changed cargo in its cargo list. (It used to write
+      // under the cargo's id — a key nothing reads — and would have turned the list into an object.)
       await queryClient.cancelQueries({ queryKey: ['shipment', shipmentId] });
       const prevShipment = queryClient.getQueryData<Shipment>(['shipment', shipmentId]);
       const { id, ...changes } = data;

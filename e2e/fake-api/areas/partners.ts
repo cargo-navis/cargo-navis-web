@@ -3,16 +3,16 @@ import type { Contractor } from '@/lib/api/contractors.d';
 
 import { noContent, notFound, ok, route } from '../http';
 import { newId, uuid } from '../ids';
-import { POSTAL_CODES, postalCode } from './ostalo';
+import { POSTAL_CODES, postalCode } from './misc';
 
-/** Klijenti (clients) and podvozari (transport contractors). */
-export const KLIJENT = {
+/** Clients and (transport) contractors. */
+export const CLIENT = {
   podravka: uuid(101),
   atlantic: uuid(102),
   kras: uuid(103),
 };
 
-export const PODVOZAR = {
+export const CONTRACTOR = {
   brzica: uuid(201),
 };
 
@@ -21,10 +21,10 @@ const address = (streetName: string, code: string) => {
   return { streetName, postalCodeId: id, ...rest };
 };
 
-export function seedPartneri() {
+export function seedPartners() {
   const clients: Client[] = [
     {
-      id: KLIJENT.podravka,
+      id: CLIENT.podravka,
       name: 'Podravka d.d.',
       address: address('Ante Starčevića 32', '48000'),
       taxId: '18928523252',
@@ -32,7 +32,7 @@ export function seedPartneri() {
       notificationEmails: [{ email: 'logistika@podravka.test', alwaysNotify: true }],
     },
     {
-      id: KLIJENT.atlantic,
+      id: CLIENT.atlantic,
       name: 'Atlantic Grupa d.d.',
       address: address('Miramarska 23', '10000'),
       taxId: '71149912416',
@@ -40,7 +40,7 @@ export function seedPartneri() {
       notificationEmails: [],
     },
     {
-      id: KLIJENT.kras,
+      id: CLIENT.kras,
       name: 'Kraš d.d.',
       address: address('Ravnice 48', '10000'),
       taxId: '94989605030',
@@ -50,7 +50,7 @@ export function seedPartneri() {
   ];
   const contractors: Contractor[] = [
     {
-      id: PODVOZAR.brzica,
+      id: CONTRACTOR.brzica,
       name: 'Brzica prijevoz d.o.o.',
       address: address('Industrijska 5', '31000'),
       taxId: '55512345678',
@@ -114,9 +114,9 @@ function crud<T extends Client | Contractor>(base: string, list: (db: any) => T[
   ];
 }
 
-export const partneriRoutes = [
-  ...crud<Client>('/api/clients', (db) => db.partneri.clients, 'Client'),
-  ...crud<Contractor>('/api/transport-contractors', (db) => db.partneri.contractors, 'Contractor'),
+export const partnersRoutes = [
+  ...crud<Client>('/api/clients', (db) => db.partners.clients, 'Client'),
+  ...crud<Contractor>('/api/transport-contractors', (db) => db.partners.contractors, 'Contractor'),
 ];
 
 /**

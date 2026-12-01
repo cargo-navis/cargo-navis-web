@@ -3,10 +3,10 @@ import type { Employee } from '@/lib/api/employees.d';
 import { day } from '../../support/time';
 import { noContent, notFound, ok, route } from '../http';
 import { newId, uuid } from '../ids';
-import { seedKorisnik } from './korisnik';
+import { seedUser } from './user';
 
-/** Zaposlenici: the signed-in dispatcher (korisnik) plus drivers. */
-export const VOZAC = {
+/** Employees: the signed-in dispatcher (user) plus drivers. */
+export const DRIVER = {
   ivan: uuid(311),
   petra: uuid(312),
 };
@@ -36,19 +36,19 @@ function driver(id: string, firstName: string, lastName: string, phoneNumber: st
   };
 }
 
-export function seedZaposlenici(): Employee[] {
+export function seedEmployees(): Employee[] {
   return [
-    seedKorisnik().user,
-    driver(VOZAC.ivan, 'Ivan', 'Horvat', '+385981112222'),
-    { ...driver(VOZAC.petra, 'Petra', 'Babić', '+385983334444'), gender: 'F' as Employee['gender'] },
+    seedUser().user,
+    driver(DRIVER.ivan, 'Ivan', 'Horvat', '+385981112222'),
+    { ...driver(DRIVER.petra, 'Petra', 'Babić', '+385983334444'), gender: 'F' as Employee['gender'] },
   ];
 }
 
-export const zaposleniciRoutes = [
+export const employeesRoutes = [
   // Deleted ones too, flagged: the app filters them out itself (useEmployees).
-  route('GET', '/api/employees', (_, db) => ok(db.zaposlenici)),
+  route('GET', '/api/employees', (_, db) => ok(db.employees)),
   route('GET', '/api/employees/:id', ({ params }, db) => {
-    const employee = db.zaposlenici.find((entry) => entry.id === params.id);
+    const employee = db.employees.find((entry) => entry.id === params.id);
     return employee ? ok(employee) : notFound('Employee');
   }),
   route('POST', '/api/employees', ({ body }, db) => {
@@ -59,18 +59,18 @@ export const zaposleniciRoutes = [
       ...body,
       fullName: `${body.firstName} ${body.lastName}`,
     };
-    db.zaposlenici.push(employee);
+    db.employees.push(employee);
     return ok(employee, 201);
   }),
   route('PATCH', '/api/employees/:id', ({ params, body }, db) => {
-    const employee = db.zaposlenici.find((entry) => entry.id === params.id);
+    const employee = db.employees.find((entry) => entry.id === params.id);
     if (!employee) return notFound('Employee');
     Object.assign(employee, body);
     employee.fullName = `${employee.firstName} ${employee.lastName}`;
     return ok(employee);
   }),
   route('DELETE', '/api/employees/:id', ({ params }, db) => {
-    const employee = db.zaposlenici.find((entry) => entry.id === params.id);
+    const employee = db.employees.find((entry) => entry.id === params.id);
     if (!employee) return notFound('Employee');
     employee.deleted = true;
     return noContent();
@@ -78,7 +78,7 @@ export const zaposleniciRoutes = [
   route('POST', '/api/employees/:id/resend-invite', () => noContent()),
   // A new link token every time the invite dialog opens (the app shows <origin>/driver/<token>).
   route('POST', '/api/employees/:id/driver-portal-token', ({ params }, db) =>
-    db.zaposlenici.some((entry) => entry.id === params.id)
+    db.employees.some((entry) => entry.id === params.id)
       ? ok({ token: `e2e-driver-link-${params.id.slice(-3)}` })
       : notFound('Employee')
   ),

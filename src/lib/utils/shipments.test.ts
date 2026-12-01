@@ -70,7 +70,7 @@ describe('getShipmentOverdueInfo', () => {
     ).toMatchObject({ isOverdue: true, daysOverdue: 0 });
   });
 
-  it('takes terms as text; also for a not-sent nalog with a date', () => {
+  it('takes terms as text; also for a not-sent shipment with a date', () => {
     expect(
       getShipmentOverdueInfo({
         invoiceStatus: InvoiceStatus.NotSent,

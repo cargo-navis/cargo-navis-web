@@ -31,8 +31,8 @@ import { SearchResultText } from './SearchResultText';
 import { mapToSearchResultGroups, type SearchResultGroup, type SearchResultItem } from './utils';
 
 /**
- * ⌘K (DECISIONS §3, lab /overlays/command): today's server search (300ms debounce, min 3 characters, groups +
- * „Prikaži svih N …”, highlighted match); before typing Nedavno + Akcije + Idi na; 768 wide; key hints; full screen on
+ * ⌘K (DECISIONS §3, lab /overlays/command): today's server search (300ms debounce, min 3 characters, groups + „Prikaži
+ * svih N …”, highlighted match); before typing „Nedavno” + „Akcije” + „Idi na”; 768 wide; key hints; full screen on
  * phones. ⌘K / Ctrl K opens it from anywhere, also inside fields.
  */
 
@@ -88,7 +88,7 @@ const ACTIONS: Action[] = [
     label: 'Dodaj podvozara',
     icon: ENTITY_ICON.contractor,
     href: '/dashboard/contractors/new',
-    // The old name still finds it (renamed from Kontraktori 2026-11-21).
+    // The old name still finds it (renamed from „Kontraktori” 2026-11-21).
     keywords: 'kontraktor prijevoznik',
   },
 ];
@@ -100,7 +100,7 @@ export const GlobalSearch = () => {
   const router = useRouter();
   const [isOpen, setIsOpen] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  // „Učitaj nalog iz PDF-a”: the Nalozi page's upload and messages, then the Nalozi u pripremi tab.
+  // „Učitaj nalog iz PDF-a”: the Shipments page's upload and messages, then the „Nalozi u pripremi” (drafts) tab.
   const uploadDrafts = useUploadDraftFiles(() => void router.push('/dashboard/shipments?tab=drafts'), 'search');
 
   // Empty tagsToIgnore so the shortcut also works while focus is inside a form input

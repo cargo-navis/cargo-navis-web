@@ -13,7 +13,7 @@ const question = () => page.getByRole('alertdialog', { name: 'Odbaciti promjene?
 const keepEditing = () => question().getByRole('button', { name: 'Nastavi uređivanje' });
 const discard = () => question().getByRole('button', { name: 'Odbaci' });
 
-/** A dialog with a form, wired like the doc comment in discard-changes.tsx (Partneri, utovar / istovar…). */
+/** A dialog with a form, wired like the doc comment in discard-changes.tsx (partners, loading / unloading…). */
 function FormDialog({ onClose, description }: { onClose(): void; description?: React.ReactNode }) {
   const [open, setOpen] = React.useState(true);
   const [name, setName] = React.useState('');
@@ -42,7 +42,7 @@ function FormDialog({ onClose, description }: { onClose(): void; description?: R
   );
 }
 
-/** A page form whose Odustani leaves the page (Nalog form). */
+/** A page form whose „Odustani” leaves the page (shipment form). */
 function PageForm({ onLeave }: { onLeave(): void }) {
   const [price, setPrice] = React.useState('');
   const guard = useDiscardGuard({ dirty: price !== '', onClose: onLeave });
@@ -76,7 +76,7 @@ describe('useDiscardGuard in a dialog (desktop)', () => {
     await expect.element(question()).not.toBeInTheDocument();
   });
 
-  it('nothing typed: Odustani closes at once', async () => {
+  it('nothing typed: „Odustani” closes at once', async () => {
     const onClose = vi.fn();
     await render(<FormDialog onClose={onClose} />);
     await formDialog().getByRole('button', { name: 'Odustani' }).click();
@@ -178,7 +178,7 @@ describe('useDiscardGuard on a page (phone: the question is a bottom sheet)', ()
     await page.viewport(414, 896);
   });
 
-  it('nothing typed: Odustani leaves at once', async () => {
+  it('nothing typed: „Odustani” leaves at once', async () => {
     const onLeave = vi.fn();
     const screen = await render(<PageForm onLeave={onLeave} />);
     await screen.getByRole('button', { name: 'Odustani' }).click();

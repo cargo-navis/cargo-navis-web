@@ -11,7 +11,7 @@ import {
 import { eur, percent, periodLabel } from './format';
 import { mergePeriods } from './usePeriods';
 
-const TODAY = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026.
+const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 describe('periodLabel', () => {
   it('labels days, weeks, months and years', () => {
@@ -48,7 +48,7 @@ describe('filters', () => {
   it('turns presets into API ranges', () => {
     expect(selectionRange({ preset: '6m' }, TODAY)).toEqual({ from: '2026-05-10', to: '2026-11-10' });
     expect(selectionRange({ preset: 'ytd' }, TODAY)).toEqual({ from: '2026-01-01', to: '2026-11-10' });
-    expect(selectionRange({ preset: 'sve' }, TODAY)).toEqual({});
+    expect(selectionRange({ preset: 'all' }, TODAY)).toEqual({});
     expect(selectionRange({ from: '2026-03-01', to: '2026-03-31' }, TODAY)).toEqual({
       from: '2026-03-01',
       to: '2026-03-31',
@@ -71,12 +71,12 @@ describe('filters', () => {
       to: '2026-02-28',
       label: 'prethodno razdoblje',
     });
-    expect(previousRange({ preset: 'sve' }, TODAY)).toBeUndefined();
+    expect(previousRange({ preset: 'all' }, TODAY)).toBeUndefined();
   });
 
   it('maps a picked range back to a preset or a custom range', () => {
     expect(dateRangeToSelection(selectionToDateRange({ preset: '12m' }, TODAY), TODAY)).toEqual({ preset: '12m' });
-    expect(dateRangeToSelection(undefined, TODAY)).toEqual({ preset: 'sve' });
+    expect(dateRangeToSelection(undefined, TODAY)).toEqual({ preset: 'all' });
     expect(dateRangeToSelection({ from: new Date(2026, 2, 1), to: new Date(2026, 2, 31) }, TODAY)).toEqual({
       from: '2026-03-01',
       to: '2026-03-31',

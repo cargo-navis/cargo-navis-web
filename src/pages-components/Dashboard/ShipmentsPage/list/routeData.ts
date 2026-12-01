@@ -1,7 +1,7 @@
 /**
  * The route data shared by the table's route track (RouteTrack) and the quick look's timeline (RouteStops): each cargo
  * reduced to its loading / unloading place, dates and load status, the cargos' stops in date order, and the progress
- * rules both use (so a nalog shows the same state in the table row and in the sheet): unloaded = done (green ✓),
+ * rules both use (so a shipment shows the same state in the table row and in the sheet): unloaded = done (green ✓),
  * loaded = on the way (blue truck), still not loaded past its ready date = late (red), otherwise waiting (grey).
  */
 
@@ -28,8 +28,9 @@ export interface TrackCargo {
 export const placeKey = (place: Place | null) => (place ? `${place.countryCode ?? ''}-${place.postalCode ?? ''}` : '—');
 
 /**
- * The cargo's own dates (ready / due), else the date planned on the vehicle stop that loads / unloads it: Dodijeli
- * vozilo writes its dates only to the new vehicle stops, so a nalog created without dates would otherwise stay undated.
+ * The cargo's own dates (ready / due), else the date planned on the vehicle stop that loads / unloads it: the Assign
+ * vehicle page writes its dates only to the new vehicle stops, so a shipment created without dates would otherwise stay
+ * undated.
  */
 export function toTrackCargo(cargo: Cargo, vehicleStops: VehicleStop[] = []): TrackCargo {
   const plannedDate = (side: 'loadingCargos' | 'unloadingCargos') =>
@@ -82,8 +83,8 @@ export type RouteStopKind = 'loading' | 'unloading';
 
 /**
  * done = every cargo there done; the next stop (first not done) is `transit` (the vehicle is on its way: some cargo of
- * the nalog already loaded, as the table's blue truck), `late` (a cargo there still not loaded after its ready date, as
- * the table's red „Kasni utovar”; wins over transit) or `waiting` (neither); the stops after it are `planned`.
+ * the shipment already loaded, as the table's blue truck), `late` (a cargo there still not loaded after its ready date,
+ * as the table's red „Kasni utovar”; wins over transit) or `waiting` (neither); the stops after it are `planned`.
  */
 export type RouteStopState = 'done' | 'transit' | 'late' | 'waiting' | 'planned';
 
@@ -96,7 +97,7 @@ export interface RouteStop {
   /** Local calendar day „YYYY-MM-DD” (grouping, ordering), null without a date. */
   day: string | null;
   cargos: TrackCargo[];
-  /** Utovar: every cargo loaded (or already unloaded); istovar: every cargo unloaded. */
+  /** Loading: every cargo loaded (or already unloaded); unloading: every cargo unloaded. */
   done: boolean;
   state: RouteStopState;
   /** Days past the latest missed ready date when `late`, else 0. */
@@ -106,8 +107,8 @@ export interface RouteStop {
 const dayOf = (date: string | null) => (date ? formatDateString(date, DateTimeFormat.IsoShort) : null);
 
 /**
- * One stop per utovar / istovar: cargos loaded (or unloaded) at the same place on the same day share a stop. Ordered by
- * day (undated last), then as the data gives them: utovari in cargo order, then istovari in cargo order.
+ * One stop per loading / unloading: cargos loaded (or unloaded) at the same place on the same day share a stop. Ordered
+ * by day (undated last), then as the data gives them: loadings in cargo order, then unloadings in cargo order.
  */
 export function buildRouteStops(cargos: TrackCargo[], now: Date = new Date()): RouteStop[] {
   const stops = new Map<string, RouteStop>();
@@ -148,9 +149,9 @@ export function buildRouteStops(cargos: TrackCargo[], now: Date = new Date()): R
 }
 
 /**
- * The progress rule of a route already in driving order (the quick look's stops and the Nalog detail's vehicle stops):
- * done stops `done`; the first not done is `late` (daysLate > 0, wins), `transit` (the nalog has started) or `waiting`;
- * the stops after it `planned`.
+ * The progress rule of a route already in driving order (the quick look's stops and the Shipment detail's vehicle
+ * stops): done stops `done`; the first not done is `late` (daysLate > 0, wins), `transit` (the shipment has started) or
+ * `waiting`; the stops after it `planned`.
  */
 export function withProgress<T extends { done: boolean }>(
   stops: T[],
@@ -167,12 +168,12 @@ export function withProgress<T extends { done: boolean }>(
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Own nalozi with a vehicle (Nalog detail „Ruta”): one row per vehicle stop — what the dispatcher confirms („✓ Potvrdi
-// utovar / istovar” completes the vehicle stop) — so the done state is the stop's `completedAt`, never the cargo
-// status, and the confirm button always sits on the first stop that isn't done.
+// Own shipments with a vehicle (shipment detail „Ruta”): one row per vehicle stop — what the dispatcher confirms („✓
+// Potvrdi utovar / istovar” completes the vehicle stop) — so the done state is the stop's `completedAt`, never the
+// cargo status, and the confirm button always sits on the first stop that isn't done.
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** The nalog's vehicle stops in driving order: planned date ascending (no date last), then by creation. */
+/** The shipment's vehicle stops in driving order: planned date ascending (no date last), then by creation. */
 export function sortStops(stops: VehicleStop[]) {
   return [...stops].sort((a, b) => {
     if (a.date && b.date && a.date !== b.date) return a.date.localeCompare(b.date);
@@ -184,9 +185,9 @@ export function sortStops(stops: VehicleStop[]) {
 export interface VehicleRouteStop {
   key: string;
   stop: VehicleStop;
-  /** Utovar and / or istovar of THIS nalog's tereti (a stop can carry other nalozi too). */
+  /** Loading and / or unloading of THIS shipment's cargos (a stop can carry other shipments too). */
   kinds: RouteStopKind[];
-  /** This nalog's tereti loaded / unloaded here, in the nalog's order. */
+  /** This shipment's cargos loaded / unloaded here, in the shipment's order. */
   loadingIds: string[];
   unloadingIds: string[];
   done: boolean;
@@ -220,8 +221,8 @@ export function vehicleStopBlockedReason(stop: VehicleStop, stops: VehicleStop[]
 }
 
 /**
- * The nalog's vehicle stops with the quick look's states (withProgress): done = completed; the next one late once its
- * planned date passed, on its way once an earlier stop is done, else waiting.
+ * The shipment's vehicle stops with the quick look's states (withProgress): done = completed; the next one late once
+ * its planned date passed, on its way once an earlier stop is done, else waiting.
  */
 export function buildVehicleRouteStops(
   vehicleStops: VehicleStop[],
@@ -253,9 +254,9 @@ export function buildVehicleRouteStops(
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Agency nalozi (labs /quick-look „Nalog: Agencijski”, /order-route, decided 2026-11-19): no vehicle, no driver app, the
-// podvozar reports nothing — the only status is the dispatcher's hand mark per teret (Nije utovaren → Utovaren →
-// Istovaren). Never shown as tracking: no late (red „Kasni”), no transit (blue truck). Marked = green ✓; not marked
+// Agency shipments (labs /quick-look „Nalog: Agencijski”, /order-route, decided 2026-11-19): no vehicle, no driver app,
+// the contractor reports nothing — the only status is the dispatcher's hand mark per cargo (not loaded → loaded →
+// unloaded). Never shown as tracking: no late (red „Kasni”), no transit (blue truck). Marked = green ✓; not marked
 // once its date passed = overdue (amber „Rok prošao · označi status”); otherwise planned (grey).
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -265,11 +266,11 @@ export interface AgencyRouteStop extends Omit<RouteStop, 'state' | 'daysLate'> {
   state: AgencyStopState;
 }
 
-/** A teret marked for this side: utovar = loaded (or already unloaded), istovar = unloaded. */
+/** A cargo marked for this side: loading = loaded (or already unloaded), unloading = unloaded. */
 const isMarked = (cargo: TrackCargo, kind: RouteStopKind) =>
   kind === 'loading' ? isLoaded(cargo) : cargo.status === LoadStatus.Unloaded;
 
-/** Same stops (grouping, order, `done` = every teret there marked) as own nalozi, with the hand-marked states. */
+/** Same stops (grouping, order, `done` = every cargo there marked) as own shipments, with the hand-marked states. */
 export function buildAgencyRouteStops(cargos: TrackCargo[], now: Date = new Date()): AgencyRouteStop[] {
   return buildRouteStops(cargos, now).map(({ state: _state, daysLate: _daysLate, ...stop }) => ({
     ...stop,
@@ -278,8 +279,8 @@ export function buildAgencyRouteStops(cargos: TrackCargo[], now: Date = new Date
 }
 
 /**
- * The tereti to change when the dispatcher marks a stop („Označi utovareno / istovareno”) or undoes it („Vrati na Nije
- * utovaren / Utovaren”). Istovareno also covers tereti never marked utovareno; tereti already there are left out.
+ * The cargos to change when the dispatcher marks a stop („Označi utovareno / istovareno”) or undoes it („Vrati na Nije
+ * utovaren / Utovaren”). Unloaded also covers cargos never marked loaded; cargos already there are left out.
  */
 export function agencyStopChanges(
   stop: Pick<RouteStop, 'kind' | 'cargos'>,
@@ -296,11 +297,11 @@ export function agencyStopChanges(
     : change(LoadStatus.Unloaded, (cargo) => cargo.status !== LoadStatus.Unloaded);
 }
 
-/** A utovar can't go back to „Nije utovaren” while one of its tereti is marked istovaren (undo the istovar first). */
+/** A loading can't go back to „Nije utovaren” while one of its cargos is marked unloaded (undo the unloading first). */
 export const agencyUndoBlocked = (stop: Pick<RouteStop, 'kind' | 'cargos'>) =>
   stop.kind === 'loading' && stop.cargos.some((cargo) => cargo.status === LoadStatus.Unloaded);
 
-/** One end of the table's route track (a utovar or istovar place) for an agency nalog, and how many tereti are marked. */
+/** One end of the table's route track (loading / unloading place) of an agency shipment + how many cargos are marked. */
 export function agencyEndpointState(
   cargos: TrackCargo[],
   kind: RouteStopKind,
@@ -315,9 +316,9 @@ export function agencyEndpointState(
 }
 
 /**
- * A table row of an agency nalog: `done` every teret istovaren (green, as own nalozi); `overdueLoading` /
- * `overdueUnloading` a teret not marked utovaren / istovaren after its date (amber); `loaded` every teret marked
- * utovaren (✓ at the utovar, the line stays grey: nobody tracks the vehicle); else `planned`.
+ * A table row of an agency shipment: `done` every cargo unloaded (green, as own shipments); `overdueLoading` /
+ * `overdueUnloading` a cargo not marked loaded / unloaded after its date (amber); `loaded` every cargo marked
+ * loaded (✓ at the loading, the line stays grey: nobody tracks the vehicle); else `planned`.
  */
 export type AgencyRouteState = 'done' | 'loaded' | 'overdueLoading' | 'overdueUnloading' | 'planned';
 

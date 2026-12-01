@@ -10,7 +10,7 @@ import { ruleToPropertyMap, ruleToTextMap } from './components/utils';
 
 export type WarningKind = 'invoice' | 'document' | 'vehicle' | 'company';
 
-/** Leading icon per kind (Početna „Treba pažnju”, Obavijesti). */
+/** Leading icon per kind (Home „Treba pažnju”, Notifications). */
 export const WARNING_ICON: Record<WarningKind, IconType> = {
   invoice: 'IconFileInvoice',
   document: 'IconId',
@@ -23,7 +23,7 @@ export interface Warning {
   id: string;
   kind: WarningKind;
   severity: 'expired' | 'soon';
-  /** „name · subject” (Početna shows it in one line). */
+  /** „name · subject” (Home shows it in one line). */
   title: string;
   /** What or whose: „Faktura 422/5/2026”, „Ivan Horvat”, „KC 456-CD”. */
   name: string;

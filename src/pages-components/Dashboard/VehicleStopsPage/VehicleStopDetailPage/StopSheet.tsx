@@ -64,9 +64,9 @@ const FIELD_IDS: Record<StopFormField, string> = {
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /**
- * Uredi / Dodaj utovar / istovar in a side sheet md (DECISIONS §5 Prijevozi, lab /transports `StopSheet`, /overlays/sheet):
- * today's stop form (VehicleStopForm) in the new look. Outside click / Esc / Odustani ask „Odbaciti promjene?” when
- * something was changed.
+ * Edit / add a loading / unloading in a side sheet md (DECISIONS §5 „Prijevozi”, lab /transports `StopSheet`,
+ * /overlays/sheet): today's stop form (VehicleStopForm) in the new look. Outside click / Esc / „Odustani” ask „Odbaciti
+ * promjene?” when something was changed.
  */
 export function StopSheet({
   vehicleId,
@@ -127,7 +127,7 @@ function StopSheetBody({
     target.mode === 'edit' ? editStopValues(target.stop) : newStopValues(target.previousStop)
   );
   const [values, setValues] = React.useState<StopFormValues>(initial);
-  // Tereti shown on the form (ticked or not): what the stop had + what was picked since.
+  // Cargos shown on the form (ticked or not): what the stop had + what was picked since.
   const [shown, setShown] = React.useState(() => ({ loading: initial.loading, unloading: initial.unloading }));
   const [picker, setPicker] = React.useState<StopKind | null>(null);
   const [touched, setTouched] = React.useState<Set<StopFormField>>(() => new Set());

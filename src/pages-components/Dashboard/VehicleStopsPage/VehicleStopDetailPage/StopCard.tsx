@@ -81,11 +81,11 @@ export interface SameDayOrder {
 }
 
 /**
- * One utovar / istovar on the Ruta (DECISIONS §5 Prijevozi, lab /transports `StopCard`): date (click = inline edit),
- * UTOVAR / ISTOVAR in colour, „Sljedeće” + „Završeno” on the next one, place · company, street, tereti per nalog,
- * 📎 documents, notification state, ⋯ menu. In an „Isti dan” group (2+ unfinished on one date, lab /transports,
- * decided 2026-11-21): its place in the driving order („1.”) and „Pomakni prije / kasnije” — the backend only reorders
- * within a date, so that's the only place a stop can move (no drag-and-drop).
+ * One loading / unloading on the route (DECISIONS §5 „Prijevozi”, lab /transports `StopCard`): date (click = inline
+ * edit), „UTOVAR” / „ISTOVAR” in colour, „Sljedeće” + „Završeno” on the next one, place · company, street, cargos per
+ * shipment, 📎 documents, notification state, ⋯ menu. In an „Isti dan” group (2+ unfinished on one date, lab
+ * /transports, decided 2026-11-21): its place in the driving order („1.”) and „Pomakni prije / kasnije” — the backend
+ * only reorders within a date, so that's the only place a stop can move (no drag-and-drop).
  */
 export function StopCard({
   stop,
@@ -317,7 +317,7 @@ function StopMenu({
         <Icon icon="IconDots" size="s" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        {/* One per nalog on this stop, in a new tab (the Ruta stays open); the number only when there are several. */}
+        {/* One per shipment on this stop, in a new tab (the route stays open); the number only when there are several. */}
         {shipments.map(({ shipment }) => (
           <DropdownMenuItem
             key={shipment.id}

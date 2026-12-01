@@ -18,7 +18,7 @@ import { getCountryName, getEuropeCountryOptions } from '@/lib/utils/countries';
 import { formatDate } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
-import { AiMark, ErrorText, Label, useNalogForm } from './form-context';
+import { AiMark, ErrorText, Label, useShipmentForm } from './form-context';
 import { cargoLoadUnloadDatesMessage } from './schema';
 import { type CargoValues, emptyStop, fieldDomId, type StopKind, type StopValues } from './values';
 
@@ -48,7 +48,7 @@ function postalParts(label: string | undefined) {
 
 const toDate = (value: string) => (value ? dayjs(value).toDate() : null);
 
-/** Same stop on two tereta = same company, address and date (today's „Ili” select, lab „Kao Teret 1” chips). */
+/** Same stop on two cargos = same company, address and date (today's „Ili” select, lab „Kao Teret 1” chips). */
 const stopId = (stop: StopValues) =>
   [stop.companyName, stop.address.streetName, stop.address.postalCodeId.value, stop.date].join('|');
 
@@ -71,16 +71,16 @@ function StopSummary({ stop, kind }: { stop: StopValues; kind: StopKind }) {
   );
 }
 
-/** Utovar / istovar of one teret: summary (click = edit), ✎ ×, or „Dodaj …” + copies of stops on other tereta. */
+/** Loading / unloading of one cargo: summary (click = edit), ✎ ×, or „Dodaj …” + copies of stops on other cargos. */
 export function StopBlock({ cargo, kind }: { cargo: CargoValues; kind: StopKind }) {
-  const { values, setCargo, errorOf, touch } = useNalogForm();
+  const { values, setCargo, errorOf, touch } = useShipmentForm();
   const [editing, setEditing] = React.useState(false);
   const stop = cargo[kind];
   const field = `${cargo.key}.${kind}`;
   const error = errorOf(field);
   const meta = KIND[kind];
 
-  // Stops already entered on other tereta: one click copies them without the reference (today's „Ili” select).
+  // Stops already entered on other cargos: one click copies them without the reference (today's „Ili” select).
   const others = React.useMemo(() => {
     const seen = new Set<string>();
     return values.cargo.flatMap((other, otherIndex) =>
@@ -195,7 +195,7 @@ export function StopBlock({ cargo, kind }: { cargo: CargoValues; kind: StopKind 
 
 type StopErrors = Partial<Record<'street' | 'country' | 'postal' | 'date', string>>;
 
-/** The other date of the same teret: a utovar may not be after its istovar (today's CargoLoadModal rule). */
+/** The other date of the same cargo: a loading may not be after its unloading (today's CargoLoadModal rule). */
 function dateError(kind: StopKind, date: string, cargo: CargoValues) {
   const other = kind === 'loading' ? cargo.unloading?.date : cargo.loading?.date;
   if (!date || !other) return undefined;
@@ -217,8 +217,8 @@ function validateStop(stop: StopValues, kind: StopKind, cargo: CargoValues): Sto
 }
 
 /**
- * Detalji utovara / istovara (lab /nalog-form stop dialog, today's CargoLoadModal fields): Tvrtka, Ulica i broj, Država
- * + Poštanski broj i mjesto (today's postal code search), date, Referenca, Napomena. Validated on blur and on
+ * Loading / unloading details (lab /nalog-form stop dialog, today's CargoLoadModal fields): company, street and number,
+ * country + postal code and place (today's postal code search), date, reference, note. Validated on blur and on
  * „Potvrdi”; closing a changed dialog asks first.
  */
 function StopDialog({
@@ -411,8 +411,11 @@ function StopDialog({
   );
 }
 
-/** Today's helper text under the date: the other date of this teret it has to respect. */
-/** The other side's date as a dot in this picker: the utovar (orange) in the istovar's, the rok istovara (teal) in the utovar's. */
+/** Today's helper text under the date: the other date of this cargo it has to respect. */
+/**
+ * The other side's date as a dot in this picker: the loading (orange) in the unloading's, the unloading due date (teal)
+ * in the loading's.
+ */
 function otherDateMark(cargo: CargoValues, kind: StopKind) {
   const other = kind === 'loading' ? cargo.unloading?.date : cargo.loading?.date;
   const date = toDate(other ?? '');

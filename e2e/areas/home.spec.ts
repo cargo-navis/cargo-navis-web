@@ -1,11 +1,11 @@
 import { fail } from '../fake-api';
-import { VOZILO } from '../fake-api/areas/vozila';
+import { VEHICLE } from '../fake-api/areas/vehicles';
 import { uuid } from '../fake-api/ids';
 import { expect, test } from '../support/test';
 import { at, day } from '../support/time';
 
-test.describe('Početna', () => {
-  test('greeting, active count and today’s utovari', async ({ page }) => {
+test.describe('Home', () => {
+  test('greeting, active count and today’s loadings', async ({ page }) => {
     await page.goto('/dashboard');
     // NOW is 09:00; 2026/0101, 0102 and 0100 are not delivered yet.
     await expect(page.getByText('Dobro jutro, Marija · 3 aktivna naloga')).toBeVisible();
@@ -13,7 +13,7 @@ test.describe('Početna', () => {
     await expect(page.getByRole('link', { name: /Podravka d\.d\..*#2026\/0101/ })).toBeVisible();
   });
 
-  test('„Nefakturirano” leads to the filtered Nalozi list', async ({ page }) => {
+  test('„Nefakturirano” leads to the filtered shipments list', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('link', { name: /Nefakturirano/ }).click();
     await expect(page).toHaveURL(/\/dashboard\/shipments/);
@@ -22,7 +22,7 @@ test.describe('Početna', () => {
     await expect(page.getByRole('row').filter({ hasText: '2026/0099' })).toBeHidden();
   });
 
-  test('„Današnji utovari” leads to today’s utovari', async ({ page }) => {
+  test('„Današnji utovari” leads to today’s loadings', async ({ page }) => {
     await page.goto('/dashboard');
     await page.getByRole('link', { name: /Današnji utovari/ }).click();
     await expect(page.getByText('Utovar: 16.6.2026.')).toBeVisible();
@@ -35,9 +35,9 @@ test.describe('Početna', () => {
     await expect(page.getByText('Nema upozorenja.')).toBeVisible();
     await expect(page.getByText('Nema novih obavijesti.')).toBeVisible();
 
-    const truck = fakeApi.db.vozila.find((vehicle) => vehicle.id === VOZILO.tegljac1)!;
+    const truck = fakeApi.db.vehicles.find((vehicle) => vehicle.id === VEHICLE.truck1)!;
     truck.registrationExpiryDate = day(-2);
-    fakeApi.db.ostalo.alerts.push({
+    fakeApi.db.misc.alerts.push({
       id: uuid(951),
       ruleName: 'VEH_REG_EXP' as never,
       alertable: truck,

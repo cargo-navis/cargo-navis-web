@@ -4,11 +4,11 @@ import { day } from '../../support/time';
 import { noContent, notFound, ok, route } from '../http';
 import { newId, uuid } from '../ids';
 
-/** Flota. */
-export const VOZILO = {
-  tegljac1: uuid(401),
-  tegljac2: uuid(402),
-  prikolica1: uuid(411),
+/** Fleet. */
+export const VEHICLE = {
+  truck1: uuid(401),
+  truck2: uuid(402),
+  trailer1: uuid(411),
 };
 
 function vehicle(id: string, type: Vehicle['type'], registration: string, brand: string): Vehicle {
@@ -41,35 +41,35 @@ function vehicle(id: string, type: Vehicle['type'], registration: string, brand:
   };
 }
 
-export function seedVozila(): Vehicle[] {
+export function seedVehicles(): Vehicle[] {
   return [
-    vehicle(VOZILO.tegljac1, 'TRUCK' as Vehicle['type'], 'ZG-1234-AB', 'Mercedes-Benz Actros'),
-    vehicle(VOZILO.tegljac2, 'TRUCK' as Vehicle['type'], 'ZG-5678-CD', 'Volvo FH'),
-    vehicle(VOZILO.prikolica1, 'TRAILER' as Vehicle['type'], 'ZG-900-PP', 'Krone Profi Liner'),
+    vehicle(VEHICLE.truck1, 'TRUCK' as Vehicle['type'], 'ZG-1234-AB', 'Mercedes-Benz Actros'),
+    vehicle(VEHICLE.truck2, 'TRUCK' as Vehicle['type'], 'ZG-5678-CD', 'Volvo FH'),
+    vehicle(VEHICLE.trailer1, 'TRAILER' as Vehicle['type'], 'ZG-900-PP', 'Krone Profi Liner'),
   ];
 }
 
-export const vozilaRoutes = [
-  route('GET', '/api/fleet', (_, db) => ok(db.vozila)),
+export const vehiclesRoutes = [
+  route('GET', '/api/fleet', (_, db) => ok(db.vehicles)),
   route('GET', '/api/fleet/:id', ({ params }, db) => {
-    const found = db.vozila.find((entry) => entry.id === params.id);
+    const found = db.vehicles.find((entry) => entry.id === params.id);
     return found ? ok(found) : notFound('Vehicle');
   }),
   route('POST', '/api/fleet', ({ body }, db) => {
     const created = { id: newId(), documents: [], ...body } as Vehicle;
-    db.vozila.push(created);
+    db.vehicles.push(created);
     return ok(created, 201);
   }),
   route('PATCH', '/api/fleet/:id', ({ params, body }, db) => {
-    const found = db.vozila.find((entry) => entry.id === params.id);
+    const found = db.vehicles.find((entry) => entry.id === params.id);
     if (!found) return notFound('Vehicle');
     Object.assign(found, body);
     return ok(found);
   }),
   route('DELETE', '/api/fleet/:id', ({ params }, db) => {
-    const index = db.vozila.findIndex((entry) => entry.id === params.id);
+    const index = db.vehicles.findIndex((entry) => entry.id === params.id);
     if (index < 0) return notFound('Vehicle');
-    db.vozila.splice(index, 1);
+    db.vehicles.splice(index, 1);
     return noContent();
   }),
 ];

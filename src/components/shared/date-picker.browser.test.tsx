@@ -357,7 +357,7 @@ describe('DateRangePicker', () => {
     await expect.element(day('srijeda, 17. lipnja 2026.')).toBeDisabled();
   });
 
-  describe('upcoming (Nalozi, `future`)', () => {
+  describe('upcoming (Shipments, `future`)', () => {
     it('week presets follow Croatian weeks (Monday–Sunday)', async () => {
       const onChange = vi.fn();
       const screen = await render(<RangeField future presets={UPCOMING_DATE_RANGE_PRESETS} onChange={onChange} />);
@@ -406,6 +406,77 @@ describe('DateRangePicker', () => {
       await day('ponedjeljak, 10. kolovoza 2026.').click();
       await day('srijeda, 12. kolovoza 2026.').click();
       expect(onChange).toHaveBeenCalledExactlyOnceWith({ from: new Date(2026, 7, 10), to: new Date(2026, 7, 12) });
+    });
+  });
+
+  // The client's complaint (2026-12-01): the old from / to fields alone meant „from that day on” / „up to that day”;
+  // the range needed two clicks.
+  describe('open-ended (shipments list, `openEnded`)', () => {
+    const endButton = (label: string) => calendar().getByRole('button', { name: label, exact: true });
+
+    it('after the first click „Od <day> nadalje” reports a range with no end', async () => {
+      const onChange = vi.fn();
+      const screen = await render(
+        <RangeField future openEnded presets={UPCOMING_DATE_RANGE_PRESETS} onChange={onChange} />
+      );
+
+      await rangeTrigger(screen).click();
+      await expect.element(calendar().getByText('Odaberi datum ili raspon')).toBeVisible();
+      await expect.element(calendar().getByRole('button', { name: /nadalje/ })).not.toBeInTheDocument();
+
+      await day('srijeda, 10. lipnja 2026.').click();
+      expect(onChange).not.toHaveBeenCalled();
+      await expect.element(calendar().getByText('10.6.2026.', { exact: true })).toBeVisible();
+      await endButton('Od 10.6. nadalje').click();
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith({ from: new Date(2026, 5, 10), to: undefined });
+      await expect.element(calendar()).not.toBeInTheDocument();
+      await expect.element(rangeTrigger(screen)).toHaveTextContent('Od 10.6.2026.');
+      expect(rangeTrigger(screen).element().textContent).toBe('Od 10.6.2026.');
+    });
+
+    it('after the first click „Do <day>” reports a range with no start', async () => {
+      const onChange = vi.fn();
+      const screen = await render(
+        <RangeField future openEnded presets={UPCOMING_DATE_RANGE_PRESETS} onChange={onChange} />
+      );
+
+      await rangeTrigger(screen).click();
+      await day('srijeda, 10. lipnja 2026.').click();
+      await endButton('Do 10.6.').click();
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith({ from: undefined, to: new Date(2026, 5, 10) });
+      await expect.element(calendar()).not.toBeInTheDocument();
+      await expect.element(rangeTrigger(screen)).toHaveTextContent('Do 10.6.2026.');
+      expect(rangeTrigger(screen).element().textContent).toBe('Do 10.6.2026.');
+    });
+
+    it('a second click still picks a whole range', async () => {
+      const onChange = vi.fn();
+      const screen = await render(<RangeField future openEnded onChange={onChange} />);
+
+      await rangeTrigger(screen).click();
+      await day('srijeda, 10. lipnja 2026.').click();
+      await day('petak, 12. lipnja 2026.').click();
+      expect(onChange).toHaveBeenCalledExactlyOnceWith({ from: new Date(2026, 5, 10), to: new Date(2026, 5, 12) });
+    });
+
+    it('one end only reads „Od …” / „Do …”, with the prefix', async () => {
+      const from = await render(<RangeField initial={{ from: new Date(2026, 10, 23) }} labelPrefix="Utovar · " />);
+      expect(rangeTrigger(from).element().textContent).toBe('Utovar · Od 23.11.2026.');
+      await from.unmount();
+
+      const to = await render(<RangeField initial={{ from: undefined, to: new Date(2026, 10, 30) }} />);
+      expect(rangeTrigger(to).element().textContent).toBe('Do 30.11.2026.');
+    });
+
+    it('without `openEnded` there is no footer (analytics)', async () => {
+      const screen = await render(<RangeField />);
+      await rangeTrigger(screen).click();
+      await day('srijeda, 10. lipnja 2026.').click();
+      await expect.element(calendar().getByText('Odaberi datum ili raspon')).not.toBeInTheDocument();
+      await expect.element(calendar().getByRole('button', { name: /nadalje/ })).not.toBeInTheDocument();
+      await expect.element(calendar().getByRole('button', { name: 'Do 10.6.', exact: true })).not.toBeInTheDocument();
     });
   });
 });

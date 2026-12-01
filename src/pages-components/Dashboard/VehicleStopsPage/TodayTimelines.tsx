@@ -11,8 +11,8 @@ import { StopDate, StopKinds } from './StopLine';
 import { chronological, isDone, placeOnly } from './stops';
 
 /**
- * Kao danas (lab /transports `TodayTimelines`): today's horizontal timeline per vehicle, restyled — up to 5 points (the
- * last finished one + what's next), place and date under each point, „+N” for the rest.
+ * „Kao danas” (lab /transports `TodayTimelines`): today's horizontal timeline per vehicle, restyled — up to 5 points
+ * (the last finished one + what's next), place and date under each point, „+N” for the rest.
  */
 export function TodayTimelines({
   routes,

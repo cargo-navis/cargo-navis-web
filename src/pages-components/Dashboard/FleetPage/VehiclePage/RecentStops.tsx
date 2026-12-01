@@ -21,8 +21,9 @@ import { vehicleRouteHref } from '../fleet';
 const RECENT_STOPS = 5;
 
 /**
- * Zadnji prijevozi (lab /fleet, motor vehicles only): the vehicle's last 5 utovari / istovari from today's paginated
- * GET /api/vehicle-stops?vehicleId= (newest first, as the vehicle's Ruta page). Row = that stop on the Ruta page.
+ * Recent stops („Zadnji prijevozi”, lab /fleet, motor vehicles only): the vehicle's last 5 loadings / unloadings from
+ * today's paginated GET /api/vehicle-stops?vehicleId= (newest first, as the vehicle's route page). Row = that stop on
+ * the route page.
  */
 export function RecentStops({ vehicle }: { vehicle: Vehicle }) {
   const router = useRouter();

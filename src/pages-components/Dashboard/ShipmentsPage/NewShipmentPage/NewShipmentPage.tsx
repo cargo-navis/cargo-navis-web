@@ -7,10 +7,10 @@ import type { Shipment, ShipmentDraft } from '@/lib/api';
 import type { Tenant } from '@/lib/api/tenant.d';
 import { useCurrentTenant, useShipment, useShipmentDraft } from '@/lib/hooks';
 
-import { NalogForm, type NalogFormMode } from './NalogForm';
-import { NalogFormHeader, NalogFormProblem, NalogFormSkeleton, useInitialValues } from './NalogFormLayout';
+import { ShipmentForm, type ShipmentFormMode } from './ShipmentForm';
+import { ShipmentFormHeader, ShipmentFormProblem, ShipmentFormSkeleton, useInitialValues } from './ShipmentFormLayout';
 import { fetchPostalCodeData } from './utils';
-import { emptyNalog, fromCopy, fromDraft, type NalogValues, withAgency } from './values';
+import { emptyShipment, fromCopy, fromDraft, type ShipmentFormValues, withAgency } from './values';
 
 const DRAFTS_HREF = '/dashboard/shipments?tab=drafts';
 const LIST_HREF = '/dashboard/shipments';
@@ -25,8 +25,8 @@ const draftNotReadyMessages: Record<string, string> = {
 const queryString = (value: string | string[] | undefined) => (typeof value === 'string' && value ? value : undefined);
 
 /**
- * Novi nalog: /dashboard/shipments/new, `?copyFromId=` (Kopiraj nalog), `?draftId=` (Nalozi u pripremi), `?clientId=` /
- * `?contractorId=` (Novi nalog / Novi agencijski nalog from Klijenti / Podvozari: preselected).
+ * New shipment: /dashboard/shipments/new, `?copyFromId=` („Kopiraj nalog”), `?draftId=` („Nalozi u pripremi”),
+ * `?clientId=` / `?contractorId=` („Novi nalog” / „Novi agencijski nalog” from Clients / Contractors: preselected).
  */
 export const NewShipmentPage = () => {
   const router = useRouter();
@@ -42,7 +42,7 @@ export const NewShipmentPage = () => {
   const copyFrom = copyQuery.data;
   const draft = draftQuery.data;
 
-  const mode: NalogFormMode = draftId ? 'draft' : copyFromId ? 'copy' : 'new';
+  const mode: ShipmentFormMode = draftId ? 'draft' : copyFromId ? 'copy' : 'new';
   const draftReady = !!draft && draft.status === 'EXTRACTED';
   const dataReady = router.isReady && !!tenant && (mode !== 'copy' || !!copyFrom) && (mode !== 'draft' || draftReady);
 
@@ -68,7 +68,7 @@ export const NewShipmentPage = () => {
   let content: ReactNode;
   if (draft && !draftReady) {
     content = (
-      <NalogFormProblem
+      <ShipmentFormProblem
         backHref={DRAFTS_HREF}
         backLabel="Nalozi u pripremi"
         danger={draft.status === 'FAILED'}
@@ -86,7 +86,7 @@ export const NewShipmentPage = () => {
     );
   } else if (failedToLoad) {
     content = (
-      <NalogFormProblem
+      <ShipmentFormProblem
         backHref={backHref}
         backLabel={backLabel}
         danger
@@ -97,12 +97,12 @@ export const NewShipmentPage = () => {
       />
     );
   } else if (!values || !tenant) {
-    content = <NalogFormSkeleton />;
+    content = <ShipmentFormSkeleton />;
   } else {
     content = (
       <div className="flex flex-col gap-6">
-        <NalogFormHeader backHref={backHref} backLabel={backLabel} title={title} />
-        <NalogForm
+        <ShipmentFormHeader backHref={backHref} backLabel={backLabel} title={title} />
+        <ShipmentForm
           cancelHref={backHref}
           draft={mode === 'draft' ? draft : undefined}
           initial={values}
@@ -123,7 +123,7 @@ export const NewShipmentPage = () => {
 };
 
 async function initialValues(
-  mode: NalogFormMode,
+  mode: ShipmentFormMode,
   tenant: Tenant,
   {
     copyFrom,
@@ -131,12 +131,12 @@ async function initialValues(
     clientId,
     contractorId,
   }: { copyFrom?: Shipment; draft?: ShipmentDraft; clientId?: string; contractorId?: string }
-): Promise<NalogValues> {
+): Promise<ShipmentFormValues> {
   if (mode === 'draft' && draft) return fromDraft(draft, tenant, fetchPostalCodeData);
   if (mode === 'copy' && copyFrom) return fromCopy(copyFrom, tenant, fetchPostalCodeData);
-  let values = emptyNalog(tenant);
+  let values = emptyShipment(tenant);
   if (clientId) values = { ...values, clientId };
-  // „Novi agencijski nalog” from a podvozar: Agencijski with that podvozar.
+  // „Novi agencijski nalog” from a contractor: „Agencijski” with that contractor.
   if (contractorId) values = { ...withAgency(values, true, tenant.id), transportContractorId: contractorId };
   return values;
 }

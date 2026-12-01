@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import { postalCode } from '../fake-api/areas/ostalo';
-import { KLIJENT } from '../fake-api/areas/partneri';
+import { postalCode } from '../fake-api/areas/misc';
+import { CLIENT } from '../fake-api/areas/partners';
 import { uuid } from '../fake-api/ids';
 import { expect, test } from '../support/test';
 
@@ -29,7 +29,7 @@ async function fillStop(
   await expect(dialog).toBeHidden();
 }
 
-test('create a nalog by hand', async ({ page, fakeApi }) => {
+test('create a shipment by hand', async ({ page, fakeApi }) => {
   await page.goto('/dashboard/shipments');
   await page.getByRole('button', { name: 'Dodaj nalog' }).click();
   await expect(page).toHaveURL(/\/dashboard\/shipments\/new$/);
@@ -56,14 +56,14 @@ test('create a nalog by hand', async ({ page, fakeApi }) => {
 
   await page.getByRole('button', { name: 'Kreiraj nalog' }).click();
 
-  // Saved: the toast, then step 2 (assign a vehicle) of the new nalog.
+  // Saved: the toast, then step 2 (assign a vehicle) of the new shipment.
   await expect(page.getByText('Nalog #2026/0103 dodan').first()).toBeVisible();
   // The first id a handler creates in every test (e2e/fake-api/ids.ts), whatever ran before in this worker.
   await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${uuid(10_001)}/assign\\?created=1$`));
 
   const [request] = fakeApi.calls('POST', '/api/shipments');
   expect(request.body).toMatchObject({
-    clientId: KLIJENT.atlantic,
+    clientId: CLIENT.atlantic,
     price: 850,
     cargo: [
       {
@@ -76,5 +76,5 @@ test('create a nalog by hand', async ({ page, fakeApi }) => {
       },
     ],
   });
-  expect(fakeApi.db.nalozi.map((nalog) => nalog.orderNumber)).toContain('2026/0103');
+  expect(fakeApi.db.shipments.map((shipment) => shipment.orderNumber)).toContain('2026/0103');
 });

@@ -9,12 +9,12 @@ import type {
 
 import type { Db } from '../db';
 import { ok, route } from '../http';
-import type { StoredShipment } from './nalozi';
+import type { StoredShipment } from './shipments';
 
 /**
- * Analitika, computed from this test's nalozi (by createdAt), so the numbers move with the data. Periods are days
+ * Analytics, computed from this test's shipments (by createdAt), so the numbers move with the data. Periods are days
  * (`YYYY-MM-DD`), months (`YYYY-MM`) or years (`YYYY`); week periods start on Monday. Without `from` / `to` („Svi datumi”)
- * the range is the first to the last nalog. A nalog belongs to a driver or vehicle when one of its stops does.
+ * the range is the first to the last shipment. A shipment belongs to a driver or vehicle when one of its stops does.
  */
 type Granularity = ShipmentAnalytics['granularity'];
 
@@ -44,17 +44,17 @@ function periodsBetween(from: string, to: string, granularity: Granularity): str
 
 /** The query's range, or the data's when it is open („Svi datumi”). */
 function rangeOf(db: Db, query: URLSearchParams) {
-  const days = db.nalozi.map((item) => item.createdAt.slice(0, 10)).sort();
+  const days = db.shipments.map((item) => item.createdAt.slice(0, 10)).sort();
   return {
     from: query.get('from') ?? days[0] ?? '2026-01-01',
     to: query.get('to') ?? days.at(-1) ?? '2026-01-01',
   };
 }
 
-/** Stops of a nalog (by its cargo), for the driver / vehicle filters and tables. */
+/** Stops of a shipment (by its cargo), for the driver / vehicle filters and tables. */
 function stopsOf(db: Db, shipment: StoredShipment) {
   const cargoIds = new Set(shipment.cargo.map((item) => item.id));
-  return db.prijevozi.stops.filter((stop) =>
+  return db.vehicleStops.stops.filter((stop) =>
     [...stop.loadingCargoIds, ...stop.unloadingCargoIds].some((id) => cargoIds.has(id))
   );
 }
@@ -64,7 +64,7 @@ function selected(db: Db, query: URLSearchParams): StoredShipment[] {
   const clientId = query.get('clientId');
   const driverId = query.get('driverId');
   const vehicleId = query.get('vehicleId');
-  return db.nalozi.filter((item) => {
+  return db.shipments.filter((item) => {
     const created = item.createdAt.slice(0, 10);
     if (created < from || created > to) return false;
     if (clientId && item.clientId !== clientId) return false;
@@ -78,7 +78,7 @@ const average = (total: number, count: number) => (count ? total / count : 0);
 const sum = (list: StoredShipment[], pick: (item: StoredShipment) => number) =>
   list.reduce((total, item) => total + pick(item), 0);
 
-/** Groups the selected nalozi by a key (several keys per nalog allowed) for the per-entity tables. */
+/** Groups the selected shipments by a key (several keys per shipment allowed) for the per-entity tables. */
 function groupBy(list: StoredShipment[], keys: (item: StoredShipment) => (string | null | undefined)[]) {
   const groups = new Map<string, StoredShipment[]>();
   for (const item of list) {
@@ -90,7 +90,7 @@ function groupBy(list: StoredShipment[], keys: (item: StoredShipment) => (string
   return [...groups.entries()];
 }
 
-export const analitikaRoutes = [
+export const analyticsRoutes = [
   route('GET', '/api/analytics/shipments/count', ({ query }, db) => {
     const granularity = (query.get('granularity') ?? 'day') as Granularity;
     const shipments = selected(db, query);

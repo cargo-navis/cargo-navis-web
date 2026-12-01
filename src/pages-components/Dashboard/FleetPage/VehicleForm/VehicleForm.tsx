@@ -64,11 +64,11 @@ import {
 } from './values';
 
 /**
- * Novi / Uredi vozilo (DECISIONS §5 „Flota”, lab /fleet „Novi” + „Uredi”, /forms): Vrsta radio cards at the top (new
- * only; edit never changes the type), sections Osnovno · Registracija i osiguranje · Pregledi i održavanje · Motor ·
- * Utovarni prostor (only the ones the type has), marka = suggestions + any name, empty number fields, units inside the
- * field, expiry warnings on the label row. Validation on blur and on save; the save button is always enabled and jumps
- * to the first problem; actions in a sticky bottom bar (DECISIONS §2 page-level forms).
+ * New / edit vehicle (DECISIONS §5 „Flota”, lab /fleet „Novi” + „Uredi”, /forms): type („Vrsta”) radio cards at the top
+ * (new only; edit never changes the type), sections „Osnovno” · „Registracija i osiguranje” · „Pregledi i održavanje” ·
+ * „Motor” · „Utovarni prostor” (only the ones the type has), brand = suggestions + any name, empty number fields, units
+ * inside the field, expiry warnings on the label row. Validation on blur and on save; the save button is always enabled
+ * and jumps to the first problem; actions in a sticky bottom bar (DECISIONS §2 page-level forms).
  */
 export function VehicleForm({ vehicle, initialType }: { vehicle?: Vehicle; initialType: VehicleEnum }) {
   const router = useRouter();
@@ -91,7 +91,7 @@ export function VehicleForm({ vehicle, initialType }: { vehicle?: Vehicle; initi
   const set = <K extends keyof VehicleFormValues>(key: K, value: VehicleFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
-  // Leaving: back to the vehicle (Uredi) or to the type's tab (Novi).
+  // Leaving: back to the vehicle (edit) or to the type's tab (new).
   const leave = React.useCallback(
     () => void router.push(vehicle ? vehicleHref(vehicle.id) : fleetListHref(initialType)),
     [router, vehicle, initialType]
@@ -155,7 +155,7 @@ export function VehicleForm({ vehicle, initialType }: { vehicle?: Vehicle; initi
 
   return (
     <div className="flex w-full max-w-3xl flex-col gap-8">
-      {/* Novi only: fixes a wrong pick from „Dodaj vozilo”. Uredi never changes the type. */}
+      {/* New only: fixes a wrong pick from „Dodaj vozilo”. Edit never changes the type. */}
       {!isEdit && (
         <Field>
           <FieldLabel>Vrsta vozila</FieldLabel>

@@ -22,7 +22,7 @@ import { type NewStop, stopKinds, timelineOf } from './route';
 const LATER = ['kasniji', 'kasnija', 'kasnijih'] as const;
 
 /** Halo of a new stop's pulsing dot, in its kind's colour (the `stop-pulse` keyframes, globals.css). */
-const HALO: Record<StopKind, string> = { loading: 'var(--utovar-dot)', unloading: 'var(--istovar-dot)' };
+const HALO: Record<StopKind, string> = { loading: 'var(--loading-dot)', unloading: 'var(--unloading-dot)' };
 
 function KindLabels({ kinds, done }: { kinds: StopKind[]; done?: boolean }) {
   return (

@@ -10,10 +10,10 @@ import {
   PDF_CONTENT_HEIGHT,
   PDF_PAGE,
   splitPdfTerms,
-} from './nalogPdfLayout';
+} from './shipmentPdfLayout';
 
-/** What the tenant controls on the nalog PDF (the Tvrtka form's current, unsaved values). */
-export interface NalogPdfPreviewData {
+/** What the tenant controls on the shipment PDF (the company form's current, unsaved values). */
+export interface ShipmentPdfPreviewData {
   logoUrl?: string;
   name: string;
   taxId: string;
@@ -42,13 +42,13 @@ const PAPER_STYLE: React.CSSProperties = {
 };
 
 /**
- * The nalog PDF's pages, drawn like the backend template (cargo-navis-api `GenerateShipmentPDFImpl` +
- * `templates/shipment.html`, labels from `i18n/shipment_labels.json` hr): header with logo + company, the nalog
- * sections, Uvjeti prijevoza, and the page footer (date · Podnožje naloga · Page n). Only the company parts are live;
- * the nalog itself is a greyed sample. A4 at 1 pt = 1 px, scaled to the column; blocks flow onto pages like the PDF
- * (cards don't split, the terms run on line by line).
+ * The shipment PDF's pages, drawn like the backend template (cargo-navis-api `GenerateShipmentPDFImpl` +
+ * `templates/shipment.html`, labels from `i18n/shipment_labels.json` hr): header with logo + company, the shipment
+ * sections, „Uvjeti prijevoza”, and the page footer (date · „Podnožje naloga” · Page n). Only the company parts are
+ * live; the shipment itself is a greyed sample. A4 at 1 pt = 1 px, scaled to the column; blocks flow onto pages like
+ * the PDF (cards don't split, the terms run on line by line).
  */
-export function NalogPdfPreview({ data, className }: { data: NalogPdfPreviewData; className?: string }) {
+export function ShipmentPdfPreview({ data, className }: { data: ShipmentPdfPreviewData; className?: string }) {
   const frameRef = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
   const blockRefs = React.useRef(new Map<string, HTMLDivElement>());
@@ -145,7 +145,7 @@ export function NalogPdfPreview({ data, className }: { data: NalogPdfPreviewData
   );
 }
 
-function buildBlocks(data: NalogPdfPreviewData): Block[] {
+function buildBlocks(data: ShipmentPdfPreviewData): Block[] {
   const address = formatPdfAddress(data.streetName, data.postalCode, data.placeName, data.countryCode);
   const terms = splitPdfTerms(data.transportTerms);
   const now = dayjs();
@@ -276,7 +276,7 @@ function buildBlocks(data: NalogPdfPreviewData): Block[] {
   return blocks;
 }
 
-/** The nalog's own data: a fixed sample, greyed so the company parts stand out. */
+/** The shipment's own data: a fixed sample, greyed so the company parts stand out. */
 function Sample({ className, children }: { className?: string; children: React.ReactNode }) {
   return <div className={cn('opacity-40', className)}>{children}</div>;
 }

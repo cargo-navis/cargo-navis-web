@@ -22,11 +22,11 @@ export function waitForAuthLeave() {
 }
 
 /**
- * Signed-out pages (Prijava, Postavi lozinku). Decided (KAN-55, lab /login, layout B „Brand panel”, 2026-11-19): split
+ * Signed-out pages (login, set password). Decided (KAN-55, lab /login, layout B „Brand panel”, 2026-11-19): split
  * screen — left a petrol panel with a faint route pattern, a Sora headline and three lines on what the app does; right
  * the form on the page background, no card. Below lg the panel goes and the logo sits above the form.
  *
- * `leaving` (after a successful Prijava, lab /login 2026-11-24): the form and the panel's content fade out, then the
+ * `leaving` (after a successful login, lab /login 2026-11-24): the form and the panel's content fade out, then the
  * white side grows leftward until it fills the screen; `waitForAuthLeave` says when to open the app.
  */
 export function AuthLayout({
@@ -289,7 +289,7 @@ const ROUTE_B: [number, number][] = [
 
 const toPath = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
 
-/** Abstract routes: dashed legs, a dot per utovar / istovar. Decoration only. */
+/** Abstract routes: dashed legs, a dot per loading / unloading. Decoration only. */
 function RoutePattern({ className }: { className?: string }) {
   return (
     <svg aria-hidden="true" className={className} preserveAspectRatio="xMidYMid slice" viewBox="0 0 760 480">

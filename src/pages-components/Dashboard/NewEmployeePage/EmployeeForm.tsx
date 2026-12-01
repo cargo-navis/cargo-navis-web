@@ -259,7 +259,7 @@ const EMAIL_TAKEN = 'com.scalesoft.cargonavis.domain.EmailAlreadyExistException'
 const ACCOUNT_TAKEN = 'Account with the same email or phone number already exists';
 
 /**
- * Novi / Uredi zaposlenika (lab /employees `EmployeeForm`): Osobni podaci, Kontakt, Posao, and Vozač only when
+ * New / edit employee (lab /employees `EmployeeForm`): „Osobni podaci”, „Kontakt”, „Posao”, and „Vozač” only when
  * „Vozač” is ticked. Validation on blur and on submit; the primary button is always enabled and jumps to the first
  * problem (DECISIONS §2). Edit sends only what changed (today's PATCH).
  */

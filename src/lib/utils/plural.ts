@@ -3,8 +3,8 @@
  * 12–14), „many” for the rest.
  *
  *   plural(3, ['istovar', 'istovara', 'istovara'])  → 'istovara'
- *   pluralCount(1, ['istekla', 'istekle', 'isteklo']) → '1 istekla'   (Isprave, feminine)
- *   pluralCount(5, ['istekao', 'istekla', 'isteklo']) → '5 isteklo'   (Rokovi, masculine)
+ *   pluralCount(1, ['istekla', 'istekle', 'isteklo']) → '1 istekla'   (documents, feminine)
+ *   pluralCount(5, ['istekao', 'istekla', 'isteklo']) → '5 isteklo'   (deadlines, masculine)
  */
 
 export type PluralForms = readonly [one: string, few: string, many: string];

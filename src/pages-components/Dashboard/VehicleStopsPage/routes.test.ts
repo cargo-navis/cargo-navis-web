@@ -24,7 +24,7 @@ const stop = (id: string, driverId: string | null): VehicleStop => ({
 const vehicle = (id: string, registration: string, brand: string) => ({ id, registration, brand }) as Vehicle;
 
 describe('routeHref', () => {
-  it('links the Ruta page, optionally highlighting a stop', () => {
+  it('links the route page, optionally highlighting a stop', () => {
     expect(routeHref('v1')).toBe('/dashboard/vehicle-stops/v1');
     expect(routeHref('v1', 's 1/2')).toBe('/dashboard/vehicle-stops/v1?highlight=s%201%2F2');
   });

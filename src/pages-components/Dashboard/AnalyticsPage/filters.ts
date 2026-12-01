@@ -6,11 +6,11 @@ import { ALL_DATES_LABEL, type DateRange, type DateRangePreset } from '@/compone
 import type { Granularity } from '@/lib/api';
 
 /**
- * Analitika filters, kept in the URL (lab /analytics): ?tab=regular&razdoblje=3m&po=tjedan&vozac=…
+ * Analytics filters, kept in the URL (lab /analytics): ?tab=regular&period=3m&by=week&driver=…
  * - tab: overview (no param) · regular · agency (today's param, so old links keep working);
- * - razdoblje: a preset (default 6m, „sve” = Svi datumi) or od + do (YYYY-MM-DD) for a custom range;
- * - po: dan · tjedan · mjesec (default) · godina;
- * - klijent (Ukupno), vozac / vozilo (Vlastiti prijevoz, one or the other). Entity filters reset when the tab changes.
+ * - period: a preset (default 6m, „all” = „Svi datumi”) or from + to (YYYY-MM-DD) for a custom range;
+ * - by: day · week · month (default) · year;
+ * - client (overview), driver / vehicle (own transport, one or the other). Entity filters reset when the tab changes.
  */
 
 export type View = 'overview' | 'regular' | 'agency';
@@ -21,20 +21,23 @@ export const VIEWS: { key: View; label: string }[] = [
   { key: 'agency', label: 'Agencijski nalozi' },
 ];
 
-export const GRANULARITY: { key: Granularity; param: string; label: string; per: string }[] = [
-  { key: 'day', param: 'dan', label: 'Dan', per: 'dnevno' },
-  { key: 'week', param: 'tjedan', label: 'Tjedan', per: 'tjedno' },
-  { key: 'month', param: 'mjesec', label: 'Mjesec', per: 'mjesečno' },
-  { key: 'year', param: 'godina', label: 'Godina', per: 'godišnje' },
+export const GRANULARITY: { key: Granularity; label: string; per: string }[] = [
+  { key: 'day', label: 'Dan', per: 'dnevno' },
+  { key: 'week', label: 'Tjedan', per: 'tjedno' },
+  { key: 'month', label: 'Mjesec', per: 'mjesečno' },
+  { key: 'year', label: 'Godina', per: 'godišnje' },
 ];
 
-export type PresetKey = 'ytd' | '3m' | '6m' | '12m' | '2y' | '5y' | 'sve';
+export type PresetKey = 'ytd' | '3m' | '6m' | '12m' | '2y' | '5y' | 'all';
 
 interface Preset extends DateRangePreset {
   key: PresetKey;
-  /** Length in months (ytd: from 1 January; sve: no limit). */
+  /** Length in months (ytd: from 1 January; all: no limit). */
   months?: number;
-  /** „u odnosu na …” after a tile's change (agreement: prethodna 3 mjeseca, prethodnih 6 mjeseci, prethodne 2 godine). */
+  /**
+   * „u odnosu na …” after a tile's change (agreement: „prethodna 3 mjeseca”, „prethodnih 6 mjeseci”, „prethodne 2
+   * godine”).
+   */
   previous?: string;
 }
 
@@ -48,7 +51,7 @@ const lastMonths = (key: PresetKey, label: string, months: number, previous: str
   range: (today) => ({ from: monthsBack(today, months), to: today }),
 });
 
-/** As today (DateRangeFilter), Svi datumi included. Passed to the shared DateRangePicker. */
+/** As today (DateRangeFilter), „Svi datumi” included. Passed to the shared DateRangePicker. */
 export const PRESETS: Preset[] = [
   {
     key: 'ytd',
@@ -60,7 +63,7 @@ export const PRESETS: Preset[] = [
   lastMonths('12m', 'Zadnjih 12 mjeseci', 12, 'prethodnih 12 mjeseci'),
   lastMonths('2y', 'Zadnje 2 godine', 24, 'prethodne 2 godine'),
   lastMonths('5y', 'Zadnjih 5 godina', 60, 'prethodnih 5 godina'),
-  { key: 'sve', label: ALL_DATES_LABEL, range: () => undefined },
+  { key: 'all', label: ALL_DATES_LABEL, range: () => undefined },
 ];
 
 const DEFAULT_PRESET: PresetKey = '6m';
@@ -98,7 +101,7 @@ export function previousRange(selection: Selection, today: Date): (Required<ApiR
     };
   }
   const preset = PRESETS.find((item) => item.key === selection.preset)!;
-  if (preset.key === 'sve') return undefined;
+  if (preset.key === 'all') return undefined;
   if (preset.key === 'ytd') {
     const year = today.getFullYear() - 1;
     return {
@@ -123,7 +126,7 @@ export function selectionToDateRange(selection: Selection, today: Date): DateRan
 
 /** A picked range back to a preset when it is one, otherwise a custom range. */
 export function dateRangeToSelection(range: DateRange | undefined, today: Date): Selection {
-  if (!range?.from) return { preset: 'sve' };
+  if (!range?.from) return { preset: 'all' };
   const from = toIso(range.from);
   const to = toIso(range.to ?? range.from);
   const preset = PRESETS.find((item) => {
@@ -146,7 +149,42 @@ export interface Filters {
   vehicle?: string;
 }
 
+type Query = Record<string, string | string[] | undefined>;
+
 const param = (value: string | string[] | undefined) => (typeof value === 'string' && value ? value : undefined);
+
+export const viewFromQuery = (query: Query): View =>
+  query.tab === 'regular' || query.tab === 'agency' ? query.tab : 'overview';
+
+export function filtersFromQuery(query: Query): Filters {
+  const view = viewFromQuery(query);
+  const granularity = GRANULARITY.find((item) => item.key === query.by)?.key ?? DEFAULT_GRANULARITY;
+  const preset = PRESETS.find((item) => item.key === query.period)?.key ?? DEFAULT_PRESET;
+  const { from, to } = query;
+  return {
+    selection: isIsoDate(from) && isIsoDate(to) && from <= to ? { from, to } : { preset },
+    granularity,
+    client: view === 'overview' ? param(query.client) : undefined,
+    driver: view === 'regular' ? param(query.driver) : undefined,
+    vehicle: view === 'regular' && !param(query.driver) ? param(query.vehicle) : undefined,
+  };
+}
+
+export function filtersToQuery(view: View, filters: Filters): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (view !== 'overview') result.tab = view;
+  if ('from' in filters.selection) {
+    result.from = filters.selection.from;
+    result.to = filters.selection.to;
+  } else if (filters.selection.preset !== DEFAULT_PRESET) {
+    result.period = filters.selection.preset;
+  }
+  if (filters.granularity !== DEFAULT_GRANULARITY) result.by = filters.granularity;
+  if (filters.client) result.client = filters.client;
+  if (filters.driver) result.driver = filters.driver;
+  else if (filters.vehicle) result.vehicle = filters.vehicle;
+  return result;
+}
 
 export function useAnalyticsFilters() {
   const router = useRouter();
@@ -154,53 +192,31 @@ export function useAnalyticsFilters() {
   // One „today” per mount, so preset ranges (and query keys) stay stable while the page is open.
   const [today] = React.useState(() => new Date());
 
-  const view: View = query.tab === 'regular' || query.tab === 'agency' ? query.tab : 'overview';
-  const granularity = GRANULARITY.find((item) => item.param === query.po)?.key ?? DEFAULT_GRANULARITY;
-  const preset = PRESETS.find((item) => item.key === query.razdoblje)?.key ?? DEFAULT_PRESET;
-  const selection: Selection =
-    isIsoDate(query.od) && isIsoDate(query.do) && query.od <= query.do ? { from: query.od, to: query.do } : { preset };
-
-  const filters: Filters = {
-    selection,
-    granularity,
-    client: view === 'overview' ? param(query.klijent) : undefined,
-    driver: view === 'regular' ? param(query.vozac) : undefined,
-    vehicle: view === 'regular' && !param(query.vozac) ? param(query.vozilo) : undefined,
-  };
-
-  function toQuery(nextView: View, next: Filters) {
-    const result: Record<string, string> = {};
-    if (nextView !== 'overview') result.tab = nextView;
-    if ('from' in next.selection) {
-      result.od = next.selection.from;
-      result.do = next.selection.to;
-    } else if (next.selection.preset !== DEFAULT_PRESET) {
-      result.razdoblje = next.selection.preset;
-    }
-    if (next.granularity !== DEFAULT_GRANULARITY) {
-      result.po = GRANULARITY.find((item) => item.key === next.granularity)!.param;
-    }
-    if (next.client) result.klijent = next.client;
-    if (next.driver) result.vozac = next.driver;
-    else if (next.vehicle) result.vozilo = next.vehicle;
-    return result;
-  }
+  const view = viewFromQuery(query);
+  const filters = filtersFromQuery(query);
 
   function setView(next: View) {
     if (next === view) return;
     const { selection: nextSelection, granularity: nextGranularity } = filters;
     void router.push(
-      { pathname: router.pathname, query: toQuery(next, { selection: nextSelection, granularity: nextGranularity }) },
+      {
+        pathname: router.pathname,
+        query: filtersToQuery(next, { selection: nextSelection, granularity: nextGranularity }),
+      },
       undefined,
       { shallow: true }
     );
   }
 
   function setFilters(patch: Partial<Filters>) {
-    void router.replace({ pathname: router.pathname, query: toQuery(view, { ...filters, ...patch }) }, undefined, {
-      shallow: true,
-      scroll: false,
-    });
+    void router.replace(
+      { pathname: router.pathname, query: filtersToQuery(view, { ...filters, ...patch }) },
+      undefined,
+      {
+        shallow: true,
+        scroll: false,
+      }
+    );
   }
 
   return { isReady: router.isReady, today, view, filters, setView, setFilters };

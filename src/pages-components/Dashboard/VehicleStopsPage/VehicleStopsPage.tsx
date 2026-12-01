@@ -34,15 +34,16 @@ type View = (typeof VIEWS)[number];
 const isView = (value: string | undefined): value is View => VIEWS.includes(value as View);
 
 /**
- * Until the redesign is released (user 2026-11-23) only „Kao danas” shows, without the switch. Tablica and Tjedan stay in
- * the code — set back to true to bring the Tablica · Tjedan · Kao danas switch back (remembered view, default Tablica).
+ * Until the redesign is released (user 2026-11-23) only „Kao danas” shows, without the switch. „Tablica” and „Tjedan”
+ * stay in the code — set back to true to bring the „Tablica” · „Tjedan” · „Kao danas” switch back (remembered view,
+ * default „Tablica”).
  */
 const SHOW_VIEW_SWITCH = false;
 
 /**
- * Prijevozi (DECISIONS §5, lab /transports): one row per vehicle, three views of the same data behind a segmented
- * switch — Tablica (default), Tjedan, Kao danas. Search by driver / registration, Disponent filter; the filter and the
- * view are remembered in this browser.
+ * Vehicle stops („Prijevozi”, DECISIONS §5, lab /transports): one row per vehicle, three views of the same data behind
+ * a segmented switch — „Tablica” (default), „Tjedan”, „Kao danas”. Search by driver / registration, dispatcher filter;
+ * the filter and the view are remembered in this browser.
  */
 export const VehicleStopsPage = () => {
   const {

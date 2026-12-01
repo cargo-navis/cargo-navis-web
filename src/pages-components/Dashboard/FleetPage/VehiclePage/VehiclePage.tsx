@@ -47,9 +47,9 @@ import { RecentStops } from './RecentStops';
 import { VehicleFiles } from './VehicleFiles';
 
 /**
- * Vozilo (DECISIONS §5 „Flota”, lab /fleet „Detalj”): registration + type, key specs as chips, Uredi / ⋯ Obriši;
- * banner of expired / soon deadlines; left Osnovno · Motor · Utovarni prostor, right Rokovi (one table by group),
- * Datoteke, Zadnji prijevozi (motor vehicles). One page for every type: /dashboard/fleet/[id].
+ * Vehicle (DECISIONS §5 „Flota”, lab /fleet „Detalj”): registration + type, key specs as chips, „Uredi” / ⋯ „Obriši”;
+ * banner of expired / soon deadlines; left „Osnovno” · „Motor” · „Utovarni prostor”, right „Rokovi” (one table by
+ * group), „Datoteke”, „Zadnji prijevozi” (motor vehicles). One page for every type: /dashboard/fleet/[id].
  */
 export const VehiclePage = () => {
   const router = useRouter();

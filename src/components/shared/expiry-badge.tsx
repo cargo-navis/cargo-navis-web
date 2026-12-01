@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { type DateInput, daysFromToday, getExpiryState } from '@/lib/utils/date';
 
 /**
- * Validity of a document / deadline / insurance (labs /employees „Valjana”, /fleet „U roku”, /settings osiguranje):
+ * Validity of a document / deadline / insurance (labs /employees „Valjana”, /fleet „U roku”, /settings insurance):
  * „Isteklo prije 8 d” red, „Istječe za 18 d” amber from 30 days ahead, otherwise a green dot with `okLabel`;
  * „Datum nije upisan” when there's no date.
  */
@@ -13,7 +13,7 @@ export function ExpiryBadge({
   className,
 }: {
   date: DateInput | null | undefined;
-  /** „U roku” (deadlines, insurance) or „Valjana” (isprave). */
+  /** „U roku” (deadlines, insurance) or „Valjana” (documents). */
   okLabel?: string;
   size?: 'sm' | 'md' | 'lg';
   className?: string;

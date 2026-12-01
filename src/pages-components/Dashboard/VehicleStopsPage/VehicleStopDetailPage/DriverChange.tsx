@@ -31,16 +31,16 @@ import { StopKinds } from '../StopLine';
 import { isDone, kindWord, placeOnly, toUpdatePayload } from '../stops';
 
 /**
- * Promijeni vozača (DECISIONS §5, lab /transports `DriverChangeForm`): new driver, which utovari / istovari (scope radio
- * with counts), a preview of exactly the affected ones, ☑ Obavijesti novog vozača. Finished stops never change, nor
- * ones the new driver already drives. One `updateVehicleStop` per stop (+ notify per stop) until there's a bulk
- * endpoint (DECISIONS §6), a few at a time.
+ * Change driver („Promijeni vozača”, DECISIONS §5, lab /transports `DriverChangeForm`): new driver, which loadings /
+ * unloadings (scope radio with counts), a preview of exactly the affected ones, ☑ „Obavijesti novog vozača”. Finished
+ * stops never change, nor ones the new driver already drives. One `updateVehicleStop` per stop (+ notify per stop)
+ * until there's a bulk endpoint (DECISIONS §6), a few at a time.
  */
 
 export interface DriverScope {
   key: string;
   label: string;
-  /** Unfinished utovari / istovari this option would change. */
+  /** Unfinished loadings / unloadings this option would change. */
   stops: VehicleStop[];
 }
 

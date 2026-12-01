@@ -83,14 +83,14 @@
 }
 
 /*
- * Domain colours as named tokens (DECISIONS §1): defined once, light + dark. Classes: text-utovar, bg-utovar-dot,
- * text-istovar, bg-driver-1…5 (bar), bg-driver-1-soft / text-driver-1-ink (avatar), bg-series-*, bg-agency-*.
+ * Domain colours as named tokens (DECISIONS §1): defined once, light + dark. Classes: text-loading, bg-loading-dot,
+ * text-unloading, bg-driver-1…5 (bar), bg-driver-1-soft / text-driver-1-ink (avatar), bg-series-*, bg-agency-*.
  */
 :root {
-  --utovar: #aa6011; /* orange-600 */
-  --utovar-dot: #cc7513; /* orange-500 */
-  --istovar: #117f8a; /* teal-600 */
-  --istovar-dot: #117f8a;
+  --loading: #aa6011; /* orange-600 */
+  --loading-dot: #cc7513; /* orange-500 */
+  --unloading: #117f8a; /* teal-600 */
+  --unloading-dot: #117f8a;
   --driver-1: oklch(0.746 0.16 232.661); /* sky-400 */
   --driver-1-soft: oklch(0.951 0.026 236.824);
   --driver-1-ink: oklch(0.443 0.11 240.79);
@@ -112,10 +112,10 @@
 }
 
 .dark {
-  --utovar: #ff9526; /* orange-400 */
-  --utovar-dot: #ff9526;
-  --istovar: #26cfd8; /* teal-400 */
-  --istovar-dot: #26cfd8;
+  --loading: #ff9526; /* orange-400 */
+  --loading-dot: #ff9526;
+  --unloading: #26cfd8; /* teal-400 */
+  --unloading-dot: #26cfd8;
   --driver-1: oklch(0.685 0.169 237.323);
   --driver-1-soft: oklch(0.391 0.09 240.876);
   --driver-1-ink: oklch(0.951 0.026 236.824);
@@ -176,7 +176,7 @@
 
 /*
  * Agencijski colour = violet (decided). Amber is the parked alternative (DECISIONS §7): set `data-agency="amber"` on
- * <html> to switch. Badge tone="category", the agency icon tile and the Analitika agency series read these.
+ * <html> to switch. Badge tone="category", the agency icon tile and the Analytics agency series read these.
  */
 :root {
   --agency-50: oklch(96.9% 0.016 293.756);
@@ -274,10 +274,10 @@ html.dark[data-agency='amber'] {
   --color-brand-solid: var(--brand-solid);
   --color-brand-soft: var(--brand-soft);
 
-  --color-utovar: var(--utovar);
-  --color-utovar-dot: var(--utovar-dot);
-  --color-istovar: var(--istovar);
-  --color-istovar-dot: var(--istovar-dot);
+  --color-loading: var(--loading);
+  --color-loading-dot: var(--loading-dot);
+  --color-unloading: var(--unloading);
+  --color-unloading-dot: var(--unloading-dot);
   --color-driver-1: var(--driver-1);
   --color-driver-1-soft: var(--driver-1-soft);
   --color-driver-1-ink: var(--driver-1-ink);

@@ -25,7 +25,7 @@ describe('readDateFilter', () => {
     });
   });
 
-  it('several pairs (an old saved set): Utovar ili istovar, then Utovar, wins', () => {
+  it('several pairs (an old saved set): „Utovar ili istovar”, then „Utovar”, wins', () => {
     expect(readDateFilter({ loadingReadyDateFrom: '2026-11-14', unloadingDueDateFrom: '2026-12-06' })?.type).toBe(
       'loading'
     );
@@ -50,7 +50,7 @@ describe('dateFilterPatch', () => {
 });
 
 describe('withOneDateFilter', () => {
-  it('keeps the utovar range of an old set with both, and the other filters', () => {
+  it('keeps the loading range of an old set with both, and the other filters', () => {
     expect(
       withOneDateFilter({ clientId: 'c1', loadingReadyDateFrom: '2026-11-14', unloadingDueDateFrom: '2026-12-06' })
     ).toEqual({

@@ -61,22 +61,22 @@ The build sets `BACKEND_PROXY_TARGET` to a closed port. The client then calls `/
 
 **Layout.** One file per area in `e2e/fake-api/areas/`, each with its seed data and its endpoints:
 
-| Area             | Data                                                        | Endpoints                                                                     |
-| ---------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `korisnik.ts`    | The signed-in dispatcher, login credentials, an invite link | `/auth/*`, `/api/account`                                                     |
-| `tvrtka.ts`      | The company (tenant); each logo upload gets a new URL       | `/api/tenant`, `/api/tenant/logo`                                             |
-| `partneri.ts`    | Klijenti, podvozari and a fake VIES register                | `/api/clients`, `/api/transport-contractors`, `/api/vies/lookup`              |
-| `zaposlenici.ts` | The dispatcher and two drivers                              | `/api/employees`, invite and driver links                                     |
-| `vozila.ts`      | Two trucks and a trailer                                    | `/api/fleet`                                                                  |
-| `nalozi.ts`      | Three own nalozi and an agency one, with tereti; PDF drafts | `/api/shipments`, `/api/agency-shipments`, files, PDF, `/api/shipment-drafts` |
-| `prijevozi.ts`   | Vehicle stops (routes) and their documents                  | `/api/vehicle-stops`, rearrange, notify, complete                             |
-| `vozac.ts`       | The driver portal: Ivan's link, stops and nalozi            | `/auth/exchange`, `/api/driver/*`                                             |
-| `pretraga.ts`    | ⌘K search over the test's data                              | `/api/search`                                                                 |
-| `ostalo.ts`      | Poštanski brojevi, alerts, notifications, push              | `/api/postalCodes`, `/api/alerts`, …                                          |
+| Area               | Data                                                          | Endpoints                                                                     |
+| ------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `user.ts`          | The signed-in dispatcher, login credentials, an invite link   | `/auth/*`, `/api/account`                                                     |
+| `company.ts`       | The company (tenant); each logo upload gets a new URL         | `/api/tenant`, `/api/tenant/logo`                                             |
+| `partners.ts`      | Clients, contractors and a fake VIES register                 | `/api/clients`, `/api/transport-contractors`, `/api/vies/lookup`              |
+| `employees.ts`     | The dispatcher and two drivers                                | `/api/employees`, invite and driver links                                     |
+| `vehicles.ts`      | Two trucks and a trailer                                      | `/api/fleet`                                                                  |
+| `shipments.ts`     | Three own shipments and an agency one, with cargo; PDF drafts | `/api/shipments`, `/api/agency-shipments`, files, PDF, `/api/shipment-drafts` |
+| `vehicle-stops.ts` | Vehicle stops (routes) and their documents                    | `/api/vehicle-stops`, rearrange, notify, complete                             |
+| `driver.ts`        | The driver portal: Ivan's link, stops and shipments           | `/auth/exchange`, `/api/driver/*`                                             |
+| `search.ts`        | ⌘K search over the test's data                                | `/api/search`                                                                 |
+| `misc.ts`          | Postal codes, alerts, notifications, push                     | `/api/postalCodes`, `/api/alerts`, …                                          |
 
-`db.ts` puts the seeds together; `routes.ts` lists the endpoints (the first match wins). Ids are fixed UUIDs, exported by name (`NALOG.podravka`, `VOZILO.tegljac1`, `STANICA.podravkaUtovar`), and the data types come from `src/lib/api`, so `npm run typecheck` catches a change in the app's types. Dates are relative to `NOW`.
+`db.ts` puts the seeds together; `routes.ts` lists the endpoints (the first match wins). Ids are fixed UUIDs, exported by name (`SHIPMENT.podravka`, `VEHICLE.truck1`, `STOP.podravkaLoading`), and the data types come from `src/lib/api`, so `npm run typecheck` catches a change in the app's types. Dates are relative to `NOW`.
 
-Handlers change `db` like the backend would. A created nalog appears in the list, and a completed stop makes its cargo `loaded`. Stops keep only cargo ids; the cargo objects are built from the nalozi on every read, so the two never disagree.
+Handlers change `db` like the backend would. A created shipment appears in the list, and a completed stop makes its cargo `loaded`. Stops keep only cargo ids; the cargo objects are built from the shipments on every read, so the two never disagree.
 
 **Overrides in a test:**
 
@@ -86,7 +86,7 @@ test('server error', async ({ page, fakeApi }) => {
   fakeApi.empty('GET', '/api/fleet');                     // [] or an empty page
   fakeApi.delay('GET', '/api/shipments', 2_000);          // slow → loading state
   fakeApi.on('POST', '/api/shipments', fail(422, 'Neispravno'), { times: 1 }); // any reply, once
-  fakeApi.db.nalozi.length = 0;                           // or change the data before the page loads
+  fakeApi.db.shipments.length = 0;                        // or change the data before the page loads
   …
   expect(fakeApi.calls('POST', '/api/shipments')[0].body).toMatchObject({ price: 850 });
 });
@@ -94,7 +94,7 @@ test('server error', async ({ page, fakeApi }) => {
 
 For an override that only changes some requests, answer the rest normally: `fakeApi.on('GET', '/api/shipments', (request, db) => (request.query.get('invoiceStatus') === 'not_sent' ? fail(500) : fakeApi.normal(request, db)))`.
 
-**Data helpers for particular shapes:** `manyNalozi(n)` (pagination, sorting), `insertStop(db, stop, afterId)` (same-day or undated stops on a route), `extractDraft(db, id, data)` (the AI finished reading a PDF; nothing tells the page in the tests, so reload it).
+**Data helpers for particular shapes:** `manyShipments(n)` (pagination, sorting), `insertStop(db, stop, afterId)` (same-day or undated stops on a route), `extractDraft(db, id, data)` (the AI finished reading a PDF; nothing tells the page in the tests, so reload it).
 
 **Driver portal session.** The dashboard and the portal share `/auth/refresh` and `/api/account`, like the backend. `/auth/exchange` turns `DRIVER_LINK.token` into a driver session (refresh cookie `driver:<id>`, a token whose `sub` is the driver), and `/api/account` answers with whoever the token belongs to. Driver tests start without the dashboard session, and skip the install gate with the `driver-continue-in-browser` session flag.
 
@@ -107,7 +107,7 @@ For an override that only changes some requests, answer the rest normally: `fake
 3. Find elements by role and label in Croatian: `getByRole('button', { name: 'Spremi' })`, `getByLabel('Cijena')`. Add a `data-testid` only when an element has no accessible name.
 4. Check both what the user sees (toast, URL, text) and what reached the backend (`fakeApi.calls`, `fakeApi.db`).
 5. Run it on both projects, then 10 times in a row: `npm run e2e:run -- e2e/areas/<area>.spec.ts --repeat-each=10`.
-6. Layouts differ on the phone (bottom sheets instead of dialogs, no right-click, a row opens the nalog instead of the quick look). Branch with `isPhone(testInfo)` or skip with a reason.
+6. Layouts differ on the phone (bottom sheets instead of dialogs, no right-click, a row opens the shipment instead of the quick look). Branch with `isPhone(testInfo)` or skip with a reason.
 
 ## Update fake data
 

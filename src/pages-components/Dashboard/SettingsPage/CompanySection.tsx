@@ -22,7 +22,7 @@ import { plural } from '@/lib/utils/plural';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 import { Icon } from '@/ui';
 
-import { NalogPdfPreview, type NalogPdfPreviewData } from './NalogPdfPreview';
+import { ShipmentPdfPreview, type ShipmentPdfPreviewData } from './ShipmentPdfPreview';
 
 interface CompanyValues {
   name: string;
@@ -77,10 +77,10 @@ const parseDate = (value: string) => (value ? dayjs(value).toDate() : null);
 const PREVIEW_CAPTION = 'Približan pregled — konačni PDF izrađuje sustav.';
 
 /**
- * Tvrtka (lab /settings `CompanyForm`): always editable, a save bar appears when something changed; the logo saves
+ * Company (lab /settings `CompanyForm`): always editable, a save bar appears when something changed; the logo saves
  * on its own straight away. Today's data and calls: updateTenant (one PUT), uploadTenantLogo / deleteTenantLogo.
  * `postalCode` = the tenant's current postal code (looked up like today's edit form), null when it can't be found.
- * Next to the form: a live preview of the nalog PDF (unsaved values + the current logo) in a sticky column once the
+ * Next to the form: a live preview of the shipment PDF (unsaved values + the current logo) in a sticky column once the
  * section is wide enough for both (container query, so a collapsed sidebar counts), else „Pregled PDF-a” opens it in a
  * Sheet. No API makes a sample PDF, so there is no download.
  */
@@ -138,7 +138,7 @@ export function CompanySection({ tenant, postalCode }: { tenant: Tenant; postalC
     setTriedToSave(false);
   }
 
-  const preview: NalogPdfPreviewData = {
+  const preview: ShipmentPdfPreviewData = {
     logoUrl: logoPreviewUrl || tenant.logo?.publicUrl,
     name: values.name,
     taxId: values.taxId,
@@ -310,7 +310,7 @@ export function CompanySection({ tenant, postalCode }: { tenant: Tenant; postalC
           <span className="text-xs font-medium text-muted-foreground">Pregled PDF-a</span>
           {/* Taller than the window (long terms = more pages): scrolls on its own. */}
           <div className="-m-2 max-h-[calc(100svh-var(--app-header-height,0px)-7rem)] overflow-y-auto p-2">
-            <NalogPdfPreview data={preview} />
+            <ShipmentPdfPreview data={preview} />
           </div>
           <span className="text-xs text-muted-foreground">{PREVIEW_CAPTION}</span>
         </aside>
@@ -320,7 +320,7 @@ export function CompanySection({ tenant, postalCode }: { tenant: Tenant; postalC
 }
 
 /** Below the two-column width: the same preview in a side sheet. */
-function PreviewSheet({ data }: { data: NalogPdfPreviewData }) {
+function PreviewSheet({ data }: { data: ShipmentPdfPreviewData }) {
   return (
     <Sheet>
       <SheetTrigger render={<Button className="@min-[60rem]:hidden" size="sm" variant="outline" />}>
@@ -332,14 +332,14 @@ function PreviewSheet({ data }: { data: NalogPdfPreviewData }) {
           <SheetDescription>{PREVIEW_CAPTION}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto bg-muted/50 p-6">
-          <NalogPdfPreview data={data} />
+          <ShipmentPdfPreview data={data} />
         </div>
       </SheetContent>
     </Sheet>
   );
 }
 
-/** Logo: saved straight away (not part of the form), shown in the header of every nalog. */
+/** Logo: saved straight away (not part of the form), shown in the header of every shipment PDF. */
 function LogoField({
   tenant,
   previewUrl,

@@ -9,7 +9,7 @@ import type { SearchResultItem } from './utils';
 interface SearchResultTextProps {
   item: SearchResultItem;
   query: string;
-  /** `sm` in the ⌘K list (secondary lines 12px), `md` on the Pretraga page (14px). */
+  /** `sm` in the ⌘K list (secondary lines 12px), `md` on the Search page (14px). */
   size?: 'sm' | 'md';
 }
 

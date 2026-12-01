@@ -148,7 +148,7 @@ describe('AsyncCombobox', () => {
     await expect.element(page.getByRole('listbox')).not.toBeInTheDocument();
   });
 
-  // Regression: a value the field mounted with (Postavke › Tvrtka, editing a partner) left the input empty (KAN-153).
+  // Regression: a value the field mounted with (Settings › Company, editing a partner) left the input empty (KAN-153).
   it('a value it mounts with fills the input and does not search for its own label', async () => {
     const search = vi.fn(async () => [ZAGREB]);
     const screen = await render(<CityField initial={ZAGREB} search={search} />);

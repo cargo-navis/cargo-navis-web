@@ -1,8 +1,8 @@
 /**
- * Confirming an own nalog's vehicle stop for the driver (today's ToggleStopCompletionButton rules and messages): the
- * Nalog detail's Ruta (SingleShipmentPage/RouteSection) and the quick look (list/QuickLookSheet) share it. A confirm
- * completes the whole vehicle stop (other nalozi on it too) and sends the client's email notifications, as when the
- * driver confirms.
+ * Confirming an own shipment's vehicle stop for the driver (today's ToggleStopCompletionButton rules and messages): the
+ * shipment detail's route (SingleShipmentPage/RouteSection) and the quick look (list/QuickLookSheet) share it. A
+ * confirm completes the whole vehicle stop (other shipments on it too) and sends the client's email notifications, as
+ * when the driver confirms.
  */
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -32,7 +32,7 @@ export function WithReason({ reason, children }: { reason?: string; children: Re
 const STOP_WORDS = {
   loading: { confirm: 'Potvrdi utovar', confirmed: 'Utovar potvrđen', undone: 'Utovar označen nedovršenim' },
   unloading: { confirm: 'Potvrdi istovar', confirmed: 'Istovar potvrđen', undone: 'Istovar označen nedovršenim' },
-  // A stop with a utovar and an istovar of this nalog is one visit: confirmed together.
+  // A stop with a loading and an unloading of this shipment is one visit: confirmed together.
   both: {
     confirm: 'Potvrdi utovar i istovar',
     confirmed: 'Utovar i istovar potvrđeni',
@@ -53,7 +53,7 @@ export function useToggleStop(row: VehicleRouteStop, entry: 'detail' | 'quick_lo
   const place = stop.address?.placeName ?? undefined;
 
   /**
-   * The mutation only starts the nalog / list refetch (cargo statuses come from the server); wait for the ones on
+   * The mutation only starts the shipment / list refetch (cargo statuses come from the server); wait for the ones on
    * screen so the button keeps loading until the timeline shows the change. cancelRefetch: false joins the refetch
    * already running instead of starting another.
    */

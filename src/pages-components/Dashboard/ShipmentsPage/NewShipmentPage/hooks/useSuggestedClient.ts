@@ -33,7 +33,7 @@ export function useSuggestedClient({ draft, onOpenClientForm }: UseSuggestedClie
     onOpenClientForm();
   }
 
-  /** Both "Odbaci" and a created client leave the suggestion with nothing to offer. */
+  /** Both „Odbaci” and a created client leave the suggestion with nothing to offer. */
   function hideSuggestion() {
     setIsHandled(true);
   }

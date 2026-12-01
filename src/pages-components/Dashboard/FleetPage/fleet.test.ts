@@ -28,7 +28,7 @@ const vehicle = (overrides: Partial<Vehicle>): Vehicle =>
     ...overrides,
   }) as Vehicle;
 
-describe('Rokovi words (masculine)', () => {
+describe('deadline words (masculine)', () => {
   it.each([
     [1, 'istekao'],
     [2, 'istekla'],
@@ -36,13 +36,13 @@ describe('Rokovi words (masculine)', () => {
     [5, 'isteklo'],
     [11, 'isteklo'],
     [21, 'istekao'],
-  ])('%i rok → %s', (count, word) => expect(expiredWord(count)).toBe(word));
+  ])('%i deadline → %s', (count, word) => expect(expiredWord(count)).toBe(word));
 
   it.each([
     [1, 'istječe'],
     [3, 'istječu'],
     [5, 'istječe'],
-  ])('%i uskoro → %s', (count, word) => expect(soonWord(count)).toBe(word));
+  ])('%i soon → %s', (count, word) => expect(soonWord(count)).toBe(word));
 });
 
 describe('deadlinesOf', () => {
@@ -80,14 +80,14 @@ describe('matchesVehicle', () => {
 });
 
 describe('typeFromSlug', () => {
-  it('reads ?vrsta=', () => {
-    expect(typeFromSlug('poluprikolice')).toBe(VehicleEnum.TRAILER);
+  it('reads ?type=', () => {
+    expect(typeFromSlug('trailers')).toBe(VehicleEnum.TRAILER);
     expect(typeFromSlug('nope')).toBeUndefined();
     expect(typeFromSlug(undefined)).toBeUndefined();
   });
 
   it('sends old list URLs that look like an id to the tab', () => {
-    expect(oldListRedirect('trailers')).toBe('/dashboard/fleet?vrsta=poluprikolice');
+    expect(oldListRedirect('trailers')).toBe('/dashboard/fleet?type=trailers');
     expect(oldListRedirect('overview')).toBe('/dashboard/fleet');
     expect(oldListRedirect('3f2a-uuid')).toBeUndefined();
   });

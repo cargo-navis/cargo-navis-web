@@ -108,10 +108,11 @@ function validate(values: Values, kind: PartnerKind, withEmail: boolean): Partia
 }
 
 /**
- * Novi / Uredi klijenta or podvozara (lab /partners `PartnerForm`, decision „sections, buttons at the end”): Tvrtka
- * (Naziv, Porezni broj + Valuta plaćanja, Email) and Adresa sjedišta (Ulica, Država + Poštanski broj i mjesto).
+ * New / edit client or contractor (lab /partners `PartnerForm`, decision „sections, buttons at the end”): „Tvrtka”
+ * („Naziv”, „Porezni broj” + „Valuta plaćanja”, „Email”) and „Adresa sjedišta” („Ulica”, „Država” + „Poštanski broj i
+ * mjesto”).
  * New: „Popuni iz VIES-a” on top fills the form. Validation on blur and on submit; the primary button is always
- * enabled and jumps to the first problem (DECISIONS §2). Contractor: Valuta plaćanja is required.
+ * enabled and jumps to the first problem (DECISIONS §2). Contractor: „Valuta plaćanja” is required.
  */
 export function PartnerForm({
   kind,
@@ -132,7 +133,7 @@ export function PartnerForm({
   onCancel(): void;
   /** Reports whether anything differs from the starting values (a dialog asks „Odbaciti promjene?” then). */
   onDirtyChange?(dirty: boolean): void;
-  /** Inside a Dialog (Novi nalog › Novi klijent / podvozar): the dialog's grey footer strip, kept in view. */
+  /** Inside a Dialog (new shipment › new client / contractor): the dialog's grey footer strip, kept in view. */
   inDialog?: boolean;
 }) {
   const words = PARTNER_WORDS[kind];
@@ -369,7 +370,7 @@ export function PartnerForm({
             {footerContent}
           </DialogFooter>
         ) : (
-          // Sticky bottom bar (DECISIONS §2 page-level forms): summary left, Odustani + primary right.
+          // Sticky bottom bar (DECISIONS §2 page-level forms): summary left, „Odustani” + primary right.
           <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-background py-3">
             {footerContent}
           </div>

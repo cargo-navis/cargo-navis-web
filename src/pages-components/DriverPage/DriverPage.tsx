@@ -38,7 +38,7 @@ export const DriverPage = () => {
   const { data: account, error: accountError } = useDriverAccount({ enabled: isSessionReady });
   const stopsQuery = useDriverStops({ enabled: isSessionReady });
   const { data: stops, error: stopsError, refetch: refetchStops } = stopsQuery;
-  // Loaded with the route, so the Nalozi tab is ready when the driver switches to it.
+  // Loaded with the route, so the shipments („Nalozi”) tab is ready when the driver switches to it.
   const shipmentsQuery = useDriverShipments({ enabled: isSessionReady });
   const refreshStops = useRefreshDriverStops();
 

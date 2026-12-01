@@ -12,7 +12,7 @@ export interface PasswordRule {
   error: string;
 }
 
-/** Moj račun: 10+ characters, an upper- and a lowercase letter, a digit. */
+/** Account settings: 10+ characters, an upper- and a lowercase letter, a digit. */
 export const PASSWORD_RULES: PasswordRule[] = [
   {
     label: 'Najmanje 10 znakova',

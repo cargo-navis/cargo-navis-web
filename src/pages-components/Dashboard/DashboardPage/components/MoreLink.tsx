@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-/** „Još N…” under a short list: opens the full list on Obavijesti. */
+/** „Još N…” under a short list: opens the full list on Notifications. */
 export function MoreLink({ count, href }: { count: number; href: string }) {
   return (
     <Link

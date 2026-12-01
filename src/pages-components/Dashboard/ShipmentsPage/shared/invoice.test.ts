@@ -119,7 +119,7 @@ describe('getInvoiceInfo · not sent', () => {
     ).toMatchObject({ isUnloaded: false, detail: 'nije istovareno', detailClass: STATUS_TEXT.muted });
   });
 
-  it('a nalog without cargo is not unloaded', () => {
+  it('a shipment without cargo is not unloaded', () => {
     expect(getInvoiceInfo(shipment({ cargo: [] })).isUnloaded).toBe(false);
   });
 
@@ -154,7 +154,7 @@ describe('getInvoiceInfo · not sent', () => {
     });
   });
 
-  it('uses the last completed unloading of this nalog’s cargo', () => {
+  it('uses the last completed unloading of this shipment’s cargo', () => {
     const info = getInvoiceInfo(
       shipment({
         cargo: [

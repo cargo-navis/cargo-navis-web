@@ -10,14 +10,14 @@ import {
   autoLdm,
   cleanNumberInput,
   emptyCargo,
-  emptyNalog,
+  emptyShipment,
   fieldKeyOf,
   fromCopy,
   fromDraft,
   fromEdit,
-  type NalogValues,
   parseNumber,
   patchCargo,
+  type ShipmentFormValues,
   toShipmentFields,
   withAgency,
 } from './values';
@@ -66,8 +66,11 @@ const SHIPMENT = {
   ],
 } as unknown as Shipment;
 
-/** What today's ShipmentForm did on submit: the schema's cast values through the transform. */
-function payloadOf(values: NalogValues, { agency = false, draftId }: { agency?: boolean; draftId?: string } = {}) {
+/** What the pre-redesign ShipmentForm did on submit: the schema's cast values through the transform. */
+function payloadOf(
+  values: ShipmentFormValues,
+  { agency = false, draftId }: { agency?: boolean; draftId?: string } = {}
+) {
   const data = getShipmentSchema(TENANT.id).validateSync(toShipmentFields(values), {
     abortEarly: false,
   }) as ShipmentFields;
@@ -91,8 +94,8 @@ const savedCargo = {
   metadata: { type: 'standard', palleteType: 'euro', palleteAmount: 22 },
 };
 
-describe('Nalog form → today’s payload', () => {
-  it('edit sends the saved nalog back unchanged (cargo ids, recipients, dates)', async () => {
+describe('Shipment form → today’s payload', () => {
+  it('edit sends the saved shipment back unchanged (cargo ids, recipients, dates)', async () => {
     const values = await fromEdit(SHIPMENT, TENANT, fetchPostalCode);
     expect(payloadOf(values)).toEqual({
       externalOrderReference: 'PO-1',
@@ -100,13 +103,13 @@ describe('Nalog form → today’s payload', () => {
       transportContractorId: 't1',
       price: 1850,
       internalNote: 'Interna',
-      // Own nalog: no „Napomena za podvozara”.
+      // Own shipment: no „Napomena za podvozara”.
       notificationEmails: ['ana@podravka.hr'],
       cargo: [{ id: 'cg1', ...savedCargo }],
     });
   });
 
-  it('copy drops cargo ids, dates and recipients and makes an own nalog', async () => {
+  it('copy drops cargo ids, dates and recipients and makes an own shipment', async () => {
     const values = await fromCopy(
       { ...SHIPMENT, isAgency: true, transportContractorId: 'k1' },
       TENANT,
@@ -120,13 +123,13 @@ describe('Nalog form → today’s payload', () => {
       transportContractorId: 't1',
       price: 1850,
       internalNote: 'Interna',
-      // A copy is an own nalog: no „Napomena za podvozara”.
+      // A copy is an own shipment: no „Napomena za podvozara”.
       notificationEmails: [],
       cargo: [{ ...savedCargo, loadingReadyDate: '', unloadingDueDate: '' }],
     });
   });
 
-  it('agency create sends the podvozar, its price and the draft id', async () => {
+  it('agency create sends the contractor, its price and the draft id', async () => {
     const draft = {
       id: 'd1',
       status: 'EXTRACTED',
@@ -148,9 +151,9 @@ describe('Nalog form → today’s payload', () => {
     });
   });
 
-  it('oversize cargo sends its dimensions and kolete', () => {
-    const values: NalogValues = {
-      ...emptyNalog(TENANT),
+  it('oversize cargo sends its dimensions and parcels', () => {
+    const values: ShipmentFormValues = {
+      ...emptyShipment(TENANT),
       clientId: 'cl1',
       price: '900',
       cargo: [
@@ -160,7 +163,7 @@ describe('Nalog form → today’s payload', () => {
           length: '4,2',
           width: '2,1',
           height: '1,8',
-          hasKolete: true,
+          hasParcels: true,
           palleteAmount: '2',
           ldm: '3,68',
           weight: '3100',
@@ -199,9 +202,9 @@ describe('Nalog form → today’s payload', () => {
   });
 });
 
-describe('Nalog form values', () => {
-  it('own nalog: the tenant drives; agency: the tenant is neither podvozar nor client', () => {
-    const own = emptyNalog(TENANT);
+describe('Shipment form values', () => {
+  it('own shipment: the tenant drives; agency: the tenant is neither contractor nor client', () => {
+    const own = emptyShipment(TENANT);
     expect(own.transportContractorId).toBe('t1');
     const agency = withAgency({ ...own, clientId: 't1' }, true, TENANT.id);
     expect(agency).toMatchObject({ isAgency: true, transportContractorId: '', clientId: '' });
@@ -235,9 +238,9 @@ describe('Nalog form values', () => {
     expect(fieldKeyOf('price', cargo)).toBe('price');
   });
 
-  it('an empty new nalog lists every problem with the lab’s words', () => {
+  it('an empty new shipment lists every problem with the lab’s words', () => {
     try {
-      getShipmentSchema(TENANT.id).validateSync(toShipmentFields(emptyNalog(TENANT)), { abortEarly: false });
+      getShipmentSchema(TENANT.id).validateSync(toShipmentFields(emptyShipment(TENANT)), { abortEarly: false });
       expect.unreachable();
     } catch (error) {
       const messages = (error as { errors: string[] }).errors;

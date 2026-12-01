@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dayLabel, groupByDay, groupWarnings, notificationsHref, tabFromQuery } from './notifications';
 
-const NOW = new Date(2026, 10, 19, 9, 30); // četvrtak 19.11.2026. 09:30
+const NOW = new Date(2026, 10, 19, 9, 30); // Thursday 19.11.2026. 09:30
 
 const at = (id: string, date: Date) => ({ id, createdAt: date.toISOString() });
 
@@ -32,7 +32,7 @@ describe('groupByDay', () => {
 });
 
 describe('dayLabel', () => {
-  it('says Danas / Jučer, else the short date (full date in other years)', () => {
+  it('says „Danas” / „Jučer”, else the short date (full date in other years)', () => {
     expect(dayLabel(new Date(2026, 10, 19, 0, 1), NOW)).toBe('Danas');
     expect(dayLabel(new Date(2026, 10, 18, 23, 59), NOW)).toBe('Jučer');
     expect(dayLabel(new Date(2026, 10, 7, 12), NOW)).toBe('7.11.');
@@ -57,10 +57,10 @@ describe('groupWarnings', () => {
 
 describe('tabs', () => {
   it('reads ?tab= with „Treba pažnju” as the default', () => {
-    expect(tabFromQuery('aktivnost')).toBe('aktivnost');
-    expect(tabFromQuery('paznja')).toBe('paznja');
-    expect(tabFromQuery(undefined)).toBe('paznja');
-    expect(tabFromQuery(['aktivnost'])).toBe('paznja');
-    expect(notificationsHref('aktivnost')).toBe('/dashboard/notifications?tab=aktivnost');
+    expect(tabFromQuery('activity')).toBe('activity');
+    expect(tabFromQuery('attention')).toBe('attention');
+    expect(tabFromQuery(undefined)).toBe('attention');
+    expect(tabFromQuery(['activity'])).toBe('attention');
+    expect(notificationsHref('activity')).toBe('/dashboard/notifications?tab=activity');
   });
 });

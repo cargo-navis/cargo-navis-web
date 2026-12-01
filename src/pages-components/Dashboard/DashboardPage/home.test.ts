@@ -10,7 +10,7 @@ import { formatAgo, formatLongToday, greeting } from './format';
 import { buildTodayStops, summarizeCargo } from './todayStops';
 import { buildWarning, sortWarnings } from './warnings';
 
-const NOW = new Date(2026, 10, 10, 9, 30); // utorak 10.11.2026. 09:30
+const NOW = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026. 09:30
 
 const address = (postalCode: string, placeName: string, countryCode = 'HR') => ({
   streetName: 'Ulica 1',
@@ -80,7 +80,7 @@ describe('summarizeCargo', () => {
 });
 
 describe('buildTodayStops', () => {
-  it('makes one row per nalog, kind and place, done from the vehicle stop, finished ones last', () => {
+  it('makes one row per shipment, kind and place, done from the vehicle stop, finished ones last', () => {
     const done = shipment('2052', {
       cargo: [cargo('k1', { loadingReadyDate: '2026-11-10' }), cargo('k2', { loadingReadyDate: '2026-11-10' })],
       vehicleStops: [
@@ -98,24 +98,24 @@ describe('buildTodayStops', () => {
 
     const rows = buildTodayStops([done, open, agency, open], NOW);
     expect(rows.map((row) => [row.orderNumber, row.kind, row.done, row.place])).toEqual([
-      ['2053/2026', 'utovar', false, '10000 Zagreb'],
-      ['2053/2026', 'istovar', false, '80939 München'],
-      ['2052/2026', 'utovar', true, '10000 Zagreb'],
-      ['2054/2026', 'istovar', true, '80939 München'],
+      ['2053/2026', 'loading', false, '10000 Zagreb'],
+      ['2053/2026', 'unloading', false, '80939 München'],
+      ['2052/2026', 'loading', true, '10000 Zagreb'],
+      ['2054/2026', 'unloading', true, '80939 München'],
     ]);
     expect(rows[2]).toMatchObject({ cargo: '32 pal · 18 t', vehicleId: 'v1', driverId: 'd1' });
     expect(rows[1].vehicleId).toBeUndefined();
   });
 
-  it('never borrows the vehicle of another teret for an unassigned one', () => {
+  it('never borrows the vehicle of another cargo for an unassigned one', () => {
     const partly = shipment('2060', {
       cargo: [cargo('a1', { loadingReadyDate: '2026-11-10' }), cargo('a2', { unloadingDueDate: '2026-11-10' })],
       vehicleStops: [stop({ loadingCargos: [{ id: 'a1' }] as never })],
     });
     const rows = buildTodayStops([partly], NOW);
     expect(rows.map((row) => [row.kind, row.vehicleId])).toEqual([
-      ['utovar', 'v1'],
-      ['istovar', undefined],
+      ['loading', 'v1'],
+      ['unloading', undefined],
     ]);
   });
 });
@@ -130,7 +130,7 @@ describe('buildWarning', () => {
     updatedAt: '2026-11-01',
   });
 
-  it('agrees with the document (Istekla registracija, Istekao pregled)', () => {
+  it('agrees with the document („Istekla registracija”, „Istekao pregled”)', () => {
     expect(
       buildWarning(
         alert(AlertType.VEHICLE_REGISTRATION_EXPIRED, {

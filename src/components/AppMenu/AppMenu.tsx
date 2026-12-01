@@ -49,7 +49,7 @@ function summary(alerts: number, notifications: number) {
 
 /**
  * Bell in the top bar (DECISIONS §4, lab /dashboard top-bar.tsx `Notifications`): today's alerts and notifications,
- * newest first, 8 at most + „Vidi više” (Obavijesti). Popover on desktop, bottom drawer on phones (DECISIONS §3).
+ * newest first, 8 at most + „Vidi više” (Notifications). Popover on desktop, bottom drawer on phones (DECISIONS §3).
  */
 export const AppMenu = () => {
   const [open, setOpenState] = React.useState(false);
@@ -77,8 +77,9 @@ export const AppMenu = () => {
   const close = () => setOpen(false);
   const title = 'Obavijesti';
   const description = isLoading ? 'Učitavanje…' : summary(alertCount, notificationCount);
-  // „Vidi više” opens Obavijesti on the half that has something: Treba pažnju when there are alerts, else Aktivnost.
-  const moreHref = notificationsHref(alertCount > 0 ? 'paznja' : 'aktivnost');
+  // „Vidi više” opens Notifications on the half that has something: „Treba pažnju” when there are alerts, else
+  // „Aktivnost”.
+  const moreHref = notificationsHref(alertCount > 0 ? 'attention' : 'activity');
   const list = <EntryList entries={entries} isLoading={isLoading} moreHref={moreHref} onNavigate={close} />;
 
   const bell = (

@@ -1,13 +1,13 @@
-import { KORISNIK } from '../fake-api/areas/korisnik';
+import { USER } from '../fake-api/areas/user';
 import { expect, test } from '../support/test';
 
 // Signed out: no saved session for this file.
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test.describe('Prijava', () => {
+test.describe('Login', () => {
   test('wrong password shows the error and stays on /login', async ({ page, fakeApi }) => {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(KORISNIK.email);
+    await page.getByLabel('Email').fill(USER.email);
     await page.getByLabel('Lozinka').fill('kriva-lozinka');
     await page.getByRole('button', { name: 'Prijavi se' }).click();
 
@@ -20,8 +20,8 @@ test.describe('Prijava', () => {
 
   test('correct password opens /dashboard', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(KORISNIK.email);
-    await page.getByLabel('Lozinka').fill(KORISNIK.password);
+    await page.getByLabel('Email').fill(USER.email);
+    await page.getByLabel('Lozinka').fill(USER.password);
     await page.getByRole('button', { name: 'Prijavi se' }).click();
 
     // Wait for the URL, never a fixed time: wide screens play a leave animation first.

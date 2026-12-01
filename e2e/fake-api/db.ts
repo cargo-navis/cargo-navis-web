@@ -1,23 +1,23 @@
-import { seedKorisnik } from './areas/korisnik';
-import { seedNalozi } from './areas/nalozi';
-import { seedOstalo } from './areas/ostalo';
-import { seedPartneri } from './areas/partneri';
-import { seedPrijevozi } from './areas/prijevozi';
-import { seedTvrtka } from './areas/tvrtka';
-import { seedVozila } from './areas/vozila';
-import { seedZaposlenici } from './areas/zaposlenici';
+import { seedCompany } from './areas/company';
+import { seedEmployees } from './areas/employees';
+import { seedMisc } from './areas/misc';
+import { seedPartners } from './areas/partners';
+import { seedShipments } from './areas/shipments';
+import { seedUser } from './areas/user';
+import { seedVehicleStops } from './areas/vehicle-stops';
+import { seedVehicles } from './areas/vehicles';
 
 /** All fake backend data of one test. Each area seeds its part; handlers and tests read and change it. */
 export function createDb() {
   return {
-    korisnik: seedKorisnik(),
-    tvrtka: seedTvrtka(),
-    partneri: seedPartneri(),
-    zaposlenici: seedZaposlenici(),
-    vozila: seedVozila(),
-    nalozi: seedNalozi(),
-    prijevozi: seedPrijevozi(),
-    ostalo: seedOstalo(),
+    user: seedUser(),
+    company: seedCompany(),
+    partners: seedPartners(),
+    employees: seedEmployees(),
+    vehicles: seedVehicles(),
+    shipments: seedShipments(),
+    vehicleStops: seedVehicleStops(),
+    misc: seedMisc(),
   };
 }
 

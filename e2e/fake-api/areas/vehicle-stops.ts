@@ -4,24 +4,24 @@ import { at, day, serverNow } from '../../support/time';
 import type { Db } from '../db';
 import { fail, formField, noContent, notFound, ok, paginated, route } from '../http';
 import { newId, uuid } from '../ids';
-import { KORISNIK_ID, sessionUserId } from './korisnik';
-import { type StoredShipment, TERET } from './nalozi';
-import { POSTAL_CODES } from './ostalo';
-import { VOZILO } from './vozila';
-import { VOZAC } from './zaposlenici';
+import { DRIVER } from './employees';
+import { POSTAL_CODES } from './misc';
+import { CARGO, type StoredShipment } from './shipments';
+import { sessionUserId, USER_ID } from './user';
+import { VEHICLE } from './vehicles';
 
 /**
- * Prijevozi: vehicle stops (utovari / istovari). A vehicle's route is a linked list (`previousStopId`). Stops keep
- * cargo ids only; the cargo objects are built from nalozi.ts on every read, so both sides always agree.
+ * Vehicle stops (loadings / unloadings). A vehicle's route is a linked list (`previousStopId`). Stops keep
+ * cargo ids only; the cargo objects are built from shipments.ts on every read, so both sides always agree.
  */
-export const STANICA = {
-  /** ZG-1234-AB, Ivan: utovar of 2026/0101 in Koprivnica today. */
-  podravkaUtovar: uuid(701),
-  /** ZG-1234-AB, Ivan: istovar of 2026/0101 in Split tomorrow. */
-  podravkaIstovar: uuid(702),
+export const STOP = {
+  /** ZG-1234-AB, Ivan: loading of 2026/0101 in Koprivnica today. */
+  podravkaLoading: uuid(701),
+  /** ZG-1234-AB, Ivan: unloading of 2026/0101 in Split tomorrow. */
+  podravkaUnloading: uuid(702),
   /** ZG-5678-CD, Petra: 2026/0099 last week, both completed. */
-  krasUtovar: uuid(703),
-  krasIstovar: uuid(704),
+  krasLoading: uuid(703),
+  krasUnloading: uuid(704),
 };
 
 export type StoredStop = Omit<VehicleStop, 'loadingCargos' | 'unloadingCargos'> & {
@@ -37,7 +37,7 @@ function stop(fields: Partial<StoredStop> & Pick<StoredStop, 'id' | 'vehicleId'>
     date: null,
     driverId: null,
     trailerId: null,
-    disponentId: KORISNIK_ID,
+    disponentId: USER_ID,
     documents: [],
     messageSentAt: null,
     loadingCargoIds: [],
@@ -57,48 +57,48 @@ export const stopAddress = (streetName: string, code: string) => {
   };
 };
 
-export function seedPrijevozi() {
+export function seedVehicleStops() {
   const stops: StoredStop[] = [
     stop({
-      id: STANICA.podravkaUtovar,
-      vehicleId: VOZILO.tegljac1,
-      driverId: VOZAC.ivan,
-      trailerId: VOZILO.prikolica1,
+      id: STOP.podravkaLoading,
+      vehicleId: VEHICLE.truck1,
+      driverId: DRIVER.ivan,
+      trailerId: VEHICLE.trailer1,
       address: stopAddress('Ante Starčevića 32', '48000'),
       date: day(0),
-      loadingCargoIds: [TERET.podravka],
+      loadingCargoIds: [CARGO.podravka],
     }),
     stop({
-      id: STANICA.podravkaIstovar,
-      vehicleId: VOZILO.tegljac1,
-      previousStopId: STANICA.podravkaUtovar,
-      driverId: VOZAC.ivan,
-      trailerId: VOZILO.prikolica1,
+      id: STOP.podravkaUnloading,
+      vehicleId: VEHICLE.truck1,
+      previousStopId: STOP.podravkaLoading,
+      driverId: DRIVER.ivan,
+      trailerId: VEHICLE.trailer1,
       address: stopAddress('Domovinskog rata 2', '21000'),
       date: day(1),
-      unloadingCargoIds: [TERET.podravka],
+      unloadingCargoIds: [CARGO.podravka],
     }),
     stop({
-      id: STANICA.krasUtovar,
-      vehicleId: VOZILO.tegljac2,
-      driverId: VOZAC.petra,
+      id: STOP.krasLoading,
+      vehicleId: VEHICLE.truck2,
+      driverId: DRIVER.petra,
       address: stopAddress('Ravnice 48', '10000'),
       date: day(-7),
       messageSentAt: at(-8, 16),
       completedAt: at(-7, 10),
-      loadingCargoIds: [TERET.kras],
+      loadingCargoIds: [CARGO.kras],
       createdAt: at(-9, 12),
     }),
     stop({
-      id: STANICA.krasIstovar,
-      vehicleId: VOZILO.tegljac2,
-      previousStopId: STANICA.krasUtovar,
-      driverId: VOZAC.petra,
+      id: STOP.krasUnloading,
+      vehicleId: VEHICLE.truck2,
+      previousStopId: STOP.krasLoading,
+      driverId: DRIVER.petra,
       address: stopAddress('Industriestraße 1', '80331'),
       date: day(-6),
       messageSentAt: at(-8, 16),
       completedAt: at(-6, 15),
-      unloadingCargoIds: [TERET.kras],
+      unloadingCargoIds: [CARGO.kras],
       createdAt: at(-9, 12),
     }),
   ];
@@ -106,7 +106,7 @@ export function seedPrijevozi() {
 }
 
 function cargoById(db: Db, cargoId: string): { shipment: StoredShipment; cargo: StoredShipment['cargo'][number] } {
-  for (const shipment of db.nalozi) {
+  for (const shipment of db.shipments) {
     const cargo = shipment.cargo.find((item) => item.id === cargoId);
     if (cargo) return { shipment, cargo };
   }
@@ -148,7 +148,7 @@ export function toStop(db: Db, stored: StoredStop): VehicleStop {
 
 /** One vehicle's stops in route order (following previousStopId from the stop without one). */
 export function routeOf(db: Db, vehicleId: string): StoredStop[] {
-  const own = db.prijevozi.stops.filter((item) => item.vehicleId === vehicleId);
+  const own = db.vehicleStops.stops.filter((item) => item.vehicleId === vehicleId);
   const ordered: StoredStop[] = [];
   let current = own.find((item) => !item.previousStopId || !own.some((other) => other.id === item.previousStopId));
   while (current) {
@@ -169,18 +169,18 @@ const newestFirst = (db: Db, vehicleId: string) =>
 /** Stops that load or unload any cargo of this shipment. */
 export function stopsOfShipment(db: Db, shipment: StoredShipment): VehicleStop[] {
   const cargoIds = new Set(shipment.cargo.map((item) => item.id));
-  return db.prijevozi.stops
+  return db.vehicleStops.stops
     .filter((item) => [...item.loadingCargoIds, ...item.unloadingCargoIds].some((id) => cargoIds.has(id)))
     .map((item) => toStop(db, item));
 }
 
-const findStop = (db: Db, id: string) => db.prijevozi.stops.find((item) => item.id === id);
+const findStop = (db: Db, id: string) => db.vehicleStops.stops.find((item) => item.id === id);
 
 /** Appends a stop at the end of its vehicle's route. */
 function append(db: Db, fields: Partial<StoredStop> & Pick<StoredStop, 'vehicleId'>): StoredStop {
   const last = routeOf(db, fields.vehicleId).at(-1);
   const created = stop({ id: newId(), createdAt: serverNow(), previousStopId: last?.id ?? null, ...fields });
-  db.prijevozi.stops.push(created);
+  db.vehicleStops.stops.push(created);
   return created;
 }
 
@@ -196,11 +196,11 @@ const addressFromRequest = (value: { streetName: string | null; postalCodeId: st
   };
 };
 
-export const prijevoziRoutes = [
+export const vehicleStopsRoutes = [
   route('GET', '/api/vehicle-stops/available-cargos', (_, db) => {
-    const assignedLoading = new Set(db.prijevozi.stops.flatMap((item) => item.loadingCargoIds));
-    const assignedUnloading = new Set(db.prijevozi.stops.flatMap((item) => item.unloadingCargoIds));
-    const all = db.nalozi.flatMap((shipment) =>
+    const assignedLoading = new Set(db.vehicleStops.stops.flatMap((item) => item.loadingCargoIds));
+    const assignedUnloading = new Set(db.vehicleStops.stops.flatMap((item) => item.unloadingCargoIds));
+    const all = db.shipments.flatMap((shipment) =>
       shipment.cargo.map((cargo) => ({
         ...cargo,
         loadStatus: 'not_yet_loaded',
@@ -219,7 +219,7 @@ export const prijevoziRoutes = [
     }
     // groupBy=vehicle: every vehicle with stops, newest first, optionally only the newest n.
     const limit = Number(query.get('limitPerVehicle') ?? 0);
-    const vehicleIds = [...new Set(db.prijevozi.stops.map((item) => item.vehicleId))];
+    const vehicleIds = [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
     const groups: VehicleStopGroup[] = vehicleIds.map((id) => {
       const stops = newestFirst(db, id);
       return { vehicleId: id, stops: limit ? stops.slice(0, limit) : stops };
@@ -227,7 +227,7 @@ export const prijevoziRoutes = [
     return ok(groups);
   }),
   route('POST', '/api/vehicle-stops/assign-shipment', ({ body }, db) => {
-    const shipment = db.nalozi.find((item) => item.id === body.shipmentId);
+    const shipment = db.shipments.find((item) => item.id === body.shipmentId);
     if (!shipment) return notFound('Shipment');
     const created: StoredStop[] = [];
     for (const { cargoId, loadingDate, unloadingDate } of body.cargoStopDates ?? []) {
@@ -290,9 +290,9 @@ export const prijevoziRoutes = [
   route('DELETE', '/api/vehicle-stops/:id', ({ params }, db) => {
     const found = findStop(db, params.id);
     if (!found) return notFound('Vehicle stop');
-    const next = db.prijevozi.stops.find((item) => item.previousStopId === found.id);
+    const next = db.vehicleStops.stops.find((item) => item.previousStopId === found.id);
     if (next) next.previousStopId = found.previousStopId;
-    db.prijevozi.stops.splice(db.prijevozi.stops.indexOf(found), 1);
+    db.vehicleStops.stops.splice(db.vehicleStops.stops.indexOf(found), 1);
     return noContent();
   }),
   // Stop documents (CMR, photos): the driver portal and the dashboard both upload here. `filename` comes in the query.
@@ -341,10 +341,10 @@ export const prijevoziRoutes = [
     return ok(toStop(db, found));
   }),
   route('POST', '/api/shipments/:id/notify-drivers', ({ params }, db) => {
-    const shipment = db.nalozi.find((item) => item.id === params.id);
+    const shipment = db.shipments.find((item) => item.id === params.id);
     if (!shipment) return notFound('Shipment');
     const cargoIds = new Set(shipment.cargo.map((item) => item.id));
-    const stops = db.prijevozi.stops.filter(
+    const stops = db.vehicleStops.stops.filter(
       (item) => item.driverId && [...item.loadingCargoIds, ...item.unloadingCargoIds].some((id) => cargoIds.has(id))
     );
     const now = serverNow();
@@ -363,10 +363,10 @@ export function insertStop(
   afterId: string | null
 ): StoredStop {
   const created = stop({ ...fields, previousStopId: afterId });
-  const next = db.prijevozi.stops.find(
+  const next = db.vehicleStops.stops.find(
     (item) => item.vehicleId === fields.vehicleId && item.previousStopId === afterId
   );
   if (next) next.previousStopId = created.id;
-  db.prijevozi.stops.push(created);
+  db.vehicleStops.stops.push(created);
   return created;
 }

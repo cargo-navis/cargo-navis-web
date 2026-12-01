@@ -1,9 +1,9 @@
 /**
- * The Nalozi date filter (lab /date-filter, option C, 2026-11-25): one range + one type in the toolbar's date control.
- * „Utovar ili istovar” (default) = a nalog with any teret's „spremno za utovar” or „rok istovara” in the range (backend
- * `activityDate*`, an OR); „Utovar” / „Istovar” = only that date (`loadingReadyDate*` / `unloadingDueDate*`). One pair
- * at a time: setting one clears the others. Stored and sent under the API names, so the Početna links
- * (?loadingReadyDateFrom=…) open with the right type.
+ * The Shipments date filter (lab /date-filter, option C, 2026-11-25): one range + one type in the toolbar's date
+ * control. „Utovar ili istovar” (default) = a shipment with any cargo's „spremno za utovar” or „rok istovara” in the
+ * range (backend `activityDate*`, an OR); „Utovar” / „Istovar” = only that date (`loadingReadyDate*` /
+ * `unloadingDueDate*`). One pair at a time: setting one clears the others. Stored and sent under the API names, so the
+ * home page links (?loadingReadyDateFrom=…) open with the right type.
  */
 
 import type { ShipmentFilters } from '../providers/ShipmentsFiltersProvider';
@@ -63,7 +63,7 @@ export function dateFilterPatch(type: DateFilterType, from?: string, to?: string
   );
 }
 
-/** Keeps only the active pair (an old saved set may hold a utovar and an istovar range: the utovar one stays). */
+/** Keeps only the active pair (an old saved set may hold a loading and an unloading range: the loading one stays). */
 export function withOneDateFilter<T extends Partial<ShipmentFilters>>(filters: T): T {
   const active = readDateFilter(filters);
   return active ? { ...filters, ...dateFilterPatch(active.type, active.from, active.to) } : filters;

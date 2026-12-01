@@ -87,8 +87,8 @@ export function MoneyStrip({ items, isLoading }: { items: MoneyItem[]; isLoading
 }
 
 /**
- * Klijent / Podvozar detail (lab /partners „Detalj”, DECISIONS §5): header with Uredi / Novi nalog (contractor:
- * Novi agencijski nalog) / ⋯, money strip, left „Podaci” (+ `aside` panels), right `main` (their nalozi).
+ * Client / contractor detail (lab /partners „Detalj”, DECISIONS §5): header with „Uredi” / „Novi nalog” (contractor:
+ * „Novi agencijski nalog”) / ⋯, money strip, left „Podaci” (+ `aside` panels), right `main` (their shipments).
  */
 export function PartnerDetail({
   kind,
@@ -150,7 +150,7 @@ export function PartnerDetail({
 
       {money}
 
-      {/* minmax(0,1fr) below xl too: an implicit column grows to its widest row (the Nalozi panel) and overflows phones. */}
+      {/* minmax(0,1fr) below xl too: an implicit column grows to its widest row (the shipments panel) and overflows phones. */}
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[380px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Panel bodyClassName="py-1.5 divide-y" title="Podaci">

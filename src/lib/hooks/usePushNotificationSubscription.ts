@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { createPushSubscription } from '../api';
 import { usePushSubscriptions } from './api/push-subscriptions';
 
-// Postavke › Moj račun › Ovaj uređaj can turn push off for this browser; the dashboard then stops re-subscribing.
+// Settings › Account › „Ovaj uređaj” can turn push off for this browser; the dashboard then stops re-subscribing.
 const OPT_OUT_KEY = 'cn:push-opt-out';
 
 export function isPushOptedOut() {

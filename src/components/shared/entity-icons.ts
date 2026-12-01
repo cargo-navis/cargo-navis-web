@@ -1,12 +1,12 @@
 import type { IconType } from '@/ui';
 
 /**
- * One icon per concept (decided 2026-11-23, lab /entity-icons). Use these instead of naming the icon, so a klijent and
- * a podvozar never share one again.
- * - client: klijent (sidebar, ⌘K, Nalog header).
- * - contractor: podvozar — also the „Agencijski” badge (an agency nalog = a podvozar drives it).
- * - company: our own company (Postavke › Tvrtka, its warnings).
- * Fixed elsewhere: Flota IconTruck, Prijevozi IconTruckDelivery, documents / licences IconLicense.
+ * One icon per concept (decided 2026-11-23, lab /entity-icons). Use these instead of naming the icon, so a client and
+ * a contractor never share one again.
+ * - client: client (sidebar, ⌘K, shipment header).
+ * - contractor: contractor — also the „Agencijski” badge (an agency shipment = a contractor drives it).
+ * - company: our own company (Settings › Company, its warnings).
+ * Fixed elsewhere: Fleet IconTruck, Vehicle stops IconTruckDelivery, documents / licences IconLicense.
  */
 export const ENTITY_ICON = {
   client: 'IconBriefcase',

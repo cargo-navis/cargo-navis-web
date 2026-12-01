@@ -5,8 +5,8 @@ import type { PluralForms } from '@/lib/utils/plural';
 import type { IconType } from '@/ui';
 
 /**
- * Klijenti + Podvozari share one design (lab /partners): today the two are copies of each other, contractors only
- * differ in a required Valuta plaćanja and a plain email (clients have KAN-112 notification contacts instead).
+ * Clients + contractors share one design (lab /partners): today the two are copies of each other, contractors only
+ * differ in a required „Valuta plaćanja” and a plain email (clients have KAN-112 notification contacts instead).
  */
 export type PartnerKind = 'client' | 'contractor';
 
@@ -125,8 +125,8 @@ export const partnerHref = (kind: PartnerKind, id: string) => `${PARTNER_WORDS[k
 export const partnerEditHref = (kind: PartnerKind, id: string) => `${partnerHref(kind, id)}/edit`;
 
 /**
- * „Novi nalog” with this partner filled in (client: the nalog's client; contractor: an agency nalog with them as the
- * carrier). The Nalog form (PR 4) reads these params; until then the form opens empty.
+ * „Novi nalog” with this partner filled in (client: the shipment's client; contractor: an agency shipment with them as
+ * the carrier). The shipment form (PR 4) reads these params; until then the form opens empty.
  */
 export const partnerNewOrderHref = (kind: PartnerKind, id: string) =>
   kind === 'client'

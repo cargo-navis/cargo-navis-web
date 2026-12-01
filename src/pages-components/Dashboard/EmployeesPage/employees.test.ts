@@ -124,7 +124,7 @@ describe('deadlinesOf', () => {
   });
 });
 
-describe('Isprave words (feminine)', () => {
+describe('document words (feminine)', () => {
   it.each([
     [1, 'istekla'],
     [2, 'istekle'],
@@ -141,7 +141,7 @@ describe('Isprave words (feminine)', () => {
     [2, 'istječu'],
     [5, 'istječe'],
     [21, 'istječe'],
-  ])('%i uskoro → %s', (count, word) => expect(soonWord(count)).toBe(word));
+  ])('%i soon → %s', (count, word) => expect(soonWord(count)).toBe(word));
 });
 
 describe('licence categories', () => {

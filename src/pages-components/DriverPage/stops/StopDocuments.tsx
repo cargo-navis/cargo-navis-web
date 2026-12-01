@@ -28,7 +28,8 @@ const SKIPPED = ['datoteka preskočena', 'datoteke preskočene', 'datoteka presk
 
 interface StopDocumentsProps {
   stop: DriverStop;
-  // On in the Nalozi tab: documents are added and deleted from the stop on the route, the order sheet only lists them
+  // On in the shipments tab: documents are added and deleted from the stop on the route, the order sheet only
+  // lists them.
   isReadOnly?: boolean;
 }
 

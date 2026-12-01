@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
 import type { Db } from '../fake-api';
-import { manyNalozi } from '../fake-api/areas/nalozi';
-import { insertStop, STANICA, stopAddress } from '../fake-api/areas/prijevozi';
-import { DRIVER_LINK } from '../fake-api/areas/vozac';
-import { VOZILO } from '../fake-api/areas/vozila';
-import { VOZAC } from '../fake-api/areas/zaposlenici';
+import { DRIVER_LINK } from '../fake-api/areas/driver';
+import { DRIVER } from '../fake-api/areas/employees';
+import { manyShipments } from '../fake-api/areas/shipments';
+import { insertStop, STOP, stopAddress } from '../fake-api/areas/vehicle-stops';
+import { VEHICLE } from '../fake-api/areas/vehicles';
 import { uuid } from '../fake-api/ids';
 import { expect, test } from '../support/test';
 import { at, day } from '../support/time';
@@ -26,14 +26,14 @@ async function continueInBrowser(page: Page) {
 const stopCard = (page: Page, place: string) =>
   page.locator('button[aria-haspopup="dialog"]').filter({ hasText: place }).first();
 
-/** 24 finished stops for Ivan before today's (12 nalozi, utovar and istovar each), so the list has two pages. */
+/** 24 finished stops for Ivan before today's (12 shipments, a loading and an unloading each), so the list has two pages. */
 function history(db: Db) {
-  const nalozi = manyNalozi(12);
-  db.nalozi.push(...nalozi);
+  const shipments = manyShipments(12);
+  db.shipments.push(...shipments);
   // Inserted at the start of the route one by one, so the oldest goes in last.
-  nalozi.toReversed().forEach((nalog, index) => {
+  shipments.toReversed().forEach((shipment, index) => {
     const daysAgo = 2 + index * 2;
-    const common = { vehicleId: VOZILO.tegljac1, driverId: VOZAC.ivan };
+    const common = { vehicleId: VEHICLE.truck1, driverId: DRIVER.ivan };
     insertStop(
       db,
       {
@@ -42,7 +42,7 @@ function history(db: Db) {
         address: stopAddress('Domovinskog rata 2', '21000'),
         date: day(-daysAgo + 1),
         completedAt: at(-daysAgo + 1, 14),
-        unloadingCargoIds: [nalog.cargo[0].id],
+        unloadingCargoIds: [shipment.cargo[0].id],
       },
       null
     );
@@ -54,7 +54,7 @@ function history(db: Db) {
         address: stopAddress('Radnička cesta 1', '10000'),
         date: day(-daysAgo),
         completedAt: at(-daysAgo, 9),
-        loadingCargoIds: [nalog.cargo[0].id],
+        loadingCargoIds: [shipment.cargo[0].id],
       },
       null
     );
@@ -79,11 +79,11 @@ test.describe('Driver portal', () => {
     await expect(page.getByText('Koristi aplikaciju Cargo Navis')).toBeVisible();
   });
 
-  test('confirm utovar, then istovar; undo from the toast', async ({ page, fakeApi }) => {
+  test('confirm the loading, then the unloading; undo from the toast', async ({ page, fakeApi }) => {
     await continueInBrowser(page);
     await page.goto(LINK);
 
-    // The istovar waits for the utovar of its teret.
+    // The unloading waits for the loading of its cargo.
     await stopCard(page, 'Split').click();
     await expect(page.getByRole('button', { name: 'Potvrdi istovar' })).toBeDisabled();
     await page.keyboard.press('Escape');
@@ -91,11 +91,11 @@ test.describe('Driver portal', () => {
     await stopCard(page, 'Koprivnica').click();
     await page.getByRole('button', { name: 'Potvrdi utovar' }).click();
     await expectToast(page, 'Utovar potvrđen', /Podravka d\.d\. • #2026\/0101/);
-    expect(fakeApi.db.prijevozi.stops.find((stop) => stop.id === STANICA.podravkaUtovar)?.completedAt).toBeTruthy();
+    expect(fakeApi.db.vehicleStops.stops.find((stop) => stop.id === STOP.podravkaLoading)?.completedAt).toBeTruthy();
 
     await page.getByRole('button', { name: 'Poništi' }).click();
     await expectToast(page, 'Potvrda poništena');
-    expect(fakeApi.calls('POST', `/api/vehicle-stops/${STANICA.podravkaUtovar}/uncomplete`)).toHaveLength(1);
+    expect(fakeApi.calls('POST', `/api/vehicle-stops/${STOP.podravkaLoading}/uncomplete`)).toHaveLength(1);
 
     await stopCard(page, 'Koprivnica').click();
     await page.getByRole('button', { name: 'Potvrdi utovar' }).click();
@@ -114,11 +114,11 @@ test.describe('Driver portal', () => {
     await (await chooser).setFiles({ name: 'CMR.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
 
     await expectToast(page, 'Dokument dodan');
-    const stop = fakeApi.db.prijevozi.stops.find((item) => item.id === STANICA.podravkaUtovar)!;
-    expect(stop.documents).toMatchObject([{ name: 'CMR.pdf', uploadedBy: VOZAC.ivan }]);
+    const stop = fakeApi.db.vehicleStops.stops.find((item) => item.id === STOP.podravkaLoading)!;
+    expect(stop.documents).toMatchObject([{ name: 'CMR.pdf', uploadedBy: DRIVER.ivan }]);
   });
 
-  test('Nalozi tab', async ({ page }) => {
+  test('„Nalozi” tab', async ({ page }) => {
     await continueInBrowser(page);
     await page.goto(LINK);
     await page.getByRole('tab', { name: 'Nalozi' }).click();

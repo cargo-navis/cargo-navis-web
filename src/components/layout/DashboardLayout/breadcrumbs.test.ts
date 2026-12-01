@@ -60,7 +60,7 @@ describe('getRouteBreadcrumbs', () => {
     expect(getRouteBreadcrumbs('/dashboard/shipments/drafts')).toEqual([CRUMBS.shipments]);
   });
 
-  it('never falls back to Početna', () => {
+  it('never falls back to Home („Početna”)', () => {
     expect(getRouteBreadcrumbs('/dashboard/nope')).toEqual([]);
     expect(getRouteBreadcrumbs('/dashboard/settings/other')).toEqual([]);
   });

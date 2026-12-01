@@ -32,7 +32,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * The fake backend (e2e/README.md). Every /api and /auth request from the browser is answered here, in the test
- * process, from `db`: per-test data seeded from e2e/fake-api/areas. Handlers change `db`, so a created nalog shows up in
+ * process, from `db`: per-test data seeded from e2e/fake-api/areas. Handlers change `db`, so a created shipment shows up in
  * the list afterwards. Tests read and change `db` directly, and override single endpoints:
  *
  *   fakeApi.fail('GET', '/api/shipments');            // 500 → the error state

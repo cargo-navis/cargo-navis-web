@@ -54,8 +54,9 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
 
 /**
  * Decided (KAN-55, /overlays/confirm): Dialog's shell (40% backdrop, top 12vh, 24px padding, 18px title, grey footer
- * strip), 448px wide (`sm` 384px), text left, ghost Odustani, focus on Odustani so Enter never deletes (pass `initialFocus` to
- * focus the action on non-destructive confirms). Outside click does nothing (Base UI default for alert dialogs).
+ * strip), 448px wide (`sm` 384px), text left, ghost „Odustani”, focus on „Odustani” so Enter never deletes (pass
+ * `initialFocus` to focus the action on non-destructive confirms). Outside click does nothing (Base UI default for
+ * alert dialogs).
  */
 function AlertDialogContent({
   className,

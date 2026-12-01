@@ -239,7 +239,7 @@ describe('partner links', () => {
     expect(partnerEditHref(kind, 'c1')).toBe(editHref);
   });
 
-  it('opens a new nalog with the partner filled in', () => {
+  it('opens a new shipment with the partner filled in', () => {
     expect(partnerNewOrderHref('client', 'c1')).toBe('/dashboard/shipments/new?clientId=c1');
     expect(partnerNewOrderHref('contractor', 'a b&c')).toBe('/dashboard/shipments/new?contractorId=a%20b%26c');
   });

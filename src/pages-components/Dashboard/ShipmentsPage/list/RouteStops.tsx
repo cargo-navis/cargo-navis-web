@@ -1,15 +1,16 @@
 /**
- * Utovari i istovari in the quick look (lab /quick-look, variant „A · status”): the nalog's stops as a vertical
- * timeline by date. Date column (a date equal to the row above is left out) · marker on a line · UTOVAR / ISTOVAR,
- * place, tereti as T1 · T2 chips. The line and markers carry PROGRESS in the table's route track colours and rules
+ * Loadings and unloadings in the quick look (lab /quick-look, variant „A · status”): the shipment's stops as a vertical
+ * timeline by date. Date column (a date equal to the row above is left out) · marker on a line · „UTOVAR” / „ISTOVAR”,
+ * place, cargos as T1 · T2 chips. The line and markers carry PROGRESS in the table's route track colours and rules
  * (routeData): green ✓ done, blue truck = vehicle on its way to the next stop, red clock = the next stop late
  * („Kasni 2 dana”, its date red), hollow grey ring = not started. Each segment takes the colour of the stop it leads
- * to. Orange / teal only on the UTOVAR / ISTOVAR word (grey once done): status colours never for kind, kind colours
+ * to. Orange / teal only on the „UTOVAR” / „ISTOVAR” word (grey once done): status colours never for kind, kind colours
  * never for status.
- * Agency nalozi (AgencyRouteStops, lab /quick-look „Nalog: Agencijski”): the same stops, but nobody reports — only the
- * dispatcher's hand marks (routeData buildAgencyRouteStops). Marked = green ✓ + green line up to it, grey UTOVARENO /
- * ISTOVARENO, „Označeno ručno”; date passed and not marked = amber ring, amber tint, „Rok prošao · označi status” and
- * the mark button highlighted; otherwise a grey ring. No truck, no blue, no red „Kasni”, no „Sljedeće”.
+ * Agency shipments (AgencyRouteStops, lab /quick-look „Nalog: Agencijski”): the same stops, but nobody reports — only
+ * the dispatcher's hand marks (routeData buildAgencyRouteStops). Marked = green ✓ + green line up to it, grey
+ * „UTOVARENO” / „ISTOVARENO”, „Označeno ručno”; date passed and not marked = amber ring, amber tint, „Rok prošao ·
+ * označi status” and the mark button highlighted; otherwise a grey ring. No truck, no blue, no red „Kasni”, no
+ * „Sljedeće”.
  */
 
 import * as React from 'react';
@@ -57,8 +58,8 @@ const MARKER_ICON: Partial<Record<RouteStopState, { icon: IconType; className: s
 };
 
 /**
- * Icon = where the cargo is, colour = how it's going (same as the table): a late utovar is a red clock (nothing has
- * moved yet), a late istovar a red truck (loaded, on its way, just late).
+ * Icon = where the cargo is, colour = how it's going (same as the table): a late loading is a red clock (nothing has
+ * moved yet), a late unloading a red truck (loaded, on its way, just late).
  */
 function markerFor(state: RouteStopState, kind: RouteStop['kind']) {
   if (state === 'late' && kind === 'unloading') return { icon: 'IconTruck' as IconType, className: 'text-destructive' };
@@ -150,7 +151,7 @@ export function RouteStops({
 }: {
   cargos: Cargo[];
   vehicleStops?: VehicleStop[];
-  /** Own nalog with a vehicle: „✓ Potvrdi utovar / istovar” for the vehicle's next stop (as on the Nalog detail). */
+  /** Own shipment with a vehicle: „✓ Potvrdi utovar / istovar” for the vehicle's next stop (as on the detail page). */
   canConfirm?: boolean;
 }) {
   const stops = React.useMemo(
@@ -158,8 +159,8 @@ export function RouteStops({
     [cargos, vehicleStops]
   );
   const cargoNumber = React.useMemo(() => new Map(cargos.map((cargo, index) => [cargo.id, index + 1])), [cargos]);
-  // The vehicle's next stop, shown on the first row (same kind) that carries one of its tereti. Rows here are per
-  // utovar / istovar of the tereti, the vehicle's stops can group them differently.
+  // The vehicle's next stop, shown on the first row (same kind) that carries one of its cargos. Rows here are per
+  // loading / unloading of the cargos, the vehicle's stops can group them differently.
   const nextVehicleStop = React.useMemo(() => {
     if (!canConfirm || !vehicleStops?.length) return undefined;
     const rows = buildVehicleRouteStops(
@@ -259,7 +260,7 @@ export function RouteStops({
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Agency nalozi: the plan + the dispatcher's hand marks.
+// Agency shipments: the plan + the dispatcher's hand marks.
 // ---------------------------------------------------------------------------------------------------------------------
 
 export function AgencyMarker({ state, className }: { state: AgencyStopState; className?: string }) {
@@ -290,8 +291,8 @@ export const OVERDUE_BUTTON =
   'border-transparent bg-warning-dot text-amber-950 hover:bg-warning-dot/85 hover:text-amber-950 dark:border-transparent dark:bg-warning-dot dark:hover:bg-warning-dot/85';
 
 /**
- * An agency nalog's stops with the hand marks, and `mark(stop, undo)`: „Označi utovareno / istovareno” (or „Vrati na …”)
- * for every teret of the stop at once. Shared by the quick look and the Nalog detail's Relacija.
+ * An agency shipment's stops with the hand marks, and `mark(stop, undo)`: „Označi utovareno / istovareno” (or „Vrati na
+ * …”) for every cargo of the stop at once. Shared by the quick look and the Shipment detail's „Relacija”.
  */
 export function useAgencyRoute(shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicleStops'>) {
   const { cargo: cargos, vehicleStops } = shipment;
@@ -306,11 +307,11 @@ export function useAgencyRoute(shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicl
   const mark = async (stop: AgencyRouteStop, undo: boolean) => {
     const changes = agencyStopChanges(stop, undo);
     if (!changes.length) return;
-    const tereti = stop.cargos.map((cargo) => `T${cargoNumber.get(cargo.id)}`).join(', ');
+    const cargoLabels = stop.cargos.map((cargo) => `T${cargoNumber.get(cargo.id)}`).join(', ');
     setBusyKey(stop.key);
     await set(changes, {
       title: `Status tereta: ${AGENCY_STATUS_LABEL[changes[0].status]}`,
-      description: [tereti, stop.place?.placeName].filter(Boolean).join(' · '),
+      description: [cargoLabels, stop.place?.placeName].filter(Boolean).join(' · '),
     });
     setBusyKey(undefined);
   };

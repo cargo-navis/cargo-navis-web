@@ -33,7 +33,7 @@ function StatusBadge({ status }: { status: LoadStatus }) {
 
 /**
  * Link target and one-sentence copy of a notification (inherits the surrounding text size; names and numbers in the
- * foreground colour). Used by the bell in the top bar and by the notifications card on Početna. Only rows without a
+ * foreground colour). Used by the bell in the top bar and by the notifications card on Home. Only rows without a
  * target link to shipments inside the text (no link inside a link).
  */
 export function getNotificationItemData(notification: Notification) {

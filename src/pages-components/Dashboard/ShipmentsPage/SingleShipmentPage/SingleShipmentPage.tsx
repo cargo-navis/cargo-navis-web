@@ -1,9 +1,9 @@
 /**
- * Nalog detail (DECISIONS §5 „Nalog detail”): header, summary strip, tabs Pregled / Dokumenti / Napomene (tab in the
- * URL). Pregled is lab /order-route option A „Ruta kao glavni sadržaj” (decided 2026-11-19): the wide main column is
- * the Ruta (agency: Relacija) as a status timeline with the Tereti cards below it; the narrow right column Faktura,
- * Vozilo i vozač / Podvozar, email recipients (KAN-112) and Napomene. Below xl the right column stacks under the
- * main one. Povijest is left out: the API has no log.
+ * Shipment detail (DECISIONS §5 „Nalog detail”): header, summary strip, tabs „Pregled” / „Dokumenti” / „Napomene” (tab
+ * in the URL). The overview is lab /order-route option A „Ruta kao glavni sadržaj” (decided 2026-11-19): the wide main
+ * column is the route (agency: „Relacija”) as a status timeline with the cargo cards below it; the narrow right column
+ * invoice, vehicle and driver / contractor, email recipients (KAN-112) and notes. Below xl the right column stacks
+ * under the main one. History („Povijest”) is left out: the API has no log.
  */
 
 import { useRouter } from 'next/router';
@@ -31,16 +31,19 @@ import { AssignmentPanel, InvoicePanel, RecipientsPanel } from './panels';
 import { RouteSection } from './RouteSection';
 import { SummaryStrip } from './SummaryStrip';
 
-const TABS = ['pregled', 'dokumenti', 'napomene'] as const;
+const TABS = ['overview', 'documents', 'notes'] as const;
 type Tab = (typeof TABS)[number];
+
+/** What PostHog gets: the tab's Croatian name, as before the URL went English, so the charts don't split. */
+const TRACKED_TAB = { overview: 'pregled', documents: 'dokumenti', notes: 'napomene' } as const;
 
 function useDetailTab() {
   const router = useRouter();
-  const tab: Tab = TABS.includes(router.query.tab as Tab) ? (router.query.tab as Tab) : 'pregled';
+  const tab: Tab = TABS.includes(router.query.tab as Tab) ? (router.query.tab as Tab) : 'overview';
   const setTab = (next: Tab) => {
-    track('nalog tab opened', { tab: next });
+    track('nalog tab opened', { tab: TRACKED_TAB[next] });
     const query = { ...router.query };
-    if (next === 'pregled') delete query.tab;
+    if (next === 'overview') delete query.tab;
     else query.tab = next;
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
   };
@@ -87,7 +90,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
   const { tab, setTab } = useDetailTab();
   const openAssign = () => void push(assignVehicleHref(shipment.id));
   const documentsCount = documentsOf(shipment).length;
-  // Interna + Vanjska: how many are written (0–2).
+  // Internal + external note: how many are written (0–2).
   const notesCount = [shipment.internalNote, shipment.isAgency ? shipment.externalNote : undefined].filter((note) =>
     note?.trim()
   ).length;
@@ -98,8 +101,8 @@ function MainContent({ shipment }: { shipment: Shipment }) {
       <SummaryStrip shipment={shipment} />
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
         <TabsList variant="line">
-          <TabsTrigger value="pregled">Pregled</TabsTrigger>
-          <TabsTrigger value="dokumenti">
+          <TabsTrigger value="overview">Pregled</TabsTrigger>
+          <TabsTrigger value="documents">
             Dokumenti
             {documentsCount > 0 && (
               <Badge className="tabular-nums" size="sm">
@@ -107,8 +110,8 @@ function MainContent({ shipment }: { shipment: Shipment }) {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="napomene">
-            {/* An own nalog has the one note (NotesTab). */}
+          <TabsTrigger value="notes">
+            {/* An own shipment has the one note (NotesTab). */}
             {shipment.isAgency ? 'Napomene' : 'Napomena'}
             {notesCount > 0 && (
               <Badge className="tabular-nums" size="sm">
@@ -117,8 +120,8 @@ function MainContent({ shipment }: { shipment: Shipment }) {
             )}
           </TabsTrigger>
         </TabsList>
-        <TabsContent className="pt-5" value="pregled">
-          {/* Side column 30% (at least 360px), so the Ruta doesn't stretch across wide screens (2026-11-23). */}
+        <TabsContent className="pt-5" value="overview">
+          {/* Side column 30% (at least 360px), so the route doesn't stretch across wide screens (2026-11-23). */}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
             <div className="flex min-w-0 flex-col gap-8">
               <RouteSection shipment={shipment} />
@@ -135,10 +138,10 @@ function MainContent({ shipment }: { shipment: Shipment }) {
             </div>
           </div>
         </TabsContent>
-        <TabsContent className="max-w-2xl pt-5" value="dokumenti">
+        <TabsContent className="max-w-2xl pt-5" value="documents">
           <DocumentsTab shipment={shipment} />
         </TabsContent>
-        <TabsContent className="max-w-2xl pt-5" value="napomene">
+        <TabsContent className="max-w-2xl pt-5" value="notes">
           <NotesTab shipment={shipment} />
         </TabsContent>
       </Tabs>
@@ -146,7 +149,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
   );
 }
 
-/** First load: the page's shape (header, strip, tabs, Ruta + side column). */
+/** First load: the page's shape (header, strip, tabs, route + side column). */
 function PageSkeleton() {
   return (
     <div aria-busy className="flex flex-col gap-6">

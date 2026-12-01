@@ -19,7 +19,7 @@ type KindFilter = WarningKind | 'all';
 const LIMIT = 5;
 
 function AlertRow({ warning }: { warning: AlertWarning }) {
-  // Employee / vehicle / Postavke › Tvrtka; an overdue invoice opens its nalog.
+  // Employee / vehicle / Settings › Company; an overdue invoice opens its shipment.
   const { targetUrl } = getAlertItemData(warning.alert);
   const expired = warning.severity === 'expired';
   const content = (

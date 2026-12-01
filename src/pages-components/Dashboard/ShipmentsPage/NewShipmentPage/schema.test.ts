@@ -26,7 +26,7 @@ const cargo = (overrides: Fields = {}, metadata: Fields = {}): Fields => ({
   ...overrides,
 });
 
-const ownNalog = (overrides: Fields = {}): Fields => ({
+const ownShipment = (overrides: Fields = {}): Fields => ({
   clientId: 'cl1',
   transportContractorId: TENANT_ID,
   price: 1850,
@@ -36,8 +36,8 @@ const ownNalog = (overrides: Fields = {}): Fields => ({
   ...overrides,
 });
 
-const agencyNalog = (overrides: Fields = {}): Fields =>
-  ownNalog({ isAgency: true, transportContractorId: 'k1', agencyPrice: 1500, ...overrides });
+const agencyShipment = (overrides: Fields = {}): Fields =>
+  ownShipment({ isAgency: true, transportContractorId: 'k1', agencyPrice: 1500, ...overrides });
 
 /** Every error as `path: message`. */
 function errorsOf(values: Fields) {
@@ -55,14 +55,14 @@ const castOf = (values: Fields) =>
     cargo: Fields[];
   };
 
-describe('getShipmentSchema · nalog', () => {
-  it('accepts a valid own and agency nalog', () => {
-    expect(errorsOf(ownNalog())).toEqual([]);
-    expect(errorsOf(agencyNalog())).toEqual([]);
+describe('getShipmentSchema · shipment', () => {
+  it('accepts a valid own and agency shipment', () => {
+    expect(errorsOf(ownShipment())).toEqual([]);
+    expect(errorsOf(agencyShipment())).toEqual([]);
   });
 
   it('needs a client', () => {
-    expect(errorsOf(ownNalog({ clientId: '' }))).toContain('clientId: Odaberi klijenta.');
+    expect(errorsOf(ownShipment({ clientId: '' }))).toContain('clientId: Odaberi klijenta.');
   });
 
   it.each([
@@ -73,62 +73,64 @@ describe('getShipmentSchema · nalog', () => {
     [-10, 'Cijena mora biti veća od 0.'],
     [12.345, 'Najviše 2 decimale.'],
   ])('price %j → %s', (price, message) => {
-    expect(errorsOf(ownNalog({ price }))).toEqual([`price: ${message}`]);
+    expect(errorsOf(ownShipment({ price }))).toEqual([`price: ${message}`]);
   });
 
   it.each([0.01, 12.3, 12.34, 1850, '99.99'])('price %j is fine', (price) => {
-    expect(errorsOf(ownNalog({ price }))).toEqual([]);
+    expect(errorsOf(ownShipment({ price }))).toEqual([]);
   });
 
   it('caps the notification emails and checks each one', () => {
-    expect(errorsOf(ownNalog({ notificationEmails: ['ana@podravka.hr', 'ana'] }))).toEqual([
+    expect(errorsOf(ownShipment({ notificationEmails: ['ana@podravka.hr', 'ana'] }))).toEqual([
       'notificationEmails[1]: Neispravan email.',
     ]);
     const emails = (count: number) => Array.from({ length: count }, (_, index) => `user${index}@firma.hr`);
-    expect(errorsOf(ownNalog({ notificationEmails: emails(NOTIFICATION_EMAIL_LIMIT) }))).toEqual([]);
-    expect(errorsOf(ownNalog({ notificationEmails: emails(NOTIFICATION_EMAIL_LIMIT + 1) }))).toEqual([
+    expect(errorsOf(ownShipment({ notificationEmails: emails(NOTIFICATION_EMAIL_LIMIT) }))).toEqual([]);
+    expect(errorsOf(ownShipment({ notificationEmails: emails(NOTIFICATION_EMAIL_LIMIT + 1) }))).toEqual([
       `notificationEmails: Nalog može imati najviše ${NOTIFICATION_EMAIL_LIMIT} primatelja.`,
     ]);
   });
 
   it('needs the cargo list', () => {
-    expect(errorsOf(ownNalog({ cargo: undefined }))).toEqual(['cargo: Dodaj barem jedan teret.']);
+    expect(errorsOf(ownShipment({ cargo: undefined }))).toEqual(['cargo: Dodaj barem jedan teret.']);
   });
 
   // Regression: Yup 1 `array().required()` accepted [] although the message says „at least one” (KAN-153).
   it('rejects an empty cargo list', () => {
-    expect(errorsOf(ownNalog({ cargo: [] }))).toEqual(['cargo: Dodaj barem jedan teret.']);
+    expect(errorsOf(ownShipment({ cargo: [] }))).toEqual(['cargo: Dodaj barem jedan teret.']);
   });
 });
 
-describe('getShipmentSchema · own nalog vs agency', () => {
-  it('own nalog: the tenant is the podvozar or the client', () => {
-    expect(errorsOf(ownNalog({ clientId: TENANT_ID, transportContractorId: 'k1' }))).toEqual([]);
+describe('getShipmentSchema · own shipment vs agency', () => {
+  it('own shipment: the tenant is the contractor or the client', () => {
+    expect(errorsOf(ownShipment({ clientId: TENANT_ID, transportContractorId: 'k1' }))).toEqual([]);
   });
 
-  it('own nalog: the tenant must take part', () => {
-    expect(errorsOf(ownNalog({ transportContractorId: 'k1' }))).toEqual([
+  it('own shipment: the tenant must take part', () => {
+    expect(errorsOf(ownShipment({ transportContractorId: 'k1' }))).toEqual([
       'clientId: Tvoja tvrtka mora biti klijent ili podvozar.',
     ]);
   });
 
-  it('own nalog: the tenant cannot be both', () => {
-    expect(errorsOf(ownNalog({ clientId: TENANT_ID }))).toEqual([
+  it('own shipment: the tenant cannot be both', () => {
+    expect(errorsOf(ownShipment({ clientId: TENANT_ID }))).toEqual([
       'clientId: Tvoja tvrtka ne može biti klijent na vlastitom prijevozu.',
     ]);
   });
 
-  it('agency: the tenant is neither client nor podvozar', () => {
-    expect(errorsOf(agencyNalog({ clientId: TENANT_ID }))).toEqual([
+  it('agency: the tenant is neither client nor contractor', () => {
+    expect(errorsOf(agencyShipment({ clientId: TENANT_ID }))).toEqual([
       'clientId: Tvoja tvrtka ne može biti klijent na agencijskom nalogu.',
     ]);
-    expect(errorsOf(agencyNalog({ transportContractorId: TENANT_ID }))).toEqual([
+    expect(errorsOf(agencyShipment({ transportContractorId: TENANT_ID }))).toEqual([
       'transportContractorId: Tvoja tvrtka ne može biti podvozar na agencijskom nalogu.',
     ]);
   });
 
-  it('agency: needs a podvozar', () => {
-    expect(errorsOf(agencyNalog({ transportContractorId: '' }))).toEqual(['transportContractorId: Odaberi podvozara.']);
+  it('agency: needs a contractor', () => {
+    expect(errorsOf(agencyShipment({ transportContractorId: '' }))).toEqual([
+      'transportContractorId: Odaberi podvozara.',
+    ]);
   });
 
   it.each([
@@ -139,19 +141,19 @@ describe('getShipmentSchema · own nalog vs agency', () => {
     [0, 'Cijena mora biti veća od 0.'],
     [-1, 'Cijena mora biti veća od 0.'],
   ])('agency: podvozar price %j → %s', (agencyPrice, message) => {
-    expect(errorsOf(agencyNalog({ agencyPrice }))).toEqual([`agencyPrice: ${message}`]);
+    expect(errorsOf(agencyShipment({ agencyPrice }))).toEqual([`agencyPrice: ${message}`]);
   });
 
-  it('own nalog: ignores and drops the podvozar price', () => {
-    expect(errorsOf(ownNalog({ agencyPrice: '' }))).toEqual([]);
-    expect(errorsOf(ownNalog({ agencyPrice: null }))).toEqual([]);
-    expect(castOf(ownNalog({ agencyPrice: 1500 }))).not.toHaveProperty('agencyPrice');
+  it('own shipment: ignores and drops the contractor price', () => {
+    expect(errorsOf(ownShipment({ agencyPrice: '' }))).toEqual([]);
+    expect(errorsOf(ownShipment({ agencyPrice: null }))).toEqual([]);
+    expect(castOf(ownShipment({ agencyPrice: 1500 }))).not.toHaveProperty('agencyPrice');
   });
 });
 
 describe('getShipmentSchema · cargo', () => {
   const cargoErrors = (overrides: Fields, metadata: Fields = {}) =>
-    errorsOf(ownNalog({ cargo: [cargo(overrides, metadata)] }));
+    errorsOf(ownShipment({ cargo: [cargo(overrides, metadata)] }));
 
   it.each([
     [undefined, 'Upiši težinu.'],
@@ -168,7 +170,7 @@ describe('getShipmentSchema · cargo', () => {
     expect(cargoErrors({ ldm: 0 })).toEqual(['cargo[0].ldm: LDM mora biti veći od 0.']);
   });
 
-  it('needs utovar and istovar', () => {
+  it('needs loading and unloading', () => {
     // A missing object is filled with its defaults, so every empty field reports.
     expect(cargoErrors({ loadingAddress: undefined })).toEqual([
       'cargo[0].loadingAddress.streetName: Dodaj utovar.',
@@ -184,7 +186,7 @@ describe('getShipmentSchema · cargo', () => {
   });
 
   it('names the cargo index in the path', () => {
-    expect(errorsOf(ownNalog({ cargo: [cargo(), cargo({ weight: 0 })] }))).toEqual([
+    expect(errorsOf(ownShipment({ cargo: [cargo(), cargo({ weight: 0 })] }))).toEqual([
       'cargo[1].weight: Težina mora biti veća od 0.',
     ]);
   });
@@ -204,8 +206,10 @@ describe('getShipmentSchema · cargo', () => {
     expect(cargoErrors({}, metadata)).toEqual([error]);
   });
 
-  it('pallets: drops dimensions and kolete', () => {
-    const [saved] = castOf(ownNalog({ cargo: [cargo({}, { width: 2, height: 1, length: 4, hasKolete: true })] })).cargo;
+  it('pallets: drops dimensions and parcels', () => {
+    const [saved] = castOf(
+      ownShipment({ cargo: [cargo({}, { width: 2, height: 1, length: 4, hasKolete: true })] })
+    ).cargo;
     expect(saved.metadata).toEqual({ type: 'standard', palleteType: 'euro', palleteAmount: 22 });
   });
 
@@ -225,19 +229,19 @@ describe('getShipmentSchema · cargo', () => {
     expect(cargoErrors({}, oversize(metadata))).toEqual([error]);
   });
 
-  it('oversize: drops the pallet type, keeps kolete', () => {
+  it('oversize: drops the pallet type, keeps parcels', () => {
     const [saved] = castOf(
-      ownNalog({ cargo: [cargo({}, oversize({ palleteType: 'euro', hasKolete: true, width: 2.1 }))] })
+      ownShipment({ cargo: [cargo({}, oversize({ palleteType: 'euro', hasKolete: true, width: 2.1 }))] })
     ).cargo;
     expect(saved.metadata).toEqual({ type: 'nonstandard', palleteAmount: 22, hasKolete: true, width: 2.1 });
   });
 });
 
-describe('getShipmentSchema · istovar date', () => {
+describe('getShipmentSchema · unloading date', () => {
   const dateErrors = (loadingReadyDate?: string, unloadingDueDate?: string) =>
-    errorsOf(ownNalog({ cargo: [cargo({ loadingReadyDate, unloadingDueDate })] }));
+    errorsOf(ownShipment({ cargo: [cargo({ loadingReadyDate, unloadingDueDate })] }));
 
-  it('istovar before utovar names the utovar date', () => {
+  it('unloading before loading names the loading date', () => {
     expect(dateErrors('2026-11-11', '2026-11-10')).toEqual([
       'cargo[0].unloadingDueDate: Rok istovara ne može biti prije utovara (11.11.2026.).',
     ]);

@@ -15,8 +15,8 @@ import { chronological, isDone, placeOnly } from './stops';
 const COLUMNS = 'grid-cols-[10rem_repeat(7,minmax(7rem,1fr))_minmax(7rem,1fr)]';
 
 /**
- * Tjedan (lab /transports `WeekBoard`): vehicles × Pon–Ned + „Bez datuma”, a chip per utovar / istovar with its kind
- * dot (✓ when finished), today tinted, ‹ › week.
+ * Week („Tjedan”, lab /transports `WeekBoard`): vehicles × Mon–Sun + „Bez datuma”, a chip per loading / unloading with
+ * its kind dot (✓ when finished), today tinted, ‹ › week.
  */
 export function WeekBoard({
   routes,

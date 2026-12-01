@@ -2,7 +2,7 @@ import { ENTITY_ICON } from '@/components/shared/entity-icons';
 import { PositionEnum } from '@/lib/api/employees';
 import type { IconType } from '@/ui';
 
-/** A link, or `upload`: opens the file picker for nalog PDFs (then Nalozi u pripremi). */
+/** A link, or `upload`: opens the file picker for shipment PDFs (then the „Nalozi u pripremi” drafts tab). */
 export type NavAction = { label: string; icon: IconType } & ({ href: string } | { upload: true });
 
 /** One sidebar item (DECISIONS §4, lab /dashboard app-sidebar.tsx). */
@@ -32,8 +32,8 @@ export type NavSection =
 const startsWith = (prefix: string) => (pathname: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 /**
- * Početna, Nalozi (+ „Novi nalog” on hover), Prijevozi, Flota (one item), Klijenti, Podvozari, Zaposlenici,
- * Analitika. No „Postavke” item: Postavke open from the company name (Tvrtka) and the user menu (Moj račun).
+ * Home, Shipments (+ „Novi nalog” on hover), Vehicle stops, Fleet (one item), Clients, Contractors, Employees,
+ * Analytics. No „Postavke” item: Settings open from the company name (Company) and the user menu (Account).
  */
 export const NAV: NavItem[] = [
   {
@@ -61,7 +61,7 @@ export const NAV: NavItem[] = [
     icon: 'IconTruckDelivery',
     match: startsWith('/dashboard/vehicle-stops'),
   },
-  // One item: the one-page Flota with type tabs (the old per-type URLs redirect there, next.config.mjs).
+  // One item: the one-page Fleet with type tabs (the old per-type URLs redirect there, next.config.mjs).
   { key: 'fleet', label: 'Flota', href: '/dashboard/fleet', icon: 'IconTruck', match: startsWith('/dashboard/fleet') },
   {
     key: 'clients',

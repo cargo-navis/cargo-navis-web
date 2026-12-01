@@ -1,11 +1,11 @@
 /**
- * Agency teret status, set by hand (labs /quick-look „Nalog: Agencijski”, /order-route, /order parts.tsx): one save path
- * for the Nalog detail's teret badge, the quick look (per teret and per stop) and the Nalozi row menu.
+ * Agency cargo status, set by hand (labs /quick-look „Nalog: Agencijski”, /order-route, /order parts.tsx): one save
+ * path for the Shipment detail's cargo badge, the quick look (per cargo and per stop) and the Shipments row menu.
  *
- * Saving: the per-cargo PATCH `/api/shipments/{id}/cargo/{cargoId}` through `useUpdateCargo` (Nalog detail's badge
+ * Saving: the per-cargo PATCH `/api/shipments/{id}/cargo/{cargoId}` through `useUpdateCargo` (Shipment detail's badge
  * menu since before the redesign), with only `{ id, loadStatus }`. The backend reads every other field as absent and
  * keeps it (FieldState), so it cannot touch other cargo or other fields — unlike the agency shipment PATCH, which
- * treats `cargo` as the full list and deletes what's missing. Several tereti (a stop) = one call per teret, in order.
+ * treats `cargo` as the full list and deletes what's missing. Several cargos (a stop) = one call per cargo, in order.
  */
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -38,7 +38,7 @@ export interface CargoStatusChange {
 const statusOf = (cargo: Cargo) => cargo.loadStatus ?? LoadStatus.NotYetLoaded;
 
 /**
- * `set(changes, toast?)`: saves the changed tereti one by one (unchanged ones are skipped), the list and the Nalog
+ * `set(changes, toast?)`: saves the changed cargos one by one (unchanged ones are skipped), the list and the Shipment
  * detail updated at once and rolled back (then refetched) if a call fails. Default toast „Status tereta: Utovaren”.
  */
 export function useSetCargoStatus(shipment: Pick<Shipment, 'id' | 'cargo'>) {
@@ -89,7 +89,7 @@ export function useSetCargoStatus(shipment: Pick<Shipment, 'id' | 'cargo'>) {
       setPending(true);
       try {
         for (const [index, change] of pending.entries()) {
-          // Only the id and the status: the per-cargo PATCH leaves every other field (and every other teret) as is.
+          // Only the id and the status: the per-cargo PATCH leaves every other field (and every other cargo) as is.
           await updateCargo({ id: change.cargoId, loadStatus: change.status });
           if (index < pending.length - 1) {
             // useUpdateCargo refetches after each call; a half-saved stop shouldn't flash in between.
@@ -103,7 +103,7 @@ export function useSetCargoStatus(shipment: Pick<Shipment, 'id' | 'cargo'>) {
         console.error(error);
         listSnapshot.forEach(([key, data]) => queryClient.setQueryData(key, data));
         queryClient.setQueryData(detailKey, detailSnapshot);
-        // Some tereti may have been saved before the failing one: show what the server has.
+        // Some cargos may have been saved before the failing one: show what the server has.
         void queryClient.invalidateQueries(listFilter);
         void queryClient.invalidateQueries({ queryKey: detailKey });
         showErrorToast({ title: 'Status tereta nije promijenjen', description: 'Pokušaj ponovno.' });
@@ -120,8 +120,8 @@ export function useSetCargoStatus(shipment: Pick<Shipment, 'id' | 'cargo'>) {
 /**
  * The status the dispatcher set by hand, coloured like the route (decided 2026-11-20): „Nije utovaren” grey, amber
  * „· rok prošao” once the date for the next step has passed without a mark, „Označeno: Utovaren” blue, „Označeno:
- * Istovaren” green. The „Označeno:” wording keeps it honest (set by hand, nobody tracks an agency nalog); no „Kasni”.
- * No who / when: the API doesn't keep them.
+ * Istovaren” green. The „Označeno:” wording keeps it honest (set by hand, nobody tracks an agency shipment); no
+ * „Kasni”. No who / when: the API doesn't keep them.
  */
 export function AgencyStatusBadge({ cargo, size }: { cargo: Cargo; size?: 'sm' }) {
   const status = statusOf(cargo);
@@ -142,7 +142,7 @@ export function AgencyStatusBadge({ cargo, size }: { cargo: Cargo; size?: 'sm' }
   );
 }
 
-/** One teret's menu: „Status tereta (ručno)” with the three states; the trigger is the caller's (badge, button). */
+/** One cargo's menu: „Status tereta (ručno)” with the three states; the trigger is the caller's (badge, button). */
 export function AgencyStatusMenu({
   shipment,
   cargo,
