@@ -34,7 +34,7 @@ const SECTIONS: { key: SettingsSection; label: string; hint: string; icon: IconT
 ];
 
 /**
- * Postavke (DECISIONS §5, lab /settings): one page with a side list Moj račun · Tvrtka (tabs above the content on
+ * Settings (DECISIONS §5, lab /settings): one page with a side list „Moj račun” · „Tvrtka” (tabs above the content on
  * phones), at /dashboard/settings/account and /dashboard/settings/company. Old URLs redirect (next.config.mjs).
  */
 export const SettingsPage = ({ section }: { section: SettingsSection }) => {

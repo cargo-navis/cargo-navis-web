@@ -1,10 +1,11 @@
 /**
- * ⋯ row menu of the Nalozi table and the same menu on right-click (lab /tables row-menu.tsx, decided on
- * /overlays/menus): Otvori (+ „Otvori u novom tabu” on right-click), Uredi, Kopiraj nalog, Obavijesti vozača (own
- * nalozi with a driver and unfinished stops; shared/notifyDrivers), Preuzmi PDF ▸ (per document, HR / EN), Status
- * fakture ▸, Obriši (AlertDialog). Vehicle / driver are assigned in their own cell.
- * Agency nalozi also get „Status tereta ▸” (lab /quick-look note): the hand-set teret status, per teret (T1, T2 … with
- * its places) or, with one teret, the three states directly — the same save as the Nalog detail (shared/cargoStatus).
+ * ⋯ row menu of the Shipments table and the same menu on right-click (lab /tables row-menu.tsx, decided on
+ * /overlays/menus): „Otvori” (+ „Otvori u novom tabu” on right-click), „Uredi”, „Kopiraj nalog”, „Obavijesti vozača”
+ * (own shipments with a driver and unfinished stops; shared/notifyDrivers), „Preuzmi PDF ▸” (per document, HR / EN),
+ * „Status fakture ▸”, „Obriši” (AlertDialog). Vehicle / driver are assigned in their own cell.
+ * Agency shipments also get „Status tereta ▸” (lab /quick-look note): the hand-set cargo status, per cargo (T1, T2 …
+ * with its places) or, with one cargo, the three states directly — the same save as the Shipment detail
+ * (shared/cargoStatus).
  */
 
 import { useRouter } from 'next/router';
@@ -118,7 +119,7 @@ function CargoStatusRadios({
   );
 }
 
-/** Agency: „Status tereta ▸” — one teret: the three states; several: a submenu per teret. */
+/** Agency: „Status tereta ▸” — one cargo: the three states; several: a submenu per cargo. */
 function CargoStatusSub({ parts: M, shipment }: { parts: typeof DROPDOWN; shipment: Shipment }) {
   const { set } = useSetCargoStatus(shipment);
   const onChange = (change: CargoStatusChange) => void set([change]);
@@ -299,7 +300,7 @@ function useDeleteConfirm(shipment: Shipment) {
   const { clientsById } = useLookups();
   const [open, setOpen] = React.useState(false);
   const clientName = shipment.clientId ? clientsById.get(shipment.clientId)?.name : undefined;
-  // Mounted only while asked: it holds this nalog's delete mutations.
+  // Mounted only while asked: it holds this shipment's delete mutations.
   const dialog = open ? (
     <DeleteShipmentDialog clientName={clientName} open={open} shipment={shipment} onOpenChange={setOpen} />
   ) : null;
@@ -316,7 +317,7 @@ export function RowMenu({ shipment }: { shipment: Shipment }) {
   const confirm = useDeleteConfirm(shipment);
   const notify = useNotifyDrivers(shipment, useClientName(shipment), 'row_menu');
   return (
-    // The row opens the nalog on click; nothing in here should.
+    // The row opens the shipment on click; nothing in here should.
     <div onClick={(event) => event.stopPropagation()}>
       <DropdownMenu>
         <DropdownMenuTrigger

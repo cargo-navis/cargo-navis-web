@@ -6,7 +6,7 @@ import type { VehicleStop } from '@/lib/api/vehicleStops.d';
 
 import { buildTodayStops, summarizeCargo } from './todayStops';
 
-const TODAY = new Date(2026, 5, 16, 9); // utorak 16.6.2026.
+const TODAY = new Date(2026, 5, 16, 9); // Tuesday 16.6.2026.
 
 const address = (postalCode: string, placeName: string, countryCode = 'HR') => ({
   streetName: 'Ulica 1',
@@ -120,7 +120,7 @@ describe('buildTodayStops', () => {
     expect(rows).toHaveLength(1);
   });
 
-  it('sums the tereti at one place into one row and splits different places', () => {
+  it('sums the cargos at one place into one row and splits different places', () => {
     const rows = buildTodayStops(
       [
         shipment('1', {
@@ -135,20 +135,20 @@ describe('buildTodayStops', () => {
       TODAY
     );
     expect(rows.map((row) => [row.id, row.place, row.countryCode, row.cargo])).toEqual([
-      ['1:utovar:HR|10000|Zagreb', '10000 Zagreb', 'HR', '20 pal · 10 t'],
-      ['1:utovar:HR|21000|Split', '21000 Split', 'HR', '10 pal · 5 t'],
-      ['1:utovar:SI|10000|Zagreb', '10000 Zagreb', 'SI', '10 pal · 5 t'],
+      ['1:loading:HR|10000|Zagreb', '10000 Zagreb', 'HR', '20 pal · 10 t'],
+      ['1:loading:HR|21000|Split', '21000 Split', 'HR', '10 pal · 5 t'],
+      ['1:loading:SI|10000|Zagreb', '10000 Zagreb', 'SI', '10 pal · 5 t'],
     ]);
   });
 
-  it('lists all utovari before the istovari', () => {
+  it('lists all loadings before the unloadings', () => {
     const rows = buildTodayStops(
       [shipment('1', { cargo: [unloading('a')] }), shipment('2', { cargo: [loading('b')] })],
       TODAY
     );
     expect(rows.map((row) => [row.orderNumber, row.kind])).toEqual([
-      ['2/2026', 'utovar'],
-      ['1/2026', 'istovar'],
+      ['2/2026', 'loading'],
+      ['1/2026', 'unloading'],
     ]);
   });
 
@@ -157,10 +157,10 @@ describe('buildTodayStops', () => {
       [shipment('1', { cargo: [loading('a', { loadingAddress: undefined as never })] })],
       TODAY
     );
-    expect(rows[0]).toMatchObject({ id: '1:utovar:||', place: '—', countryCode: undefined });
+    expect(rows[0]).toMatchObject({ id: '1:loading:||', place: '—', countryCode: undefined });
   });
 
-  it('copies the nalog fields', () => {
+  it('copies the shipment fields', () => {
     const [row] = buildTodayStops(
       [shipment('7', { clientId: 'c9', isAgency: true, transportContractorId: 'k1', cargo: [unloading('a')] })],
       TODAY
@@ -171,7 +171,7 @@ describe('buildTodayStops', () => {
       clientId: 'c9',
       isAgency: true,
       contractorId: 'k1',
-      kind: 'istovar',
+      kind: 'unloading',
       place: '1000 Ljubljana',
       countryCode: 'SI',
     });
@@ -191,12 +191,12 @@ describe('buildTodayStops', () => {
       TODAY
     );
     expect(rows.map((row) => [row.kind, row.vehicleId, row.driverId])).toEqual([
-      ['utovar', 'v1', 'd1'],
-      ['istovar', 'v2', undefined],
+      ['loading', 'v1', 'd1'],
+      ['unloading', 'v2', undefined],
     ]);
   });
 
-  it('is done only when every teret at the place is done', () => {
+  it('is done only when every cargo at the place is done', () => {
     const rows = buildTodayStops(
       [
         shipment('1', {
@@ -226,16 +226,16 @@ describe('buildTodayStops', () => {
   });
 
   it.each([
-    ['utovar', LoadStatus.NotYetLoaded, false],
-    ['utovar', LoadStatus.Loaded, true],
-    ['utovar', LoadStatus.Unloaded, true],
-    ['utovar', undefined, false],
-    ['istovar', LoadStatus.NotYetLoaded, false],
-    ['istovar', LoadStatus.Loaded, false],
-    ['istovar', LoadStatus.Unloaded, true],
+    ['loading', LoadStatus.NotYetLoaded, false],
+    ['loading', LoadStatus.Loaded, true],
+    ['loading', LoadStatus.Unloaded, true],
+    ['loading', undefined, false],
+    ['unloading', LoadStatus.NotYetLoaded, false],
+    ['unloading', LoadStatus.Loaded, false],
+    ['unloading', LoadStatus.Unloaded, true],
   ] as const)('without a stop, %s with %s is done: %s', (kind, loadStatus, done) => {
-    const teret = kind === 'utovar' ? loading('a', { loadStatus }) : unloading('a', { loadStatus });
-    const [row] = buildTodayStops([shipment('1', { isAgency: true, cargo: [teret] })], TODAY);
+    const todayCargo = kind === 'loading' ? loading('a', { loadStatus }) : unloading('a', { loadStatus });
+    const [row] = buildTodayStops([shipment('1', { isAgency: true, cargo: [todayCargo] })], TODAY);
     expect(row).toMatchObject({ kind, done, vehicleId: undefined, driverId: undefined });
   });
 
@@ -250,14 +250,14 @@ describe('buildTodayStops', () => {
       TODAY
     );
     expect(rows.map((row) => [row.shipmentId, row.kind, row.done])).toEqual([
-      ['2', 'utovar', false],
-      ['4', 'istovar', false],
-      ['1', 'utovar', true],
-      ['3', 'istovar', true],
+      ['2', 'loading', false],
+      ['4', 'unloading', false],
+      ['1', 'loading', true],
+      ['3', 'unloading', true],
     ]);
   });
 
-  it('keeps the last copy of a nalog from both queries', () => {
+  it('keeps the last copy of a shipment from both queries', () => {
     const before = shipment('1', { cargo: [loading('a')] });
     const after = shipment('1', { cargo: [loading('a', { loadStatus: LoadStatus.Loaded })] });
     const rows = buildTodayStops([before, after], TODAY);

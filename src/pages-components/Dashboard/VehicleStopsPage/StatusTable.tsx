@@ -15,7 +15,8 @@ import { StopLine } from './StopLine';
 
 const COLUMNS = 5;
 
-/** Tablica (default list view, lab /transports `StatusTable`): Vozilo / vozač · Sada · Sljedeće · Plan · Treba pažnju. */
+/** Table („Tablica”, default list view, lab /transports `StatusTable`): „Vozilo / vozač” · „Sada” · „Sljedeće” · „Plan” ·
+ * „Treba pažnju”. */
 export function StatusTable({
   routes,
   driverName,
@@ -123,7 +124,7 @@ export function StatusTable({
   );
 }
 
-/** „1 nije obaviješten · 2 nisu obaviještena · 5 nije obaviješteno” (utovari / istovari, masculine). */
+/** „1 nije obaviješten · 2 nisu obaviještena · 5 nije obaviješteno” (loadings / unloadings, masculine). */
 function notNotifiedLabel(count: number) {
   return pluralCount(count, ['nije obaviješten', 'nisu obaviještena', 'nije obaviješteno']);
 }

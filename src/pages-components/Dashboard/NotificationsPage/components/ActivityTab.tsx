@@ -55,7 +55,7 @@ function ActivityRow({
   );
 }
 
-/** „Aktivnost”: Sve / Nepročitane, „Označi sve pročitanim”, newest first by day; a click marks a row read. */
+/** „Aktivnost”: „Sve” / „Nepročitane”, „Označi sve pročitanim”, newest first by day; a click marks a row read. */
 export function ActivityTab({
   notifications,
   isError,

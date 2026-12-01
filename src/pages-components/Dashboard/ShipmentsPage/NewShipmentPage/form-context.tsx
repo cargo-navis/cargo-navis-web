@@ -8,17 +8,17 @@ import type { Client, Contractor } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Icon, type IconType } from '@/ui';
 
-import { type CargoValues, cleanNumberInput, fieldDomId, type NalogValues } from './values';
+import { type CargoValues, cleanNumberInput, fieldDomId, type ShipmentFormValues } from './values';
 
-/** The Nalog form's state, shared by its sections (lab /nalog-form `FormContext`). */
-export interface NalogFormApi {
-  values: NalogValues;
+/** The Shipment form's state, shared by its sections (lab /nalog-form `FormContext`). */
+export interface ShipmentFormApi {
+  values: ShipmentFormValues;
   tenantId: string;
   clients: Client[];
   contractors: Contractor[];
   /** Change top-level fields; `field` clears that field's ✦. */
-  set(patch: Partial<NalogValues>, field?: string): void;
-  /** Change one teret (LDM follows until typed); `field` clears that field's ✦. */
+  set(patch: Partial<ShipmentFormValues>, field?: string): void;
+  /** Change one cargo (LDM follows until typed); `field` clears that field's ✦. */
   setCargo(key: string, patch: Partial<CargoValues>, field?: string): void;
   /** The field's problem, once it was left (blur) or after a save attempt (DECISIONS §2). */
   errorOf(field: string): string | undefined;
@@ -30,19 +30,19 @@ export interface NalogFormApi {
   aiSource: 'emaila' | 'dokumenta';
 }
 
-const NalogFormContext = React.createContext<NalogFormApi | null>(null);
+const ShipmentFormContext = React.createContext<ShipmentFormApi | null>(null);
 
-export const NalogFormProvider = NalogFormContext.Provider;
+export const ShipmentFormProvider = ShipmentFormContext.Provider;
 
-export function useNalogForm() {
-  const context = React.useContext(NalogFormContext);
-  if (!context) throw new Error('useNalogForm must be used within the Nalog form');
+export function useShipmentForm() {
+  const context = React.useContext(ShipmentFormContext);
+  if (!context) throw new Error('useShipmentForm must be used within ShipmentFormProvider');
   return context;
 }
 
 /** ✦ = this value was read by AI from the draft (email or uploaded document); disappears once the field is changed. */
 export function AiMark({ field }: { field: string }) {
-  const { ai, aiSource } = useNalogForm();
+  const { ai, aiSource } = useShipmentForm();
   if (!ai.has(field)) return null;
   return (
     <Tooltip>

@@ -15,8 +15,8 @@ import {
 import { copyValue } from './parts';
 
 /**
- * Row actions (lab /partners `PartnerMenuItems`, DECISIONS §5): Otvori, Uredi, Novi nalog, Kopiraj porezni broj,
- * Obriši. The right-click menu adds „Otvori u novom tabu” (DECISIONS §2 Lists).
+ * Row actions (lab /partners `PartnerMenuItems`, DECISIONS §5): „Otvori”, „Uredi”, „Novi nalog”, „Kopiraj porezni
+ * broj”, „Obriši”. The right-click menu adds „Otvori u novom tabu” (DECISIONS §2 Lists).
  */
 export function PartnerMenuItems({
   kind,

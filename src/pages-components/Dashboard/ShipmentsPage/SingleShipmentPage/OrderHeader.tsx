@@ -1,7 +1,8 @@
 /**
- * Nalog header (lab /order parts.tsx OrderHeader, compact): ← Nalozi, the number (Sora) + violet „Agencijski”, client ·
- * Ref. klijenta · Podvozar · Kreirao; actions: Obavijesti vozača / Dodijeli vozilo (own nalozi; today's flows),
- * Preuzmi PDF ▾ (per document, HR / EN), Uredi (primary), ⋯ (Kopiraj nalog, Obriši nalog → AlertDialog).
+ * Shipment header (lab /order parts.tsx OrderHeader, compact): ← „Nalozi”, the number (Sora) + violet „Agencijski”,
+ * client · client's reference · contractor · created by; actions: „Obavijesti vozača” / „Dodijeli vozilo” (own
+ * shipments; today's flows), „Preuzmi PDF ▾” (per document, HR / EN), „Uredi” (primary), ⋯ („Kopiraj nalog”, „Obriši
+ * nalog” → AlertDialog).
  */
 
 import Link from 'next/link';
@@ -39,7 +40,7 @@ import { useNotifyDrivers } from '../shared/notifyDrivers';
 
 /**
  * Today's NotifyDriversButton (logic in shared/notifyDrivers): notifies the drivers of the unfinished stops; asks first
- * when they were notified. `compact` (the quick look's Vozač row): small „Obavijesti”, hidden without a driver.
+ * when they were notified. `compact` (the quick look's driver row): small „Obavijesti”, hidden without a driver.
  */
 export function NotifyDriversButton({
   shipment,

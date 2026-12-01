@@ -3,7 +3,7 @@ import type { Employee } from '@/lib/api/employees.d';
 import { type ExpiryState, getExpiryState } from '@/lib/utils/date';
 import { plural } from '@/lib/utils/plural';
 
-/** Lab /employees labels (Direktor, Menadžer, Disponent, Vozač), in the lab's order. */
+/** Lab /employees labels („Direktor”, „Menadžer”, „Disponent”, „Vozač”), in the lab's order. */
 export const POSITION_LABEL: Record<PositionEnum, string> = {
   [PositionEnum.Driver]: 'Vozač',
   [PositionEnum.Dispatcher]: 'Disponent',
@@ -29,7 +29,7 @@ export const hasWhatsApp = (employee: Pick<Employee, 'messageChannel'>) =>
   employee.messageChannel === MessageChannelEnum.WHATSAPP;
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Isprave i rokovi
+// Documents and deadlines
 // ---------------------------------------------------------------------------------------------------------------------
 
 type DateKey = {
@@ -106,12 +106,12 @@ export function deadlineCounts(employee: Employee) {
   };
 }
 
-/** „Isprave” is feminine: 1 istekla, 2–4 istekle, 5+ isteklo; istječe / istječu. */
+/** „Isprave” is feminine: 1 „istekla”, 2–4 „istekle”, 5+ „isteklo”; „istječe” / „istječu”. */
 export const expiredWord = (count: number) => plural(count, ['istekla', 'istekle', 'isteklo']);
 export const soonWord = (count: number) => plural(count, ['istječe', 'istječu', 'istječe']);
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Kategorije
+// Licence categories
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const LICENCES: DriverLicenceEnum[] = [

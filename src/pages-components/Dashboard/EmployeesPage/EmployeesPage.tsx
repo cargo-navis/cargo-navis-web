@@ -46,16 +46,21 @@ import {
   POSITION_LABEL,
   POSITION_ORDER,
 } from './employees';
-import { AppState, DeactivateDialog, EmployeeInitials, InviteDialog, IspraveSummary, LicenceCategories } from './parts';
+import {
+  AppState,
+  DeactivateDialog,
+  DocumentsSummary,
+  EmployeeInitials,
+  InviteDialog,
+  LicenceCategories,
+} from './parts';
 
 type Group = 'all' | 'drivers' | 'office';
-/** Tab in the URL (DECISIONS §3 Tabs): ?skupina=vozaci | ured. */
-const GROUP_PARAM: Record<Group, string | undefined> = { all: undefined, drivers: 'vozaci', office: 'ured' };
-const groupFromParam = (value: unknown): Group =>
-  value === 'vozaci' ? 'drivers' : value === 'ured' ? 'office' : 'all';
+/** Tab in the URL (DECISIONS §3 Tabs): ?group=drivers | office. */
+const groupFromParam = (value: unknown): Group => (value === 'drivers' || value === 'office' ? value : 'all');
 
 // Sorting: default = the order the API returns (as today); a header sorts, a third click goes back.
-type SortKey = 'name' | 'isprave' | 'kategorije' | 'aplikacija';
+type SortKey = 'name' | 'documents' | 'licenceCategories' | 'app';
 type Sort = { key: SortKey; dir: 'asc' | 'desc' } | null;
 
 const severity = (employee: Employee) => {
@@ -65,9 +70,9 @@ const severity = (employee: Employee) => {
 const COMPARE: Record<SortKey, (a: Employee, b: Employee) => number> = {
   name: (a, b) => a.lastName.localeCompare(b.lastName, 'hr') || a.firstName.localeCompare(b.firstName, 'hr'),
   // ascending = most urgent first (expired, then soon)
-  isprave: (a, b) => severity(b) - severity(a),
-  kategorije: (a, b) => highestLicenceRank(b) - highestLicenceRank(a),
-  aplikacija: (a, b) => Number(hasWhatsApp(b)) - Number(hasWhatsApp(a)),
+  documents: (a, b) => severity(b) - severity(a),
+  licenceCategories: (a, b) => highestLicenceRank(b) - highestLicenceRank(a),
+  app: (a, b) => Number(hasWhatsApp(b)) - Number(hasWhatsApp(a)),
 };
 
 const COLUMNS = 6;
@@ -171,9 +176,9 @@ function PositionBadges({ employee }: { employee: Employee }) {
 }
 
 /**
- * Zaposlenici (lab /employees „Popis”, DECISIONS §5): small neutral initials, tabs Svi · Vozači · Ured, deactivated
- * hidden behind „Prikaži deaktivirane” (dimmed), columns Kategorije · Isprave · Aplikacija (sortable). First use: you
- * („Ti”) + „Dodaj prve vozače”.
+ * Employees (lab /employees „Popis”, DECISIONS §5): small neutral initials, tabs „Svi” · „Vozači” · „Ured”, deactivated
+ * hidden behind „Prikaži deaktivirane” (dimmed), columns „Kategorije” · „Isprave” · „Aplikacija” (sortable). First use:
+ * you („Ti”) + „Dodaj prve vozače”.
  */
 export const EmployeesPage = () => {
   const router = useRouter();
@@ -185,7 +190,7 @@ export const EmployeesPage = () => {
   const [toDeactivate, setToDeactivate] = React.useState<Employee | null>(null);
   const [toInvite, setToInvite] = React.useState<Employee | null>(null);
   const showFetching = useDelayedFlag(isFetching && !isLoading);
-  const group = groupFromParam(router.query.skupina);
+  const group = groupFromParam(router.query.group);
   const all = React.useMemo(() => data ?? [], [data]);
   useScrollRestoration('employees', { isReady: all.length > 0 });
 
@@ -208,11 +213,12 @@ export const EmployeesPage = () => {
   };
 
   function setGroup(next: Group) {
-    const { skupina: _skupina, ...rest } = router.query;
-    const param = GROUP_PARAM[next];
-    void router.replace({ pathname: router.pathname, query: param ? { ...rest, skupina: param } : rest }, undefined, {
-      shallow: true,
-    });
+    const { group: _group, ...rest } = router.query;
+    void router.replace(
+      { pathname: router.pathname, query: next === 'all' ? rest : { ...rest, group: next } },
+      undefined,
+      { shallow: true }
+    );
   }
 
   function open(employee: Employee, event: React.MouseEvent) {
@@ -283,7 +289,7 @@ export const EmployeesPage = () => {
         <LicenceCategories adr={!!employee.adrExpiryDate} licences={employee.driverLicenceCategories} size="sm" />
       </TableCell>
       <TableCell className="py-3">
-        <IspraveSummary employee={employee} />
+        <DocumentsSummary employee={employee} />
       </TableCell>
       <TableCell className="py-3">
         <AppState employee={employee} />
@@ -447,9 +453,9 @@ export const EmployeesPage = () => {
               <TableRow className="bg-muted hover:bg-muted">
                 <SortHead label="Zaposlenik" sort={sort} sortKey="name" onSort={setSort} />
                 <TableHead>Telefon</TableHead>
-                <SortHead label="Kategorije" sort={sort} sortKey="kategorije" onSort={setSort} />
-                <SortHead label="Isprave" sort={sort} sortKey="isprave" onSort={setSort} />
-                <SortHead label="Aplikacija" sort={sort} sortKey="aplikacija" onSort={setSort} />
+                <SortHead label="Kategorije" sort={sort} sortKey="licenceCategories" onSort={setSort} />
+                <SortHead label="Isprave" sort={sort} sortKey="documents" onSort={setSort} />
+                <SortHead label="Aplikacija" sort={sort} sortKey="app" onSort={setSort} />
                 <TableHead>
                   <span className="sr-only">Akcije</span>
                 </TableHead>
@@ -466,7 +472,7 @@ export const EmployeesPage = () => {
 };
 
 /**
- * First use (lab /employees `FirstUse`). Zaposlenici is never truly empty — the person who signed up is an employee —
+ * First use (lab /employees `FirstUse`). Employees is never truly empty — the person who signed up is an employee —
  * so the list shows them („Ti”) and, under it, what to do first.
  */
 function FirstUse({ employees, currentUserId }: { employees: Employee[]; currentUserId?: string }) {
@@ -533,12 +539,12 @@ function FirstUse({ employees, currentUserId }: { employees: Employee[]; current
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent className="flex-row justify-center">
-            <Button nativeButton={false} render={<Link href="/dashboard/employees/new?pozicija=vozac" />}>
+            <Button nativeButton={false} render={<Link href="/dashboard/employees/new?position=driver" />}>
               <Icon data-icon="inline-start" icon="IconPlus" size="s" /> Dodaj vozača
             </Button>
             <Button
               nativeButton={false}
-              render={<Link href="/dashboard/employees/new?pozicija=ured" />}
+              render={<Link href="/dashboard/employees/new?position=office" />}
               variant="outline"
             >
               Dodaj nekoga iz ureda

@@ -12,8 +12,9 @@ import { isValidEmail, normalizeEmail, NOTIFICATION_EMAIL_LIMIT } from '@/lib/ut
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 import { Icon } from '@/ui';
 
-/** The two groups (lab /client-contacts A). Emails always go out by themselves when the driver confirms utovar or
- * istovar; `alwaysNotify` only says whether the address is put on every new nalog or offered there as a suggestion. */
+/** The two groups (lab /client-contacts A). Emails always go out by themselves when the driver confirms loading or
+ * unloading; `alwaysNotify` only says whether the address is put on every new shipment or offered there as a
+ * suggestion. */
 const GROUPS = [
   {
     alwaysNotify: true,

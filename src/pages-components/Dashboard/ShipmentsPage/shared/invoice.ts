@@ -10,10 +10,10 @@ export const INVOICE_STATUSES = [InvoiceStatus.NotSent, InvoiceStatus.Sent, Invo
 export { INVOICE_STATUS_LABEL };
 
 /**
- * What the invoice column / Faktura panel say about a nalog (lab /invoice „B, amber”): the status and the one detail
+ * What the invoice column / invoice panel say about a shipment (lab /invoice „B, amber”): the status and the one detail
  * that matters now. From the API: `invoiceStatus`, `invoiceStatusUpdatedAt` (= invoiced / paid on), `isInvoiceOverdue`,
  * the client's `termsOfPayment` (due date = invoiced + terms, as today's „Dospjelo”) and, for „time to invoice”, when
- * the last unloading was confirmed (vehicle stops; agency nalozi have none, so they never turn urgent).
+ * the last unloading was confirmed (vehicle stops; agency shipments have none, so they never turn urgent).
  */
 export interface InvoiceInfo {
   status: InvoiceStatus;

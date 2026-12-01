@@ -4,7 +4,7 @@ import { getCargoLabel } from '@/lib/utils/cargo';
 
 import { buildAddressKey } from './addressHelpers';
 
-/** A teret on the form: enough to show „#2041/2026 Podravka d.d. · 33 x EUR paleta” and send its id. */
+/** A cargo on the form: enough to show „#2041/2026 Podravka d.d. · 33 x EUR paleta” and send its id. */
 export interface FormCargo {
   id: string;
   shipment: VehicleStopCargoShipment | null;
@@ -20,7 +20,7 @@ export interface FormPostalCode {
 
 /** Today's stop form (VehicleStopForm) as plain values. */
 export interface StopFormValues {
-  /** Search over the addresses of active nalozi, or type a custom one. */
+  /** Search over the addresses of active shipments, or type a custom one. */
   addressMode: 'search' | 'custom';
   /** The picked search option (shipment + postal code). */
   addressKey: string | null;

@@ -1,12 +1,12 @@
 /**
- * Dodijeli vozilo (DECISIONS §5, lab /assign) — a page instead of today's AssignVehicleModal + SelectDriverDialog +
- * NotifyDriversDialog: /dashboard/shipments/[id]/assign, `?created=1` right after „Kreiraj nalog” (Korak 2 od 2, with
- * „Preskoči”), else from Nalog detail („Odustani”). Left: the nalog and its utovari / istovari with prefilled, editable
- * dates (one stop per address and day, see assignStops.ts). Right: the vehicle dropdown (where it will be on the
- * loading day, what it already has on these days; vehicles without conflicts first), the driver (required when the
- * vehicle has none — KAN-145 `driverId`), and the vehicle's vertical route with the new stops. Sticky bar: vehicle ·
- * driver, „Obavijesti vozača”, Preskoči / Odustani, „Dodijeli KC 123-AB”. Same calls as today: assignShipmentToVehicle,
- * then notifyShipmentDrivers when asked to. Capacity check and trailer: later.
+ * Assign vehicle (DECISIONS §5, lab /assign) — a page instead of today's AssignVehicleModal + SelectDriverDialog +
+ * NotifyDriversDialog: /dashboard/shipments/[id]/assign, `?created=1` right after „Kreiraj nalog” („Korak 2 od 2”, with
+ * „Preskoči”), else from the shipment detail („Odustani”). Left: the shipment and its loadings / unloadings with
+ * prefilled, editable dates (one stop per address and day, see assignStops.ts). Right: the vehicle dropdown (where it
+ * will be on the loading day, what it already has on these days; vehicles without conflicts first), the driver
+ * (required when the vehicle has none — KAN-145 `driverId`), and the vehicle's vertical route with the new stops.
+ * Sticky bar: vehicle · driver, „Obavijesti vozača”, „Preskoči” / „Odustani”, „Dodijeli KC 123-AB”. Same calls as
+ * today: assignShipmentToVehicle, then notifyShipmentDrivers when asked to. Capacity check and trailer: later.
  */
 
 import dayjs from 'dayjs';
@@ -49,7 +49,7 @@ import {
   defaultStopDates,
   stopDateErrors,
 } from '../list/assignStops';
-import { NalogFormHeader, NalogFormProblem } from '../NewShipmentPage/NalogFormLayout';
+import { ShipmentFormHeader, ShipmentFormProblem } from '../NewShipmentPage/ShipmentFormLayout';
 import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
 import { type ShipmentLookups, useShipmentLookups } from '../shared/lookups';
@@ -59,7 +59,7 @@ import { RoutePanel } from './RoutePanel';
 
 /**
  * The backend ignores the limit (every unfinished stop + the last 5 finished ones per vehicle); 20 = the same query as
- * Prijevozi, so the two pages share one cached call.
+ * Vehicle stops, so the two pages share one cached call.
  */
 const STOPS_PER_VEHICLE = 20;
 
@@ -71,8 +71,8 @@ export const AssignVehiclePage = () => {
   const lookups = useShipmentLookups();
   const orderNumber = shipment?.orderNumber;
 
-  // Decided once, from the first loaded nalog: after assigning, its refetch has vehicle stops, and the page must stay
-  // on the assign content while it notifies and navigates away.
+  // Decided once, from the first loaded shipment: after assigning, its refetch has vehicle stops, and the page must
+  // stay on the assign content while it notifies and navigates away.
   const [status, setStatus] = React.useState<{ id: string; value: AssignStatus } | null>(null);
   if (shipment && status?.id !== shipment.id) setStatus({ id: shipment.id, value: assignStatusOf(shipment) });
 
@@ -80,7 +80,7 @@ export const AssignVehiclePage = () => {
   if (shipment && status?.id === shipment.id && !lookups.isLoading) {
     if (status.value === 'agency') {
       content = (
-        <NalogFormProblem
+        <ShipmentFormProblem
           backHref={shipmentHref(shipment.id)}
           backLabel="Natrag na nalog"
           description="Agencijski nalog vozi podvozar, vozilo mu se ne dodjeljuje."
@@ -90,7 +90,7 @@ export const AssignVehiclePage = () => {
       );
     } else if (status.value === 'assigned') {
       content = (
-        <NalogFormProblem
+        <ShipmentFormProblem
           backHref={shipmentHref(shipment.id)}
           backLabel="Natrag na nalog"
           description="Utovari i istovari ovog naloga već su na ruti vozila. Promijeni ih na nalogu ili u Prijevozima."
@@ -100,7 +100,7 @@ export const AssignVehiclePage = () => {
       );
     } else if (status.value === 'empty') {
       content = (
-        <NalogFormProblem
+        <ShipmentFormProblem
           backHref={shipmentHref(shipment.id)}
           backLabel="Natrag na nalog"
           description="Dodaj teret s utovarom i istovarom, pa dodijeli vozilo."
@@ -115,7 +115,7 @@ export const AssignVehiclePage = () => {
     content = <EntityNotFound kind="shipment" />;
   } else if (isError) {
     content = (
-      <NalogFormProblem
+      <ShipmentFormProblem
         backHref="/dashboard/shipments"
         backLabel="Nalozi"
         danger
@@ -199,9 +199,9 @@ function AssignContent({
     date: dates[stop.key] ?? null,
   }));
 
-  // Every vehicle that can drive a nalog (today's modal listed only those the stops call returned).
+  // Every vehicle that can drive a shipment (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
-    // Without this nalog's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
+    // Without this shipment's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
     // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
     const isOwn = (stop: VehicleStop) =>
       [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
@@ -223,8 +223,9 @@ function AssignContent({
   const row = rows.find((item) => item.vehicle.id === vehicleId);
   const driver = driverId ? employeesById.get(driverId) : undefined;
   const missingDates = assignStops.filter((stop) => !dates[stop.key]);
-  // An istovar dated before its utovar: both stops are wrong, the message shows right away on the one changed last
-  // (the other keeps its hint with the bound). Prefilled dates already in the wrong order: on the istovar, as the form.
+  // An unloading dated before its loading: both stops are wrong, the message shows right away on the one changed last
+  // (the other keeps its hint with the bound). Prefilled dates already in the wrong order: on the unloading, as the
+  // form.
   const dateErrors = stopDateErrors(assignStops, dates);
   const wrongDates = assignStops.filter((stop) => dateErrors[stop.key]);
   const shownDateError = (stop: AssignStop) => {
@@ -299,7 +300,7 @@ function AssignContent({
         showErrorToast({ title: 'Greška prilikom slanja obavijesti', description: 'Pokušaj ponovno s naloga.' });
       }
     }
-    // Moves on either way: the nalog is assigned, the driver can still be notified from it (today).
+    // Moves on either way: the shipment is assigned, the driver can still be notified from it (today).
     leave(`/dashboard/vehicle-stops/${row.vehicle.id}`);
   }
 
@@ -307,7 +308,7 @@ function AssignContent({
 
   return (
     <div className="flex flex-col gap-5">
-      <NalogFormHeader
+      <ShipmentFormHeader
         backHref={shipmentHref(shipment.id)}
         backLabel={`Nalog #${shipment.orderNumber}`}
         title="Dodijeli vozilo"
@@ -444,7 +445,7 @@ function cargoSummary(shipment: Shipment) {
   return `${count} ${plural(count, ['teret', 'tereta', 'tereta'])} · ${formatNumber(ldm, 2)} LDM · ${formatKg(weight)}`;
 }
 
-/** „Teret 1, Teret 2” (only with more than one teret). */
+/** „Teret 1, Teret 2” (only with more than one cargo). */
 function cargoLabel(stop: AssignStop, cargoIndex: Map<string, number>) {
   if (cargoIndex.size < 2) return undefined;
   const ids = [...new Set([...stop.loadingCargoIds, ...stop.unloadingCargoIds])];
@@ -461,7 +462,7 @@ function StopRow({
 }: {
   stop: AssignStop;
   date: string | null;
-  /** The other side's date this one can't cross (dot in the calendar, hint below), as in the nalog form. */
+  /** The other side's date this one can't cross (dot in the calendar, hint below), as in the shipment form. */
   bound?: { kind: StopKind; date: string };
   cargoLabel?: string;
   error?: string;
@@ -491,7 +492,7 @@ function StopRow({
           </span>
         </span>
       </span>
-      {/* Prefilled from the tereti's dates at this address on this day; change it here if needed. */}
+      {/* Prefilled from cargos' dates at this address on this day; change it here if needed. */}
       <DatePicker
         id={`assign-date-${stop.key}`}
         invalid={!!error}

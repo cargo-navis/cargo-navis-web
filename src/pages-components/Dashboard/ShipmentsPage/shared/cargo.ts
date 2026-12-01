@@ -47,7 +47,7 @@ export function cargoTotals(cargos: Cargo[]) {
   };
 }
 
-/** Second line of the Teret cell: „14 pal”, one piece's dimensions, „3 kom”, or „10 pal + 1 kom”. */
+/** Second line of the cargo cell: „14 pal”, one piece's dimensions, „3 kom”, or „10 pal + 1 kom”. */
 export function cargoContentsLabel(cargos: Cargo[]) {
   const { pallets } = cargoTotals(cargos);
   const custom = cargos.filter(isCustomCargo);
@@ -69,9 +69,9 @@ export const CARGO_STATUS_LABEL: Record<LoadStatus, string> = {
 export const LOAD_STATUSES = [LoadStatus.NotYetLoaded, LoadStatus.Loaded, LoadStatus.Unloaded] as const;
 
 /**
- * Agency teret status (lab /order parts.tsx AGENCY_STATUS, decided 2026-11-19): nobody reports progress on an agency
- * nalog (no vehicle, no driver app, the podvozar reports nothing), so the only status is the one the dispatcher sets
- * by hand. Worded as a state of the teret, never as tracking.
+ * Agency cargo status (lab /order parts.tsx AGENCY_STATUS, decided 2026-11-19): nobody reports progress on an agency
+ * shipment (no vehicle, no driver app, the contractor reports nothing), so the only status is the one the dispatcher
+ * sets by hand. Worded as a state of the cargo, never as tracking.
  */
 export const AGENCY_STATUS_LABEL: Record<LoadStatus, string> = {
   [LoadStatus.NotYetLoaded]: 'Nije utovaren',
@@ -79,7 +79,7 @@ export const AGENCY_STATUS_LABEL: Record<LoadStatus, string> = {
   [LoadStatus.Unloaded]: 'Istovaren',
 };
 
-/** „Nije utovaren” / „Označeno: Utovaren” / „Označeno: Istovaren” — the agency teret badge. */
+/** „Nije utovaren” / „Označeno: Utovaren” / „Označeno: Istovaren” — the agency cargo badge. */
 export const agencyStatusBadgeLabel = (status: LoadStatus) =>
   status === LoadStatus.NotYetLoaded ? AGENCY_STATUS_LABEL[status] : `Označeno: ${AGENCY_STATUS_LABEL[status]}`;
 

@@ -42,12 +42,13 @@ import { type SameDayOrder, StopCard, type StopCardHandlers } from './StopCard';
 import { StopSheet, type StopSheetTarget } from './StopSheet';
 
 /**
- * Ruta of one vehicle (DECISIONS §5 Prijevozi, lab /transports `RouteView`): today's order — newest first — with runs of
- * the same driver drawn as avatar + side bar in the driver's colour (name + „Promijeni”; red dashed „Bez vozača” +
- * „Dodijeli vozača” when none), a „Danas” line, earlier finished ones folded away, cards with inline date edit and a ⋯
- * menu, the stop form in a side sheet. `?highlight=<stopId>` scrolls to a stop and rings it. 2+ unfinished stops on
- * one date (or all undated ones) sit in an „Isti dan” box in driving order, numbered, with „Pomakni prije / kasnije”
- * (lab /transports, decided 2026-11-21; replaces drag-and-drop — the backend only reorders within a date anyway).
+ * Route of one vehicle (DECISIONS §5 „Prijevozi”, lab /transports `RouteView`): today's order — newest first — with
+ * runs of the same driver drawn as avatar + side bar in the driver's colour (name + „Promijeni”; red dashed „Bez
+ * vozača” + „Dodijeli vozača” when none), a „Danas” line, earlier finished ones folded away, cards with inline date
+ * edit and a ⋯ menu, the stop form in a side sheet. `?highlight=<stopId>` scrolls to a stop and rings it. 2+ unfinished
+ * stops on one date (or all undated ones) sit in an „Isti dan” box in driving order, numbered, with „Pomakni prije /
+ * kasnije” (lab /transports, decided 2026-11-21; replaces drag-and-drop — the backend only reorders within a date
+ * anyway).
  */
 /**
  * Hidden until the redesign is released (user 2026-11-23): the „Promijeni” popover next to each driver run (change the

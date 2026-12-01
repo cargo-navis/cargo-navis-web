@@ -16,10 +16,10 @@ import { MoneyStrip } from '@/pages-components/Dashboard/Partners/PartnerDetail'
 import { formatEuro } from '@/pages-components/Dashboard/Partners/parts';
 import { Icon } from '@/ui';
 
-const NALOZI = ['nalog', 'naloga', 'naloga'] as const;
+const SHIPMENT_FORMS = ['nalog', 'naloga', 'naloga'] as const;
 const RECENT_COUNT = 5;
 
-/** „Koprivnica → München +1”: first utovar → first istovar, + the other istovar places. */
+/** „Koprivnica → München +1”: first loading → first unloading, + the other unloading places. */
 export function routeOf(shipment: Shipment) {
   const from = shipment.cargo[0]?.loadingAddress?.placeName;
   const to = [...new Set(shipment.cargo.map((cargo) => cargo.unloadingAddress?.placeName).filter(Boolean))];
@@ -27,7 +27,7 @@ export function routeOf(shipment: Shipment) {
   return to.length > 1 ? `${route} +${to.length - 1}` : route;
 }
 
-/** Earliest utovar date (falls back to when the nalog was made). */
+/** Earliest loading date (falls back to when the shipment was made). */
 export function dateOf(shipment: Shipment) {
   const dates = shipment.cargo
     .map((cargo) => cargo.loadingReadyDate)
@@ -37,7 +37,7 @@ export function dateOf(shipment: Shipment) {
 }
 
 /**
- * Money strip of a client (lab /partners `MONEY.client`): unpaid and late as nalog counts (today's getShipments
+ * Money strip of a client (lab /partners `MONEY.client`): unpaid and late as shipment counts (today's getShipments
  * filters; the € amounts need the backend), and this year's total from getClientsAnalytics.
  */
 export function ClientMoney({ clientId }: { clientId: string }) {
@@ -54,14 +54,14 @@ export function ClientMoney({ clientId }: { clientId: string }) {
       items={[
         {
           label: 'Fakturirano, neplaćeno',
-          value: pluralCount(unpaid.data?.totalElements ?? 0, NALOZI),
+          value: pluralCount(unpaid.data?.totalElements ?? 0, SHIPMENT_FORMS),
           detail: 'čeka uplatu',
           error: unpaid.isError && !unpaid.data,
           onRetry: () => void unpaid.refetch(),
         },
         {
           label: 'Kasni s plaćanjem',
-          value: pluralCount(lateCount, NALOZI),
+          value: pluralCount(lateCount, SHIPMENT_FORMS),
           detail: 'prošlo dospijeće',
           tone: lateCount > 0 ? 'text-destructive' : undefined,
           error: late.isError && !late.data,
@@ -70,7 +70,7 @@ export function ClientMoney({ clientId }: { clientId: string }) {
         {
           label: `Ukupno ${year}.`,
           value: formatEuro(total?.totalPrice ?? 0),
-          detail: pluralCount(total?.shipmentCount ?? 0, NALOZI),
+          detail: pluralCount(total?.shipmentCount ?? 0, SHIPMENT_FORMS),
           error: analytics.isError && !analytics.data,
           onRetry: () => void analytics.refetch(),
         },
@@ -79,7 +79,10 @@ export function ClientMoney({ clientId }: { clientId: string }) {
   );
 }
 
-/** The client's latest nalozi (lab /partners „Nalozi” panel) with invoice pills; „Svi nalozi” opens Nalozi filtered. */
+/**
+ * The client's latest shipments (lab /partners „Nalozi” panel) with invoice pills; „Svi nalozi” opens Shipments
+ * filtered.
+ */
 export function ClientOrders({ clientId }: { clientId: string }) {
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useShipments({ params: { clientId, page: 1, size: RECENT_COUNT } });

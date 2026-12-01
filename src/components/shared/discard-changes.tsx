@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 /**
- * Dialogs and sheets with a form (DECISIONS §3 Dialog): outside click / Esc / Odustani close at once when nothing was
+ * Dialogs and sheets with a form (DECISIONS §3 Dialog): outside click / Esc / „Odustani” close at once when nothing was
  * typed, and ask „Odbaciti promjene?” when the form is dirty (the one allowed dialog-on-dialog). Lab /overlays/dialog.
  *
  *   const guard = useDiscardGuard({ dirty: form.formState.isDirty, onClose: () => setOpen(false) });

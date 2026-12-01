@@ -12,7 +12,7 @@ import { EmployeeForm } from '@/pages-components/Dashboard/NewEmployeePage/Emplo
 import { PhoneBackLink } from '@/pages-components/Dashboard/Partners/PartnerDetail';
 import { Icon } from '@/ui';
 
-/** Uredi zaposlenika (lab /employees „Uredi”). */
+/** Edit employee (lab /employees „Uredi”). */
 export const EditEmployeePage = () => {
   const router = useRouter();
   const id = router.query.id as string | undefined;

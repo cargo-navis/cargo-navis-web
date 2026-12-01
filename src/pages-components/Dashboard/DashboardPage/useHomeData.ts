@@ -43,8 +43,9 @@ export function useLookups() {
 export type Lookups = ReturnType<typeof useLookups>;
 
 /**
- * Today's utovari and istovari: every nalog with a teret loading or unloading today (`activityDate`, the backend's
- * utovar-OR-istovar filter; one teret may load and another unload, buildTodayStops picks the stops of today).
+ * Today's loadings and unloadings: every shipment with a cargo loading or unloading today (`activityDate`, the
+ * backend's loading-OR-unloading filter; one cargo may load and another unload, buildTodayStops picks the stops of
+ * today).
  */
 export function useTodayStops(today: Date) {
   const day = dayjs(today).format(ISO);
@@ -76,7 +77,7 @@ export function useCounts() {
   };
 }
 
-/** Nalozi per day for the last 7 days incl. today (rolling, so it's never an empty Monday) and the 7 before. */
+/** Shipments per day for the last 7 days incl. today (rolling, so it's never an empty Monday) and the 7 before. */
 export function useLastSevenDays(today: Date) {
   const day = dayjs(today);
   const current = useShipmentAnalytics({

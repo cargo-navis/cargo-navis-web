@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils';
 import { Icon } from '@/ui';
 
 /**
- * Invoice status pill (lab /tables invoice-cell.tsx „B, amber”, /partners): Nefakturiran amber (stronger amber + ⚠ once
- * unloaded ≥ 7 days ago = time to invoice), Fakturiran blue, „Kasni N d” red when payment is late, Plaćen green.
- * Red is reserved for late payment. Presentational: pass what the page knows (the API has `isInvoiceOverdue`, no
+ * Invoice status pill (lab /tables invoice-cell.tsx „B, amber”, /partners): „Nefakturiran” amber (stronger amber + ⚠
+ * once unloaded ≥ 7 days ago = time to invoice), „Fakturiran” blue, „Kasni N d” red when payment is late, „Plaćen”
+ * green. Red is reserved for late payment. Presentational: pass what the page knows (the API has `isInvoiceOverdue`, no
  * due date yet, so `daysPastDue` is optional).
  */
 

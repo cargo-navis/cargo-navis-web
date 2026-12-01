@@ -40,7 +40,7 @@ const fields = (overrides: Partial<ShipmentFields> = {}): ShipmentFields => ({
 
 const cargoOf = (item: Cargo) => transformFormDataToPayload(fields({ cargo: [item] })).cargo[0];
 
-describe('transformFormDataToPayload · nalog', () => {
+describe('transformFormDataToPayload · shipment', () => {
   it('sends only the fields the form has', () => {
     expect(transformFormDataToPayload({} as ShipmentFields)).toEqual({});
     expect(transformFormDataToPayload(fields({ cargo: undefined as never }))).toEqual({
@@ -63,7 +63,7 @@ describe('transformFormDataToPayload · nalog', () => {
     expect(payload.notificationEmails).toEqual([]);
   });
 
-  it('an own nalog never sends „Napomena za podvozara”', () => {
+  it('an own shipment never sends „Napomena za podvozara”', () => {
     expect(transformFormDataToPayload(fields({ externalNote: 'Carina Ingolstadt' }))).not.toHaveProperty(
       'externalNote'
     );
@@ -181,7 +181,7 @@ describe('transformFormDataToPayload · cargo', () => {
 });
 
 describe('transformFormDataToAgencyPayload', () => {
-  it('sends the podvozar and its price on top of the nalog', () => {
+  it('sends the contractor and its price on top of the shipment', () => {
     expect(
       transformFormDataToAgencyPayload(fields({ isAgency: true, transportContractorId: 'k1', agencyPrice: 1520.5 }), {
         draftId: 'd1',
@@ -195,7 +195,7 @@ describe('transformFormDataToAgencyPayload', () => {
     });
   });
 
-  it('renames the podvozar price, no agency flags', () => {
+  it('renames the contractor price, no agency flags', () => {
     const payload = transformFormDataToAgencyPayload(fields({ isAgency: true, agencyPrice: 900 }));
     expect(payload.contractorPrice).toBe(900);
     expect(payload).not.toHaveProperty('agencyPrice');

@@ -9,7 +9,7 @@ import { formatDateShort } from '@/lib/utils/date';
 
 import { isDone, kindsOf, placeOnly } from './stops';
 
-/** UTOVAR / ISTOVAR in their colours (both for a stop that does both); grey when finished or `muted`. */
+/** „UTOVAR” / „ISTOVAR” in their colours (both for a stop that does both); grey when finished or `muted`. */
 export function StopKinds({ stop, muted, className }: { stop: VehicleStop; muted?: boolean; className?: string }) {
   const kinds = kindsOf(stop);
   if (kinds.length === 0) return null;

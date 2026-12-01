@@ -1,8 +1,8 @@
 /**
- * „Nalozi u pripremi” (today's DraftsTab, new look): uploaded PDFs the AI reads into a nalog. Datoteka (click = the
- * extracted text), Status, Kreirano, and Otvori dokument / Kreiraj nalog / Obriši (AlertDialog). `?highlight=<id>`
- * scrolls to a draft and flashes it. While a PDF is being read: „Osvježi” on its row (2026-11-27), and the list reloads
- * itself (useShipmentDrafts polls; the push notification reloads it too).
+ * „Nalozi u pripremi” (today's DraftsTab, new look): uploaded PDFs the AI reads into a shipment. „Datoteka” (click =
+ * the extracted text), „Status”, „Kreirano”, and „Otvori dokument” / „Kreiraj nalog” / „Obriši” (AlertDialog).
+ * `?highlight=<id>` scrolls to a draft and flashes it. While a PDF is being read: „Osvježi” on its row (2026-11-27),
+ * and the list reloads itself (useShipmentDrafts polls; the push notification reloads it too).
  */
 
 import { useRouter } from 'next/router';

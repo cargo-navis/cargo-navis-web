@@ -25,9 +25,9 @@ interface Group {
 }
 
 /**
- * „Dodaj teret” inside the stop sheet (replaces today's CargoSelectDrawer, a second panel over the form): the tereti
- * not yet on a vehicle, grouped per nalog, searchable by nalog / klijent / adresa / opis; a click on the nalog picks all
- * of its tereti. Shown in place of the form, so there's never a panel on a panel.
+ * „Dodaj teret” inside the stop sheet (replaces today's CargoSelectDrawer, a second panel over the form): the cargos
+ * not yet on a vehicle, grouped per shipment, searchable by shipment / client / address / description; a click on the
+ * shipment picks all of its cargos. Shown in place of the form, so there's never a panel on a panel.
  */
 export function CargoPicker({
   kind,

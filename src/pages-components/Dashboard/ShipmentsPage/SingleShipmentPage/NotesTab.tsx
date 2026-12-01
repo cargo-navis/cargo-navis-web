@@ -1,6 +1,7 @@
 /**
- * Napomene (lab /order NotesPanel): „Napomena” (internal: seen by the whole company in the app, never on a PDF) and „Napomena za podvozara” (agency only, printed
- * on the podvozar's PDF), each with ✎ or „+ Dodaj napomenu”, edited in a dialog (max 255 characters, empty = removed).
+ * Notes tab (lab /order NotesPanel): „Napomena” (internal: seen by the whole company in the app, never on a PDF) and
+ * „Napomena za podvozara” (agency only, printed on the contractor's PDF), each with ✎ or „+ Dodaj napomenu”, edited in
+ * a dialog (max 255 characters, empty = removed).
  */
 
 import * as React from 'react';
@@ -43,7 +44,7 @@ const NOTE: Record<NoteType, { title: string; hint: string; icon: IconType; fiel
     external: {
       title: 'Napomena za podvozara',
       hint: 'Ispisuje se na PDF-u „Nalog za podvozara”.',
-      // The podvozar's icon everywhere (shared/entity-icons).
+      // The contractor's icon everywhere (shared/entity-icons).
       icon: ENTITY_ICON.contractor,
       field: 'externalNote',
     },
@@ -68,8 +69,8 @@ function NoteDialog({ shipment, type, onClose }: { shipment: Shipment; type: Not
     setIsSaving(true);
     try {
       const note = value.trim() || null;
-      // An agency nalog is patched through its own resource; the backend keeps externalNote on the outgoing order (the
-      // podvozar's PDF).
+      // An agency shipment is patched through its own resource; the backend keeps externalNote on the outgoing order
+      // (the contractor's PDF).
       if (shipment.isAgency) await updateAgencyShipment({ id: shipment.id, [config.field]: note });
       else await updateShipment({ id: shipment.id, [config.field]: note });
       track('note saved', { kind: config.field === 'internalNote' ? 'internal' : 'external', cleared: !note });
@@ -134,7 +135,7 @@ function NoteTitle({
   type: NoteType;
   className?: string;
   iconSize?: 's' | 'm';
-  /** Off on an own nalog: with one note there's nothing to tell apart. */
+  /** Off on an own shipment: with one note there's nothing to tell apart. */
   showHint?: boolean;
 }) {
   const config = NOTE[type];

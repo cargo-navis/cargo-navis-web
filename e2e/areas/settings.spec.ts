@@ -1,10 +1,10 @@
-import { postalCode } from '../fake-api/areas/ostalo';
+import { postalCode } from '../fake-api/areas/misc';
 import { expect, test } from '../support/test';
 import { expectToast } from '../support/ui';
 
 const LOGO = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') };
 
-test.describe('Postavke › Moj račun', () => {
+test.describe('Settings › Account', () => {
   test('profile, and a password change with rules', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/settings/account');
     await expect(page.getByRole('heading', { level: 1, name: 'Postavke' })).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('Postavke › Moj račun', () => {
   });
 });
 
-test.describe('Postavke › Tvrtka', () => {
+test.describe('Settings › Company', () => {
   test('save company data', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/settings/company');
     const name = page.getByLabel('Naziv tvrtke');
@@ -73,7 +73,7 @@ test.describe('Postavke › Tvrtka', () => {
   });
 });
 
-test.describe('Postavke › old URLs', () => {
+test.describe('Settings › old URLs', () => {
   for (const [from, to] of [
     ['/dashboard/settings', '/dashboard/settings/account'],
     ['/dashboard/tenant', '/dashboard/settings/company'],

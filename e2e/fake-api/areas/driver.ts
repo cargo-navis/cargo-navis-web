@@ -9,23 +9,23 @@ import type { VehicleStop } from '@/lib/api/vehicleStops.d';
 
 import type { Db } from '../db';
 import { fail, notFound, ok, paginated, route } from '../http';
-import { accessToken, REFRESH_COOKIE, sessionUserId } from './korisnik';
-import { routeOf, type StoredStop, toStop } from './prijevozi';
-import { VOZAC } from './zaposlenici';
+import { DRIVER } from './employees';
+import { accessToken, REFRESH_COOKIE, sessionUserId } from './user';
+import { routeOf, type StoredStop, toStop } from './vehicle-stops';
 
 /**
  * Driver portal (/driver). A driver opens a link `/driver/<token>`; POST /auth/exchange swaps it for a session (an
- * access token and the httpOnly refresh cookie `driver:<id>`, see korisnik.ts). Ivan's link is DRIVER_LINK; any other
- * token is expired (410). Stops and nalozi are this driver's, newest first, paged like the real endpoints, and built
- * from prijevozi.ts / nalozi.ts so confirming in the portal shows up on the dashboard and back.
+ * access token and the httpOnly refresh cookie `driver:<id>`, see user.ts). Ivan's link is DRIVER_LINK; any other
+ * token is expired (410). Stops and shipments are this driver's, newest first, paged like the real endpoints, and built
+ * from vehicle-stops.ts / shipments.ts so confirming in the portal shows up on the dashboard and back.
  */
-export const DRIVER_LINK = { token: 'e2e-driver-link', driverId: VOZAC.ivan };
+export const DRIVER_LINK = { token: 'e2e-driver-link', driverId: DRIVER.ivan };
 
 /** The driver whose session the request carries. */
 const driverOf = (headers: Record<string, string>) => sessionUserId(headers);
 
 function loadStatus(db: Db, cargoId: string): DriverCargoLoadStatus {
-  const stops = db.prijevozi.stops.filter((stop) => stop.completedAt);
+  const stops = db.vehicleStops.stops.filter((stop) => stop.completedAt);
   if (stops.some((stop) => stop.unloadingCargoIds.includes(cargoId))) return 'unloaded';
   if (stops.some((stop) => stop.loadingCargoIds.includes(cargoId))) return 'loaded';
   return 'not_yet_loaded';
@@ -34,8 +34,8 @@ function loadStatus(db: Db, cargoId: string): DriverCargoLoadStatus {
 function toDriverStop(db: Db, stored: StoredStop, onlyShipmentId?: string): DriverStop {
   const stop: VehicleStop = toStop(db, stored);
   const clientName = (shipmentId: string) => {
-    const shipment = db.nalozi.find((item) => item.id === shipmentId);
-    return db.partneri.clients.find((client) => client.id === shipment?.clientId)?.name ?? null;
+    const shipment = db.shipments.find((item) => item.id === shipmentId);
+    return db.partners.clients.find((client) => client.id === shipment?.clientId)?.name ?? null;
   };
   const cargos = (list: VehicleStop['loadingCargos']): DriverStopCargo[] =>
     list
@@ -49,7 +49,7 @@ function toDriverStop(db: Db, stored: StoredStop, onlyShipmentId?: string): Driv
         },
         loadStatus: loadStatus(db, cargo.id),
       }));
-  const disponent = db.zaposlenici.find((employee) => employee.id === stop.disponentId);
+  const dispatcher = db.employees.find((employee) => employee.id === stop.disponentId);
   return {
     id: stop.id,
     address: stop.address,
@@ -58,8 +58,8 @@ function toDriverStop(db: Db, stored: StoredStop, onlyShipmentId?: string): Driv
     loadingCargos: cargos(stop.loadingCargos),
     unloadingCargos: cargos(stop.unloadingCargos),
     documents: stop.documents,
-    disponent: disponent
-      ? { firstName: disponent.firstName, lastName: disponent.lastName, phoneNumber: disponent.phoneNumber }
+    disponent: dispatcher
+      ? { firstName: dispatcher.firstName, lastName: dispatcher.lastName, phoneNumber: dispatcher.phoneNumber }
       : null,
   };
 }
@@ -67,7 +67,7 @@ function toDriverStop(db: Db, stored: StoredStop, onlyShipmentId?: string): Driv
 /** The driver's stops, newest (last on the route) first, across their vehicles. */
 function driverStops(db: Db, driverId: string): StoredStop[] {
   const vehicleIds = [
-    ...new Set(db.prijevozi.stops.filter((stop) => stop.driverId === driverId).map((s) => s.vehicleId)),
+    ...new Set(db.vehicleStops.stops.filter((stop) => stop.driverId === driverId).map((s) => s.vehicleId)),
   ];
   return vehicleIds.flatMap((vehicleId) =>
     routeOf(db, vehicleId)
@@ -83,7 +83,7 @@ function shipmentsOf(db: Db, driverId: string) {
       .flatMap((stop) => toStop(db, stop).loadingCargos.concat(toStop(db, stop).unloadingCargos))
       .map((c) => c.shipment.id)
   );
-  return db.nalozi
+  return db.shipments
     .filter((shipment) => ids.has(shipment.id))
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((shipment) => {
@@ -95,7 +95,7 @@ function shipmentsOf(db: Db, driverId: string) {
       const summary: DriverShipmentSummary = {
         id: shipment.id,
         orderNumber: shipment.orderNumber,
-        clientName: db.partneri.clients.find((client) => client.id === shipment.clientId)?.name ?? null,
+        clientName: db.partners.clients.find((client) => client.id === shipment.clientId)?.name ?? null,
         origin: own.find((stop) => stop.loadingCargoIds.length)?.address ?? null,
         destination: own.findLast((stop) => stop.unloadingCargoIds.length)?.address ?? null,
         completedStopsCount: own.filter((stop) => stop.completedAt).length,
@@ -105,7 +105,7 @@ function shipmentsOf(db: Db, driverId: string) {
     });
 }
 
-export const vozacRoutes = [
+export const driverRoutes = [
   route('POST', '/auth/exchange', ({ body }) => {
     if (body?.token !== DRIVER_LINK.token) return fail(410, 'Link expired', 'LINK_EXPIRED');
     return {

@@ -18,8 +18,8 @@ const PARTNERS = [
   { id: 'p5', name: 'Bez OIB-a', taxId: '', address: { placeName: 'Split', countryCode: 'HR' } },
 ];
 
-/** Klijent on the Novi nalog form: a label and the picked id in state. */
-function KlijentField({ initial = '', onChange }: { initial?: string; onChange?(id: string): void }) {
+/** The client field on the new shipment form: a label and the picked id in state. */
+function ClientField({ initial = '', onChange }: { initial?: string; onChange?(id: string): void }) {
   const [value, setValue] = React.useState(initial);
   return (
     <>
@@ -51,7 +51,7 @@ async function listedNames() {
 
 describe('PartnerCombobox', () => {
   it('lists every partner when opened', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     await screen.getByLabelText('Klijent').click();
 
     await expect.element(option('Kraš d.d.')).toBeVisible();
@@ -59,7 +59,7 @@ describe('PartnerCombobox', () => {
   });
 
   it('filters by name, ignoring case and diacritics', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     const input = screen.getByLabelText('Klijent');
 
     await userEvent.type(input, 'KRAS');
@@ -78,7 +78,7 @@ describe('PartnerCombobox', () => {
   });
 
   it('filters by tax id, also a part of it and its country prefix in lower case', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     const input = screen.getByLabelText('Klijent');
 
     await userEvent.type(input, '98765');
@@ -92,13 +92,13 @@ describe('PartnerCombobox', () => {
   });
 
   it('does not search the place', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     await userEvent.type(screen.getByLabelText('Klijent'), 'Slavonski');
     await expect.element(page.getByText('Nema rezultata.')).toBeVisible();
   });
 
   it('shows the flag and „place · tax id” under the name', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     await screen.getByLabelText('Klijent').click();
 
     const kras = option('Kraš d.d.');
@@ -116,7 +116,7 @@ describe('PartnerCombobox', () => {
   });
 
   it('shows „Nema rezultata.” when nothing matches', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     await userEvent.type(screen.getByLabelText('Klijent'), 'xyz');
 
     await expect.element(page.getByText('Nema rezultata.')).toBeVisible();
@@ -125,7 +125,7 @@ describe('PartnerCombobox', () => {
 
   it('picking a partner calls onChange with its id and fills the input with the name', async () => {
     const onChange = vi.fn();
-    const screen = await render(<KlijentField onChange={onChange} />);
+    const screen = await render(<ClientField onChange={onChange} />);
     const input = screen.getByLabelText('Klijent');
 
     await userEvent.type(input, 'kras');
@@ -138,7 +138,7 @@ describe('PartnerCombobox', () => {
 
   it('Enter picks the first match (autoHighlight)', async () => {
     const onChange = vi.fn();
-    const screen = await render(<KlijentField onChange={onChange} />);
+    const screen = await render(<ClientField onChange={onChange} />);
     const input = screen.getByLabelText('Klijent');
 
     await userEvent.type(input, 'muller');
@@ -151,7 +151,7 @@ describe('PartnerCombobox', () => {
 
   it('a selected partner shows its name, and the clear button empties it', async () => {
     const onChange = vi.fn();
-    const screen = await render(<KlijentField initial="p2" onChange={onChange} />);
+    const screen = await render(<ClientField initial="p2" onChange={onChange} />);
     const input = screen.getByLabelText('Klijent');
     await expect.element(input).toHaveValue('Đuro Đaković');
 
@@ -165,14 +165,14 @@ describe('PartnerCombobox', () => {
   });
 
   it('no clear button while nothing is selected', async () => {
-    const screen = await render(<KlijentField />);
+    const screen = await render(<ClientField />);
     await expect.element(screen.getByLabelText('Klijent')).toBeVisible();
     expect(screen.container.querySelector('[data-slot="combobox-clear"]')).toBeNull();
   });
 
   // Regression: the clear button was an icon with no accessible name, announced as just „button” (KAN-153).
   it('the clear button has an accessible name', async () => {
-    const screen = await render(<KlijentField initial="p1" />);
+    const screen = await render(<ClientField initial="p1" />);
     await expect.element(screen.getByRole('button', { name: 'Očisti' })).toBeVisible();
   });
 

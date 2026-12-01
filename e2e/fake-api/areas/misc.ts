@@ -6,7 +6,7 @@ import type { ShipmentDraft } from '@/lib/api/shipment-drafts.d';
 import { noContent, notFound, ok, route } from '../http';
 import { uuid } from '../ids';
 
-/** Poštanski brojevi the address pickers can find (search by number or place name). */
+/** Postal codes the address pickers can find (search by number or place name). */
 export const POSTAL_CODES: PostalCode[] = [
   { id: uuid(801), postalCode: '10000', placeName: 'Zagreb', countryCode: 'HR' },
   { id: uuid(802), postalCode: '21000', placeName: 'Split', countryCode: 'HR' },
@@ -23,31 +23,31 @@ export const postalCode = (code: string) => {
   return found;
 };
 
-export function seedOstalo() {
+export function seedMisc() {
   return {
     alerts: [] as Alert[],
     notifications: [] as Notification[],
     pushSubscriptions: [] as unknown[],
-    /** Nalozi from PDF, waiting to be confirmed. */
+    /** Shipments from PDF, waiting to be confirmed. */
     drafts: [] as ShipmentDraft[],
   };
 }
 
-export const ostaloRoutes = [
-  route('GET', '/api/alerts', (_, db) => ok(db.ostalo.alerts)),
-  route('GET', '/api/notifications', (_, db) => ok(db.ostalo.notifications)),
+export const miscRoutes = [
+  route('GET', '/api/alerts', (_, db) => ok(db.misc.alerts)),
+  route('GET', '/api/notifications', (_, db) => ok(db.misc.notifications)),
   route('POST', '/api/notifications/read-all', (_, db) => {
-    db.ostalo.notifications.forEach((item) => (item.isRead = true));
+    db.misc.notifications.forEach((item) => (item.isRead = true));
     return noContent();
   }),
   route('POST', '/api/notifications/:id/read', ({ params }, db) => {
-    const item = db.ostalo.notifications.find((notification) => notification.id === params.id);
+    const item = db.misc.notifications.find((notification) => notification.id === params.id);
     if (item) item.isRead = true;
     return noContent();
   }),
-  route('GET', '/api/push-subscriptions', (_, db) => ok(db.ostalo.pushSubscriptions)),
+  route('GET', '/api/push-subscriptions', (_, db) => ok(db.misc.pushSubscriptions)),
   route('POST', '/api/push-subscriptions', ({ body }, db) => {
-    db.ostalo.pushSubscriptions.push(body);
+    db.misc.pushSubscriptions.push(body);
     return ok(body, 201);
   }),
   route('GET', '/api/postalCodes', ({ query }) => {

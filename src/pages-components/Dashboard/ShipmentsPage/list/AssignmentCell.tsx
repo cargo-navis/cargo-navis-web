@@ -1,9 +1,9 @@
 /**
  * „Vozilo / Vozač” (lab /tables assignment-cell.tsx, picked F): vehicle and driver as icon + text; a missing one is a
- * dashed red „+ Dodijeli …” button with a searchable list that assigns right in the table. Agency nalozi show the
+ * dashed red „+ Dodijeli …” button with a searchable list that assigns right in the table. Agency shipments show the
  * contractor (💼). Vehicle = today's assign call with the old modal's default stop dates (one stop per address, its
- * earliest cargo date); driver = set on the nalog's unfinished, driverless stops on its vehicle (one `updateVehicleStop`
- * per stop, DECISIONS §6). Both then offer „Obavijesti vozača” (one notify per stop).
+ * earliest cargo date); driver = set on the shipment's unfinished, driverless stops on its vehicle (one
+ * `updateVehicleStop` per stop, DECISIONS §6). Both then offer „Obavijesti vozača” (one notify per stop).
  */
 
 import { useQueryClient } from '@tanstack/react-query';
@@ -66,7 +66,7 @@ function AssignButton({
             loading={busy}
             size="xs"
             variant="outline"
-            // The row opens the nalog on click; this button must not.
+            // The row opens the shipment on click; this button must not.
             onClick={(event) => event.stopPropagation()}
           />
         }
@@ -153,7 +153,7 @@ interface NotifyContext {
   onDone(): void;
 }
 
-/** What the nalog's vehicle / driver look like: the contractor (agency, nothing assigned) or the vehicle + driver. */
+/** The shipment's vehicle / driver as shown: the contractor (agency, nothing assigned) or the vehicle + driver. */
 export type Assignment =
   | { kind: 'contractor'; contractor?: Contractor }
   | {
@@ -166,7 +166,7 @@ export type Assignment =
       assignDriver: React.ReactNode;
     };
 
-/** The nalog's vehicle / driver and, where one is missing, the quick-assign button (table cell and quick look). */
+/** The shipment's vehicle / driver and, where one is missing, the quick-assign button (table cell and quick look). */
 export function useAssignment(shipment: Shipment): Assignment {
   const { vehiclesById, employeesById, contractorsById, clientsById, motorVehicles, drivers } = useLookups();
   const queryClient = useQueryClient();
@@ -210,7 +210,7 @@ export function useAssignment(shipment: Shipment): Assignment {
     }
   }
 
-  // Only the nalog's unfinished stops on its current vehicle that have no driver yet; finished stops never change.
+  // Only the shipment's unfinished stops on its current vehicle that have no driver yet; finished stops never change.
   const driverlessStops = (shipment.vehicleStops ?? []).filter(
     (stop) => !isStopCompleted(stop) && !stop.driverId && stop.vehicleId === latestStop?.vehicleId
   );
@@ -279,7 +279,7 @@ export function AssignmentCell({ shipment }: { shipment: Shipment }) {
 
   if (assignment.kind === 'contractor') {
     return (
-      // Like a vehicle + its driver: the podvozar's name, what it is underneath (lab /entity-icons).
+      // Like a vehicle + its driver: the contractor's name, what it is underneath (lab /entity-icons).
       <div className="flex min-w-0 flex-col gap-1" title="Agencijski nalog: prijevoz obavlja podvozar">
         <Line icon={ENTITY_ICON.contractor} text={assignment.contractor?.name ?? '—'} />
         <span className="pl-5.5 text-xs text-muted-foreground">Podvozar</span>

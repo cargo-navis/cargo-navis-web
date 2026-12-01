@@ -60,7 +60,7 @@ export function Adr({ size }: { size?: 'sm' | 'md' }) {
   );
 }
 
-/** Kategorije, decided look „Highest, rest muted”: brand „CE” + muted „+ B, C” (+ amber ADR). */
+/** Licence categories, decided look „Highest, rest muted”: brand „CE” + muted „+ B, C” (+ amber ADR). */
 export function LicenceCategories({
   licences,
   adr,
@@ -103,7 +103,7 @@ export function AppState({ employee }: { employee: Employee }) {
 }
 
 /** „Isprave” column: „2 istekle · 1 uskoro”, „3 istječu uskoro” or „Sve valjane”. */
-export function IspraveSummary({ employee }: { employee: Employee }) {
+export function DocumentsSummary({ employee }: { employee: Employee }) {
   if (employee.deleted) return <span className="text-muted-foreground">—</span>;
   const { expired, soon } = deadlineCounts(employee);
   if (expired > 0)
@@ -127,8 +127,8 @@ export function IspraveSummary({ employee }: { employee: Employee }) {
 }
 
 /**
- * Deaktiviraj (lab /employees `DeactivateConfirm`): confirm, can't be undone (the API has no reactivation), logs the
- * person out. Today's call: deleteEmployee (soft delete → `deleted`).
+ * Deactivate („Deaktiviraj”, lab /employees `DeactivateConfirm`): confirm, can't be undone (the API has no
+ * reactivation), logs the person out. Today's call: deleteEmployee (soft delete → `deleted`).
  */
 export function DeactivateDialog({
   employee,
@@ -185,8 +185,8 @@ export function DeactivateDialog({
 }
 
 /**
- * Pozivnica za aplikaciju za vozače (lab /employees `InviteDialog`): opens while today's generateDriverPortalToken
- * runs, then shows the link to copy (`/driver/<token>`, valid 14 days).
+ * Driver app invite („Pozivnica za aplikaciju za vozače”, lab /employees `InviteDialog`): opens while today's
+ * generateDriverPortalToken runs, then shows the link to copy (`/driver/<token>`, valid 14 days).
  */
 export function InviteDialog({
   employee,

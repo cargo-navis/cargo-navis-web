@@ -48,7 +48,7 @@ const summary = (cargos: TrackCargo[]) =>
   );
 
 describe('buildRouteStops', () => {
-  it('orders the stops by day and groups a place shared on the same day (the lab’s nalog)', () => {
+  it('orders the stops by day and groups a place shared on the same day (the lab’s shipment)', () => {
     expect(
       summary([
         cargo('t1', BAD_HALL, '2026-11-08', SAINT_HERBLAIN, '2026-11-09', LoadStatus.Unloaded),
@@ -64,7 +64,7 @@ describe('buildRouteStops', () => {
     ]);
   });
 
-  it('keeps the same place on different days apart, utovari before istovari on one day, undated last', () => {
+  it('keeps the same place on different days apart, loadings before unloadings on one day, undated last', () => {
     expect(
       summary([
         cargo('t1', HORSCHING, '2026-11-06', LONGVIC, '2026-11-08'),
@@ -123,7 +123,7 @@ describe('buildRouteStops', () => {
       ).toEqual(['Hörsching waiting', 'Bad Hall planned', 'Longvic planned', 'Morlaix planned']);
     });
 
-    it('late: the next utovar still not loaded after its ready date, with the days late', () => {
+    it('late: the next loading still not loaded after its ready date, with the days late', () => {
       expect(
         states([
           cargo('t1', HORSCHING, '2026-11-08', LONGVIC, '2026-11-12'),
@@ -141,7 +141,7 @@ describe('buildRouteStops', () => {
       ).toEqual(['Hörsching done', 'Bad Hall transit', 'Longvic planned', 'Morlaix planned']);
     });
 
-    it('late wins over on the way; a loaded istovar past its due date is late too', () => {
+    it('late wins over on the way; a loaded unloading past its due date is late too', () => {
       expect(
         states([
           cargo('t1', HORSCHING, '2026-11-06', LONGVIC, '2026-11-12', LoadStatus.Loaded),
@@ -195,7 +195,7 @@ describe('toTrackCargo', () => {
     { date: '2026-12-06', loadingCargos: [], unloadingCargos: [{ id: 'c1' }] },
   ] as unknown as VehicleStop[];
 
-  it('falls back to the dates planned on the vehicle stops (Dodijeli vozilo) when the cargo has none', () => {
+  it('falls back to the dates planned on the vehicle stops (Assign vehicle page) when the cargo has none', () => {
     expect(toTrackCargo(base, stops)).toMatchObject({ readyDate: '2026-11-30', dueDate: '2026-12-06' });
   });
 
@@ -205,11 +205,11 @@ describe('toTrackCargo', () => {
   });
 });
 
-describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => {
+describe('agency shipments (hand-marked by the dispatcher, never tracking)', () => {
   const states = (cargos: TrackCargo[]) =>
     buildAgencyRouteStops(cargos, NOW).map((stop) => `${stop.place?.placeName} ${stop.state}`);
 
-  it('marked once every teret there is marked, overdue when the date passed unmarked, else planned', () => {
+  it('marked once every cargo there is marked, overdue when the date passed unmarked, else planned', () => {
     expect(
       states([
         cargo('t1', HORSCHING, '2026-11-08', LONGVIC, '2026-11-11', LoadStatus.Loaded),
@@ -218,7 +218,7 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
     ).toEqual(['Hörsching marked', 'Bad Hall overdue', 'Longvic planned', 'Morlaix planned']);
   });
 
-  it('never late or on the way: a loaded teret past its due date is just overdue, the next stop just planned', () => {
+  it('never late or on the way: a loaded cargo past its due date is just overdue, the next stop just planned', () => {
     const stops = buildAgencyRouteStops(
       [
         cargo('t1', HORSCHING, '2026-11-06', LONGVIC, '2026-11-08', LoadStatus.Loaded),
@@ -235,7 +235,7 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
     expect(stops.every((stop) => !('daysLate' in stop))).toBe(true);
   });
 
-  it('a shared stop with one teret unmarked is not marked; undated stops stay planned', () => {
+  it('a shared stop with one cargo unmarked is not marked; undated stops stay planned', () => {
     expect(
       states([
         cargo('t1', HORSCHING, '2026-11-12', LONGVIC, null, LoadStatus.Loaded),
@@ -244,14 +244,14 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
     ).toEqual(['Hörsching planned', 'Longvic planned']);
   });
 
-  it('istovareno also marks the utovar; a stop with every teret istovaren is marked on both sides', () => {
+  it('unloaded also marks the loading; a stop with every cargo unloaded is marked on both sides', () => {
     expect(states([cargo('t1', HORSCHING, '2026-11-08', LONGVIC, '2026-11-09', LoadStatus.Unloaded)])).toEqual([
       'Hörsching marked',
       'Longvic marked',
     ]);
   });
 
-  describe('agencyStopChanges (Označi … / Vrati na …)', () => {
+  describe('agencyStopChanges („Označi …” / „Vrati na …”)', () => {
     const loading = {
       kind: 'loading' as const,
       cargos: [
@@ -268,18 +268,18 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
       ],
     };
 
-    it('Označi utovareno: only the tereti not yet loaded → Utovaren', () => {
+    it('„Označi utovareno”: only the cargos not yet loaded → loaded', () => {
       expect(agencyStopChanges(loading)).toEqual([{ cargoId: 't1', status: LoadStatus.Loaded }]);
     });
 
-    it('Označi istovareno: every teret not yet unloaded (also never loaded ones) → Istovaren', () => {
+    it('„Označi istovareno”: every cargo not yet unloaded (also never loaded ones) → unloaded', () => {
       expect(agencyStopChanges(unloading)).toEqual([
         { cargoId: 't1', status: LoadStatus.Unloaded },
         { cargoId: 't2', status: LoadStatus.Unloaded },
       ]);
     });
 
-    it('Vrati na …: one step back; a utovar with a teret already istovaren is blocked', () => {
+    it('„Vrati na …”: one step back; a loading with a cargo already unloaded is blocked', () => {
       expect(agencyStopChanges(loading, true)).toEqual([{ cargoId: 't2', status: LoadStatus.NotYetLoaded }]);
       expect(agencyStopChanges(unloading, true)).toEqual([{ cargoId: 't3', status: LoadStatus.Loaded }]);
       expect(agencyUndoBlocked(loading)).toBe(false);
@@ -295,7 +295,7 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
         NOW
       );
 
-    it('done when all istovareno, loaded when all utovareno, else planned — never transit, partial or late', () => {
+    it('done when all unloaded, loaded when all loaded, else planned — never transit, partial or late', () => {
       expect(row([LoadStatus.Unloaded, LoadStatus.Unloaded])).toBe('done');
       expect(row([LoadStatus.Loaded, LoadStatus.Unloaded])).toBe('loaded');
       expect(row([LoadStatus.Loaded, LoadStatus.NotYetLoaded])).toBe('planned');
@@ -315,7 +315,7 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
       cargo('t2', HORSCHING, '2026-11-09', MORLAIX, '2026-11-12'),
     ];
 
-    it('counts the marked tereti for the side; overdue only for the unmarked ones past their date', () => {
+    it('counts the marked cargos for the side; overdue only for the unmarked ones past their date', () => {
       expect(agencyEndpointState(point, 'loading', NOW)).toEqual({ state: 'overdue', marked: 1 });
       expect(agencyEndpointState(point, 'unloading', NOW)).toEqual({ state: 'planned', marked: 0 });
       expect(agencyEndpointState([point[0]], 'loading', NOW)).toEqual({ state: 'marked', marked: 1 });
@@ -323,7 +323,7 @@ describe('agency nalozi (hand-marked by the dispatcher, never tracking)', () => 
   });
 });
 
-describe('buildVehicleRouteStops (Nalog detail, own nalog with a vehicle)', () => {
+describe('buildVehicleRouteStops (shipment detail, own shipment with a vehicle)', () => {
   const vStop = (
     id: string,
     date: string | null,
@@ -361,7 +361,7 @@ describe('buildVehicleRouteStops (Nalog detail, own nalog with a vehicle)', () =
     ).toEqual(['a loading done', 'b unloading late 2']);
   });
 
-  it('keeps only this nalog’s tereti, drops stops without them, one row for a utovar + istovar visit', () => {
+  it('keeps only this shipment’s cargos, drops stops without them, one row for a loading + unloading visit', () => {
     const rows = buildVehicleRouteStops(
       [vStop('a', '2026-11-11', ['x', 't2', 't1'], ['t3']), vStop('b', '2026-11-12', ['x'], [])],
       ['t1', 't2', 't3'],
@@ -372,7 +372,7 @@ describe('buildVehicleRouteStops (Nalog detail, own nalog with a vehicle)', () =
     ]);
   });
 
-  it('blocks an istovar before its utovar and undoing a utovar whose istovar is done', () => {
+  it('blocks an unloading before its loading and undoing a loading whose unloading is done', () => {
     const open = buildVehicleRouteStops(
       [vStop('a', '2026-11-11', ['t1'], []), vStop('b', '2026-11-12', [], ['t1'])],
       ['t1'],

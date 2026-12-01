@@ -54,7 +54,7 @@ const ShipmentsFiltersProviderInner = ({ children }: { children: React.ReactNode
     });
   }, [router]);
 
-  // Links from elsewhere (Početna tiles) carry filters in the URL, named after the API params
+  // Links from elsewhere (home page tiles) carry filters in the URL, named after the API params
   // (?invoiceStatus=not_sent, ?loadingReadyDateFrom=2026-11-18 …). They win over the remembered ones: applied as the
   // whole filter set (so they show as chips), then dropped from the URL so the chips stay the one source.
   const urlFilterKey = FILTER_KEYS.filter((key) => typeof router.query[key] === 'string')

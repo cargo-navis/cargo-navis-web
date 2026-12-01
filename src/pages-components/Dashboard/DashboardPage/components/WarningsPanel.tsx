@@ -90,7 +90,9 @@ export function WarningsPanel({
               <WarningRow key={warning.id} warning={warning} />
             ))}
           </div>
-          {warnings.length > LIMIT && <MoreLink count={warnings.length - LIMIT} href={notificationsHref('paznja')} />}
+          {warnings.length > LIMIT && (
+            <MoreLink count={warnings.length - LIMIT} href={notificationsHref('attention')} />
+          )}
         </>
       )}
     </Panel>

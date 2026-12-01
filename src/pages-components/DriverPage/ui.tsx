@@ -7,9 +7,9 @@ import { cn } from '@/lib/utils';
 import { Icon, type IconType } from '@/ui';
 
 /**
- * Look of the driver portal (KAN-55, lab /driver): utovar orange, istovar teal (the `--utovar` / `--istovar` tokens),
- * done = green. On the petrol card of the next stop the kinds take the lightest shades, the only ones that stay
- * readable there.
+ * Look of the driver portal (KAN-55, lab /driver): loading orange, unloading teal (the `--loading` / `--unloading`
+ * tokens), done = green. On the petrol card of the next stop the kinds take the lightest shades, the only ones that
+ * stay readable there.
  */
 export const KIND_STYLES: Record<
   StopKind,
@@ -20,16 +20,16 @@ export const KIND_STYLES: Record<
     icon: STOP_KIND.loading.icon,
     text: STOP_KIND.loading.text,
     onPrimary: 'text-orange-200',
-    bar: 'bg-utovar-dot',
-    badge: 'border-utovar/30 bg-utovar/10 text-utovar',
+    bar: 'bg-loading-dot',
+    badge: 'border-loading/30 bg-loading/10 text-loading',
   },
   unloading: {
     label: 'ISTOVAR',
     icon: STOP_KIND.unloading.icon,
     text: STOP_KIND.unloading.text,
     onPrimary: 'text-teal-100',
-    bar: 'bg-istovar-dot',
-    badge: 'border-istovar/30 bg-istovar/10 text-istovar',
+    bar: 'bg-unloading-dot',
+    badge: 'border-unloading/30 bg-unloading/10 text-unloading',
   },
 };
 
@@ -48,7 +48,7 @@ export function cardHeadingClass(name: string) {
   return cn('font-bold tracking-tight', name.length > LONG_NAME_LENGTH ? 'font-sans' : 'font-heading');
 }
 
-/** Small bold caps with an icon and a line to the edge: UTOVAR, DOKUMENTI, DISPONENT. */
+/** Small bold caps with an icon and a line to the edge: „UTOVAR”, „DOKUMENTI”, „DISPONENT”. */
 export const SectionTitle: React.FC<{ icon: IconType; className?: string; children: React.ReactNode }> = ({
   icon,
   className,

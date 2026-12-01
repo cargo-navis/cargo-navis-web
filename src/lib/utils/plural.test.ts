@@ -25,19 +25,19 @@ describe('pluralForm', () => {
 });
 
 describe('plural', () => {
-  const istovar = ['istovar', 'istovara', 'istovara'] as const;
+  const unloadingForms = ['istovar', 'istovara', 'istovara'] as const;
 
   it('agrees nouns', () => {
-    expect(pluralCount(1, istovar)).toBe('1 istovar');
-    expect(pluralCount(3, istovar)).toBe('3 istovara');
-    expect(pluralCount(21, istovar)).toBe('21 istovar');
+    expect(pluralCount(1, unloadingForms)).toBe('1 istovar');
+    expect(pluralCount(3, unloadingForms)).toBe('3 istovara');
+    expect(pluralCount(21, unloadingForms)).toBe('21 istovar');
   });
 
   it('agrees feminine and masculine participles (DECISIONS §1)', () => {
-    const isprave = ['istekla', 'istekle', 'isteklo'] as const;
-    expect([1, 2, 5].map((n) => pluralCount(n, isprave))).toEqual(['1 istekla', '2 istekle', '5 isteklo']);
-    const rokovi = ['istekao', 'istekla', 'isteklo'] as const;
-    expect([1, 2, 5].map((n) => pluralCount(n, rokovi))).toEqual(['1 istekao', '2 istekla', '5 isteklo']);
+    const documentForms = ['istekla', 'istekle', 'isteklo'] as const;
+    expect([1, 2, 5].map((n) => pluralCount(n, documentForms))).toEqual(['1 istekla', '2 istekle', '5 isteklo']);
+    const deadlineForms = ['istekao', 'istekla', 'isteklo'] as const;
+    expect([1, 2, 5].map((n) => pluralCount(n, deadlineForms))).toEqual(['1 istekao', '2 istekla', '5 isteklo']);
   });
 
   it('agrees verbs', () => {

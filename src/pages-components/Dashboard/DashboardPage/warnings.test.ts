@@ -6,7 +6,7 @@ import { InvoiceStatus } from '@/lib/api/shipments';
 
 import { buildWarning, getAlertDate, sortWarnings, type Warning } from './warnings';
 
-const NOW = new Date(2026, 5, 16, 9); // utorak 16.6.2026. 09:00
+const NOW = new Date(2026, 5, 16, 9); // Tuesday 16.6.2026. 09:00
 
 const clientsById = new Map<string, { name: string; termsOfPayment?: string | number }>([
   ['c1', { name: 'Kraš d.d.', termsOfPayment: 15 }],

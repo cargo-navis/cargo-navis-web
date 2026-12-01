@@ -8,12 +8,12 @@ import { PhoneBackLink } from '@/pages-components/Dashboard/Partners/PartnerDeta
 
 import { EmployeeForm } from './EmployeeForm';
 
-/** ?pozicija=vozac | ured (first use „Dodaj vozača” / „Dodaj nekoga iz ureda”). */
+/** ?position=driver | office (first use „Dodaj vozača” / „Dodaj nekoga iz ureda”). */
 function startPositionsFrom(value: unknown): PositionEnum[] {
-  return value === 'ured' ? [PositionEnum.Dispatcher] : [PositionEnum.Driver];
+  return value === 'office' ? [PositionEnum.Dispatcher] : [PositionEnum.Driver];
 }
 
-/** Novi zaposlenik (lab /employees „Novi”). */
+/** New employee (lab /employees „Novi”). */
 export const NewEmployeePage = () => {
   const router = useRouter();
 
@@ -27,7 +27,7 @@ export const NewEmployeePage = () => {
         </header>
         {router.isReady && (
           <EmployeeForm
-            startPositions={startPositionsFrom(router.query.pozicija)}
+            startPositions={startPositionsFrom(router.query.position)}
             onCancel={() => void router.push('/dashboard/employees')}
             onSaved={(employee) =>
               void router.replace(employee?.id ? employeeHref(employee.id) : '/dashboard/employees')

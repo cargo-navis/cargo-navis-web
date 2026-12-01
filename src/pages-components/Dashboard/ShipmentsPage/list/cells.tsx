@@ -25,9 +25,9 @@ import { MARGIN_PILL, STATUS_TEXT } from '../shared/tones';
 
 /**
  * „Nalog” (lab /nalog B + /tables): client a bit larger (15px), below it the number, violet „Agencijski” + 💼, 📎 count
- * and 💬 notes. The contractor of agency nalozi is in Vozilo / Vozač.
+ * and 💬 notes. The contractor of agency shipments is in the vehicle / driver cell.
  */
-export function NalogCell({
+export function ShipmentCell({
   shipment,
   clientName,
   openable,
@@ -36,35 +36,35 @@ export function NalogCell({
   clientName?: string;
   /**
    * The row click opens the quick look: the client name, the number and an open icon by the name (on row hover) go to
-   * the nalog page instead, and all three take the brand colour while one of them is hovered.
+   * the shipment page instead, and all three take the brand colour while one of them is hovered.
    */
   openable?: boolean;
 }) {
   const documents = shipment.documents?.length ?? 0;
-  // „Napomena za podvozara” only counts on agency nalozi (own ones may hold an old, hidden one).
-  const podvozarNote = shipment.isAgency ? shipment.externalNote : undefined;
-  const hasNotes = !!(shipment.internalNote || podvozarNote);
+  // „Napomena za podvozara” only counts on agency shipments (own ones may hold an old, hidden one).
+  const contractorNote = shipment.isAgency ? shipment.externalNote : undefined;
+  const hasNotes = !!(shipment.internalNote || contractorNote);
   return (
     <div className="group/open flex min-w-0 flex-col">
       <div className="flex min-w-0 items-center">
         {openable ? (
-          <OpenNalogLink
+          <OpenShipmentLink
             className="min-w-0 truncate text-[0.9375rem] font-medium"
             entry="row_client"
             shipment={shipment}
           >
             {clientName ?? '—'}
-          </OpenNalogLink>
+          </OpenShipmentLink>
         ) : (
           <span className="truncate text-[0.9375rem] font-medium">{clientName ?? '—'}</span>
         )}
-        {openable && <OpenNalogButton shipment={shipment} />}
+        {openable && <OpenShipmentButton shipment={shipment} />}
       </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         {openable ? (
-          <OpenNalogLink className="tabular-nums" entry="row_number" shipment={shipment}>
+          <OpenShipmentLink className="tabular-nums" entry="row_number" shipment={shipment}>
             #{shipment.orderNumber}
-          </OpenNalogLink>
+          </OpenShipmentLink>
         ) : (
           <span className="tabular-nums">#{shipment.orderNumber}</span>
         )}
@@ -97,7 +97,7 @@ export function NalogCell({
             <TooltipContent className="max-w-72">
               <div className="flex flex-col gap-2">
                 {shipment.internalNote && <NoteLine label="Napomena" note={shipment.internalNote} />}
-                {podvozarNote && <NoteLine label="Napomena za podvozara" note={podvozarNote} />}
+                {contractorNote && <NoteLine label="Napomena za podvozara" note={contractorNote} />}
               </div>
             </TooltipContent>
           </Tooltip>
@@ -107,14 +107,15 @@ export function NalogCell({
   );
 }
 
-/** Hovering the client name, the number or the open icon colours all three (NalogCell `group/open`). */
+/** Hovering the client name, the number or the open icon colours all three (ShipmentCell `group/open`). */
 const OPEN_HOVER = 'transition-colors group-has-[[data-open-nalog]:hover]/open:text-brand';
 
 /**
- * Link props for the ways into the nalog page from a row whose click opens the quick look (2026-12-01: about half the
- * quick looks were only a 2s stop on the way to the nalog). Real links: ⌘ / middle click and „Open in new tab” work.
+ * Link props for the ways into the shipment page from a row whose click opens the quick look (2026-12-01: about half
+ * the quick looks were only a 2s stop on the way to the shipment). Real links: ⌘ / middle click and „Open in new tab”
+ * work.
  */
-function openNalogProps(shipment: Shipment, entry: 'row_icon' | 'row_client' | 'row_number') {
+function openShipmentProps(shipment: Shipment, entry: 'row_icon' | 'row_client' | 'row_number') {
   return {
     'data-open-nalog': '',
     href: shipmentHref(shipment.id),
@@ -131,8 +132,8 @@ function openNalogProps(shipment: Shipment, entry: 'row_icon' | 'row_client' | '
   };
 }
 
-/** The client name or the number as a link to the nalog. Out of the tab order: the open icon is the keyboard stop. */
-function OpenNalogLink({
+/** The client name or the number as a link to the shipment. Not tabbable: the open icon is the keyboard stop. */
+function OpenShipmentLink({
   shipment,
   entry,
   className,
@@ -151,7 +152,7 @@ function OpenNalogLink({
         className
       )}
       tabIndex={-1}
-      {...openNalogProps(shipment, entry)}
+      {...openShipmentProps(shipment, entry)}
     >
       {children}
     </Link>
@@ -162,7 +163,7 @@ function OpenNalogLink({
  * The open icon by the client name: hidden until the row is hovered, fades and slides in from the left; stays on the
  * quick look row and shows on keyboard focus.
  */
-function OpenNalogButton({ shipment }: { shipment: Shipment }) {
+function OpenShipmentButton({ shipment }: { shipment: Shipment }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -170,8 +171,8 @@ function OpenNalogButton({ shipment }: { shipment: Shipment }) {
           <Button
             aria-label={`Otvori nalog ${shipment.orderNumber}`}
             className={cn(
-              // 28px target, its padding is the gap to the name; -my: the client line doesn't get taller. Colour only on
-              // hover, no button background.
+              // 28px target, its padding is the gap to the name; -my: the client line doesn't get taller. Colour only
+              // on hover, no button background.
               '-my-1 size-7 shrink-0 text-muted-foreground hover:bg-transparent dark:hover:bg-transparent',
               OPEN_HOVER,
               'pointer-events-none -translate-x-1.5 opacity-0 transition-[opacity,translate,color] duration-150 ease-out motion-reduce:translate-x-0 motion-reduce:transition-none',
@@ -180,7 +181,7 @@ function OpenNalogButton({ shipment }: { shipment: Shipment }) {
               'focus-visible:pointer-events-auto focus-visible:translate-x-0 focus-visible:opacity-100'
             )}
             nativeButton={false}
-            render={<Link {...openNalogProps(shipment, 'row_icon')} />}
+            render={<Link {...openShipmentProps(shipment, 'row_icon')} />}
             size="icon-sm"
             variant="ghost"
           />
@@ -255,8 +256,8 @@ export function CargoCell({ shipment }: { shipment: Shipment }) {
 }
 
 /**
- * „Cijena”: own = the price; agency = client price on top, our margin as a green / red pill with %, the breakdown in
- * the tooltip (today: price, −contractor price, RUC).
+ * „Cijena” (price): own = the price; agency = client price on top, our margin as a green / red pill with %, the
+ * breakdown in the tooltip (today: price, −contractor price, margin).
  */
 export function PriceCell({ shipment }: { shipment: Shipment }) {
   const { price, isAgency, contractorPrice } = shipment;

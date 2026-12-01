@@ -1,7 +1,7 @@
 /**
  * Deterministic ids that look like the backend's UUIDs. The block says which area an id belongs to, so a failing
- * request is easy to read: 1xx klijenti, 2xx podvozari, 3xx zaposlenici, 4xx vozila, 5xx nalozi, 6xx tereti,
- * 7xx stanice (vehicle stops), 8xx poštanski brojevi, 9xx ostalo.
+ * request is easy to read: 1xx clients, 2xx contractors, 3xx employees, 4xx vehicles, 5xx shipments, 6xx cargo,
+ * 7xx vehicle stops, 8xx postal codes, 9xx misc.
  */
 export const uuid = (n: number) => `00000000-0000-4000-a000-${String(n).padStart(12, '0')}`;
 

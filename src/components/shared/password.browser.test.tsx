@@ -5,7 +5,7 @@ import { render } from 'vitest-browser-react';
 
 import { PASSWORD_RULES, PasswordChecklist, PasswordInput } from './password';
 
-/** The field and its checklist, wired like on Moj račun and Postavi lozinku. */
+/** The field and its checklist, wired like on the account settings and set password pages. */
 function NewPassword() {
   const [value, setValue] = React.useState('');
   return (

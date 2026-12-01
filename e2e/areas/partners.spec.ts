@@ -1,9 +1,9 @@
-import { postalCode } from '../fake-api/areas/ostalo';
-import { KLIJENT, PODVOZAR, VIES } from '../fake-api/areas/partneri';
+import { postalCode } from '../fake-api/areas/misc';
+import { CLIENT, CONTRACTOR, VIES } from '../fake-api/areas/partners';
 import { expect, test } from '../support/test';
 import { expectToast, pick } from '../support/ui';
 
-test.describe('Klijenti', () => {
+test.describe('Clients', () => {
   test('list and search', async ({ page }) => {
     await page.goto('/dashboard/clients');
     await expect(page.getByRole('heading', { level: 1, name: 'Klijenti' })).toBeVisible();
@@ -47,28 +47,28 @@ test.describe('Klijenti', () => {
   });
 
   test('edit a client', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/clients/${KLIJENT.kras}/edit`);
+    await page.goto(`/dashboard/clients/${CLIENT.kras}/edit`);
     await page.getByLabel('Naziv tvrtke').fill('Kraš prehrambena industrija d.d.');
     await page.getByRole('button', { name: 'Spremi promjene' }).click();
     await expectToast(page, 'Klijent Kraš prehrambena industrija d.d. ažuriran');
-    expect(fakeApi.calls('PUT', `/api/clients/${KLIJENT.kras}`)[0].body).toMatchObject({
+    expect(fakeApi.calls('PUT', `/api/clients/${CLIENT.kras}`)[0].body).toMatchObject({
       name: 'Kraš prehrambena industrija d.d.',
     });
   });
 
-  test('contacts: add one for every new nalog', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/clients/${KLIJENT.podravka}`);
+  test('contacts: add one for every new shipment', async ({ page, fakeApi }) => {
+    await page.goto(`/dashboard/clients/${CLIENT.podravka}`);
     await page.getByLabel('Nova adresa').fill('nabava@podravka.test');
     await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
     await expectToast(page, 'Adresa dodana', 'nabava@podravka.test');
-    expect(fakeApi.calls('PUT', `/api/clients/${KLIJENT.podravka}`)[0].body.notificationEmails).toEqual([
+    expect(fakeApi.calls('PUT', `/api/clients/${CLIENT.podravka}`)[0].body.notificationEmails).toEqual([
       { email: 'logistika@podravka.test', alwaysNotify: true },
       { email: 'nabava@podravka.test', alwaysNotify: true },
     ]);
   });
 
-  test('delete a client with nalozi asks to type its name', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/clients/${KLIJENT.atlantic}`);
+  test('delete a client with shipments asks to type its name', async ({ page, fakeApi }) => {
+    await page.goto(`/dashboard/clients/${CLIENT.atlantic}`);
     await page.getByRole('button', { name: 'Više akcija' }).click();
     await page.getByRole('menuitem', { name: 'Obriši' }).click();
     const dialog = page.getByRole('alertdialog', { name: 'Obrisati klijenta Atlantic Grupa d.d.?' });
@@ -80,7 +80,7 @@ test.describe('Klijenti', () => {
 
     await expectToast(page, 'Klijent Atlantic Grupa d.d. obrisan');
     await expect(page).toHaveURL(/\/dashboard\/clients$/);
-    expect(fakeApi.calls('DELETE', `/api/clients/${KLIJENT.atlantic}`)).toHaveLength(1);
+    expect(fakeApi.calls('DELETE', `/api/clients/${CLIENT.atlantic}`)).toHaveLength(1);
   });
 
   test('error state', async ({ page, fakeApi }) => {
@@ -90,7 +90,7 @@ test.describe('Klijenti', () => {
   });
 });
 
-test.describe('Podvozari', () => {
+test.describe('Contractors', () => {
   test('create by hand', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/contractors/new');
     await page.getByRole('button', { name: 'Dodaj podvozara' }).click();
@@ -114,7 +114,7 @@ test.describe('Podvozari', () => {
   });
 
   test('detail shows this year’s money; delete', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/contractors/${PODVOZAR.brzica}`);
+    await page.goto(`/dashboard/contractors/${CONTRACTOR.brzica}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Brzica prijevoz d.o.o.' })).toBeVisible();
     // 2026/0100: 2100 € charged, 1650 € paid.
     await expect(page.getByText('RUC').first()).toBeVisible();
@@ -124,6 +124,6 @@ test.describe('Podvozari', () => {
     await page.getByRole('menuitem', { name: 'Obriši' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Obriši podvozara' }).click();
     await expectToast(page, 'Podvozar Brzica prijevoz d.o.o. obrisan');
-    expect(fakeApi.db.partneri.contractors).toHaveLength(0);
+    expect(fakeApi.db.partners.contractors).toHaveLength(0);
   });
 });

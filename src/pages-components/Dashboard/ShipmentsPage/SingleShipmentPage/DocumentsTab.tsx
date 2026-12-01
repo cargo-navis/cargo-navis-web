@@ -1,7 +1,8 @@
 /**
- * Dokumenti (lab /order DocumentsPanel + DECISIONS §2 file rows): the nalog's files and the ones added on its stops
- * (e.g. a driver's CMR photo), each through the endpoints of where it was uploaded. Row click = open inline in a new tab
- * (today's preview), ⬇ / 🗑 on hover (both on touch), delete confirms. „Dodaj” or drop files here → the nalog.
+ * Documents tab (lab /order DocumentsPanel + DECISIONS §2 file rows): the shipment's files and the ones added on its
+ * stops (e.g. a driver's CMR photo), each through the endpoints of where it was uploaded. Row click = open inline in a
+ * new tab (today's preview), ⬇ / 🗑 on hover (both on touch), delete confirms. „Dodaj” or drop files here → the
+ * shipment.
  */
 
 import * as React from 'react';
@@ -157,7 +158,7 @@ export function DocumentsTab({ shipment }: { shipment: Shipment }) {
         ) : (
           <ul className="flex flex-col">
             {documents.map((document) => (
-              <li key={`${document.stopId ?? 'nalog'}-${document.id}`}>
+              <li key={`${document.stopId ?? 'shipment'}-${document.id}`}>
                 <FileRow
                   date={[document.place, formatDateShort(document.createdAt)].filter(Boolean).join(' · ')}
                   icon={getFileIcon(document)}

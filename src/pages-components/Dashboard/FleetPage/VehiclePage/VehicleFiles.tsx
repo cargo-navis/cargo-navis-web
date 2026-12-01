@@ -20,8 +20,9 @@ const FILE_SIZE_LIMIT_IN_MB = 10;
 type VehicleDocument = NonNullable<Vehicle['documents']>[number];
 
 /**
- * Datoteke (lab /fleet, DECISIONS §2 „File rows”): row click = preview (today's: inline in a new tab), ⬇ / 🗑 on hover
- * or focus, delete confirms. „Dodaj” or drop files on the panel; nothing yet = a dashed drop area. Today's calls.
+ * Files („Datoteke”, lab /fleet, DECISIONS §2 „File rows”): row click = preview (today's: inline in a new tab), ⬇ / 🗑
+ * on hover or focus, delete confirms. „Dodaj” or drop files on the panel; nothing yet = a dashed drop area. Today's
+ * calls.
  */
 export function VehicleFiles({ vehicle }: { vehicle: Vehicle }) {
   const [toDelete, setToDelete] = React.useState<VehicleDocument | null>(null);

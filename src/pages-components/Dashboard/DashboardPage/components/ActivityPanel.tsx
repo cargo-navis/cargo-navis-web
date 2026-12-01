@@ -80,7 +80,7 @@ export function ActivityPanel({ lookups }: { lookups: Lookups }) {
             ))}
           </div>
           {notifications.length > LIMIT && (
-            <MoreLink count={notifications.length - LIMIT} href={notificationsHref('aktivnost')} />
+            <MoreLink count={notifications.length - LIMIT} href={notificationsHref('activity')} />
           )}
         </>
       )}

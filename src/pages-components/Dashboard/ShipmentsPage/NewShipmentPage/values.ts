@@ -1,8 +1,8 @@
 /**
- * Nalog form values (the form's own state) and the bridge to today's `ShipmentFields`: the yup schema (schema.ts) and
- * the payload transforms (utils.ts) are today's, so what reaches the API is what today's ShipmentForm sent. Numbers are
- * kept as the typed text („13,6”) and parsed on the way out; utovar / istovar are one object each (today's flat
- * `loading*` / `unloading*` fields), edited in a dialog.
+ * Shipment form values (the form's own state) and the bridge to today's `ShipmentFields`: the yup schema (schema.ts)
+ * and the payload transforms (utils.ts) are today's, so what reaches the API is what the pre-redesign ShipmentForm
+ * sent. Numbers are kept as the typed text („13,6”) and parsed on the way out; loading / unloading are one object each
+ * (today's flat `loading*` / `unloading*` fields), edited in a dialog.
  */
 
 import type { Shipment, ShipmentDraft } from '@/lib/api';
@@ -37,12 +37,12 @@ export interface CargoValues {
   id?: string;
   type: CargoType;
   palleteType: PalleteType;
-  /** Palete: number of pallets; Izvanredni teret: number of kolete (today's field for both). */
+  /** „Palete”: number of pallets; „Izvanredni teret”: number of parcels (today's field for both). */
   palleteAmount: string;
   length: string;
   width: string;
   height: string;
-  hasKolete: boolean;
+  hasParcels: boolean;
   ldm: string;
   weight: string;
   description: string;
@@ -50,7 +50,7 @@ export interface CargoValues {
   unloading: StopValues | null;
 }
 
-export interface NalogValues {
+export interface ShipmentFormValues {
   externalOrderReference: string;
   clientId: string;
   transportContractorId: string;
@@ -108,7 +108,7 @@ export function isLdmAuto(cargo: CargoValues) {
   return !cargo.ldm.trim() || parseNumber(cargo.ldm) === autoLdm(cargo);
 }
 
-/** Applies a change to a teret, recomputing LDM while it is still the computed one. */
+/** Applies a change to a cargo, recomputing LDM while it is still the computed one. */
 export function patchCargo(cargo: CargoValues, patch: Partial<CargoValues>): CargoValues {
   const next = { ...cargo, ...patch };
   if ('ldm' in patch || !isLdmAuto(cargo)) return next;
@@ -141,7 +141,7 @@ export const emptyCargo = (): CargoValues => ({
   length: '',
   width: '',
   height: '',
-  hasKolete: false,
+  hasParcels: false,
   ldm: '',
   weight: '',
   description: '',
@@ -149,7 +149,7 @@ export const emptyCargo = (): CargoValues => ({
   unloading: null,
 });
 
-export const emptyNalog = (tenant: Tenant): NalogValues => ({
+export const emptyShipment = (tenant: Tenant): ShipmentFormValues => ({
   externalOrderReference: '',
   clientId: '',
   transportContractorId: tenant.id,
@@ -166,7 +166,7 @@ export const emptyNalog = (tenant: Tenant): NalogValues => ({
  * „Tko vozi?” as today's agency switch did it: own = the tenant is the contractor; agency = the tenant can be neither
  * the contractor nor the client.
  */
-export function withAgency(values: NalogValues, isAgency: boolean, tenantId: string): NalogValues {
+export function withAgency(values: ShipmentFormValues, isAgency: boolean, tenantId: string): ShipmentFormValues {
   if (isAgency) {
     return {
       ...values,
@@ -220,8 +220,8 @@ async function stopFromApi(
 }
 
 /**
- * Today's mapCargoItems: type from metadata (palete by default), Euro pallets by default, kolete when an oversize cargo
- * has a count. Edit keeps the cargo ids; a copy drops the dates (they belong to the original nalog).
+ * Today's mapCargoItems: type from metadata (pallets by default), Euro pallets by default, parcels when an oversize
+ * cargo has a count. Edit keeps the cargo ids; a copy drops the dates (they belong to the original shipment).
  */
 export async function cargoFromApi(
   items: ApiCargo[] | undefined,
@@ -255,14 +255,14 @@ export async function cargoFromApi(
         length: numberText(metadata.length),
         width: numberText(metadata.width),
         height: numberText(metadata.height),
-        hasKolete: type === 'nonstandard' && !!palleteAmount,
+        hasParcels: type === 'nonstandard' && !!palleteAmount,
         ldm: numberText(item.ldm || undefined),
         weight: numberText(item.weight),
         description: item.description || '',
         loading,
         unloading,
       };
-      // No LDM saved: start from the computed one, like a new teret.
+      // No LDM saved: start from the computed one, like a new cargo.
       return cargo.ldm ? cargo : { ...cargo, ldm: numberText(autoLdm(cargo)) };
     })
   );
@@ -273,13 +273,13 @@ export async function fromCopy(
   shipment: Shipment,
   tenant: Tenant,
   fetchPostalCode: (id: string) => Promise<{ label?: string; value?: string }>
-): Promise<NalogValues> {
-  const values: NalogValues = {
+): Promise<ShipmentFormValues> {
+  const values: ShipmentFormValues = {
     externalOrderReference: shipment.externalOrderReference || '',
     clientId: shipment.clientId || '',
     transportContractorId: shipment.transportContractorId || '',
     price: numberText(shipment.price),
-    // Today's copy started as an own nalog (the agency switch off).
+    // Today's copy started as an own shipment (the agency switch off).
     isAgency: false,
     agencyPrice: '',
     internalNote: shipment.internalNote || '',
@@ -290,13 +290,13 @@ export async function fromCopy(
   return withAgency(values, false, tenant.id);
 }
 
-/** Uredi: today's getEditShipmentFormValues (cargo ids kept, saved recipients). */
+/** Edit: today's getEditShipmentFormValues (cargo ids kept, saved recipients). */
 export async function fromEdit(
   shipment: Shipment,
   tenant: Tenant,
   fetchPostalCode: (id: string) => Promise<{ label?: string; value?: string }>
-): Promise<NalogValues> {
-  const values: NalogValues = {
+): Promise<ShipmentFormValues> {
+  const values: ShipmentFormValues = {
     externalOrderReference: shipment.externalOrderReference || '',
     clientId: shipment.clientId || '',
     transportContractorId: shipment.transportContractorId || '',
@@ -311,14 +311,14 @@ export async function fromEdit(
   return withAgency(values, values.isAgency, tenant.id);
 }
 
-/** Iz pripreme: today's getDraftShipmentFormValues (the AI's partial nalog, own by default). */
+/** From a draft: today's getDraftShipmentFormValues (the AI's partial shipment, own by default). */
 export async function fromDraft(
   draft: ShipmentDraft,
   tenant: Tenant,
   fetchPostalCode: (id: string) => Promise<{ label?: string; value?: string }>
-): Promise<NalogValues> {
+): Promise<ShipmentFormValues> {
   const ai = draft.aiExtractedData ?? {};
-  const values: NalogValues = {
+  const values: ShipmentFormValues = {
     externalOrderReference: ai.externalOrderReference || '',
     clientId: ai.clientId || '',
     transportContractorId: ai.transportContractorId || tenant.id,
@@ -334,7 +334,7 @@ export async function fromDraft(
 }
 
 /** ✦ marks: the fields the AI filled (lab /nalog-form `DRAFT_AI_FIELDS`); each goes away once the field is changed. */
-export function aiFieldsOf(values: NalogValues): Set<string> {
+export function aiFieldsOf(values: ShipmentFormValues): Set<string> {
   const fields = new Set<string>();
   if (values.externalOrderReference) fields.add('externalOrderReference');
   if (values.clientId) fields.add('clientId');
@@ -377,7 +377,7 @@ function unloadingFields(stop: StopValues | null) {
   };
 }
 
-export function toShipmentFields(values: NalogValues): ShipmentFields {
+export function toShipmentFields(values: ShipmentFormValues): ShipmentFields {
   return {
     externalOrderReference: values.externalOrderReference,
     clientId: values.clientId,
@@ -396,11 +396,11 @@ export function toShipmentFields(values: NalogValues): ShipmentFields {
       metadata: {
         type: cargo.type,
         palleteType: cargo.palleteType,
-        palleteAmount: cargo.type === 'standard' || cargo.hasKolete ? parseNumber(cargo.palleteAmount) : undefined,
+        palleteAmount: cargo.type === 'standard' || cargo.hasParcels ? parseNumber(cargo.palleteAmount) : undefined,
         width: parseNumber(cargo.width),
         height: parseNumber(cargo.height),
         length: parseNumber(cargo.length),
-        hasKolete: cargo.hasKolete,
+        hasKolete: cargo.hasParcels,
       },
       ...loadingFields(cargo.loading),
       ...unloadingFields(cargo.unloading),
@@ -410,7 +410,7 @@ export function toShipmentFields(values: NalogValues): ShipmentFields {
 
 /**
  * The form's field key for a yup error path: „cargo[1].metadata.palleteAmount” → „c7.palleteAmount”, anything under
- * a utovar / istovar → „c7.loading” / „c7.unloading” (shown on the stop block).
+ * a loading / unloading → „c7.loading” / „c7.unloading” (shown on the stop block).
  */
 export function fieldKeyOf(path: string | undefined, cargo: CargoValues[]): string | undefined {
   if (!path) return undefined;
@@ -427,7 +427,7 @@ export function fieldKeyOf(path: string | undefined, cargo: CargoValues[]): stri
 }
 
 /** Field keys in the order the form shows them (the first problem gets focus). */
-export function fieldOrder(values: NalogValues): string[] {
+export function fieldOrder(values: ShipmentFormValues): string[] {
   return [
     'clientId',
     'price',

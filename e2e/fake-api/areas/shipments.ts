@@ -5,32 +5,32 @@ import { at, day, serverNow } from '../../support/time';
 import type { Db } from '../db';
 import { type FakeRequest, formField, noContent, notFound, ok, paginated, pdf, route } from '../http';
 import { newId, uuid } from '../ids';
-import { KORISNIK_ID } from './korisnik';
-import { POSTAL_CODES, postalCode } from './ostalo';
-import { KLIJENT, PODVOZAR } from './partneri';
-import { stopsOfShipment } from './prijevozi';
+import { POSTAL_CODES, postalCode } from './misc';
+import { CLIENT, CONTRACTOR } from './partners';
+import { USER_ID } from './user';
+import { stopsOfShipment } from './vehicle-stops';
 
 /**
- * Nalozi (shipments) and their tereti (cargo). A cargo's loadStatus is not stored: it follows from the stops of
- * prijevozi.ts (completed utovar = loaded, completed istovar = unloaded), like on the backend.
+ * Shipments and their cargo. A cargo's loadStatus is not stored: it follows from the stops of
+ * vehicle-stops.ts (completed loading = loaded, completed unloading = unloaded), like on the backend.
  */
-export const NALOG = {
-  /** On ZG-1234-AB with Ivan: utovar today in Koprivnica, istovar tomorrow in Split. Driver not notified yet. */
+export const SHIPMENT = {
+  /** On ZG-1234-AB with Ivan: loading today in Koprivnica, unloading tomorrow in Split. Driver not notified yet. */
   podravka: uuid(501),
-  /** No vehicle yet: utovar tomorrow in Zagreb, istovar the day after in Ljubljana. */
+  /** No vehicle yet: loading tomorrow in Zagreb, unloading the day after in Ljubljana. */
   atlantic: uuid(502),
   /** Delivered last week, invoice sent. */
   kras: uuid(503),
-  /** Agency: Kraš's order passed on to podvozar Brzica; utovar in 3 days, istovar in 4, no dates on the second teret. */
-  agencija: uuid(504),
+  /** Agency: Kraš's order passed on to contractor Brzica; loading in 3 days, unloading in 4, no dates on the second cargo. */
+  agency: uuid(504),
 };
 
-export const TERET = {
+export const CARGO = {
   podravka: uuid(601),
   atlantic: uuid(602),
   kras: uuid(603),
-  agencija: uuid(604),
-  agencijaBezDatuma: uuid(605),
+  agency: uuid(604),
+  agencyUndated: uuid(605),
 };
 
 type StoredCargo = Omit<Cargo, 'loadStatus'>;
@@ -54,7 +54,7 @@ function shipment(
   fields: Partial<StoredShipment> & Pick<StoredShipment, 'id' | 'orderNumber' | 'cargo'>
 ): StoredShipment {
   return {
-    createdById: KORISNIK_ID,
+    createdById: USER_ID,
     invoiceStatus: 'not_sent' as Shipment['invoiceStatus'],
     invoiceStatusUpdatedAt: null,
     isInvoiceOverdue: false,
@@ -72,18 +72,18 @@ function shipment(
   };
 }
 
-export function seedNalozi(): StoredShipment[] {
+export function seedShipments(): StoredShipment[] {
   return [
     shipment({
-      id: NALOG.podravka,
+      id: SHIPMENT.podravka,
       orderNumber: '2026/0101',
       externalOrderReference: 'POD-4471',
-      clientId: KLIJENT.podravka,
+      clientId: CLIENT.podravka,
       price: 1450,
       createdAt: at(-2, 14),
       cargo: [
         {
-          id: TERET.podravka,
+          id: CARGO.podravka,
           weight: 12_000,
           ldm: 6.8,
           description: 'Juhe i začini',
@@ -100,15 +100,15 @@ export function seedNalozi(): StoredShipment[] {
       ],
     }),
     shipment({
-      id: NALOG.atlantic,
+      id: SHIPMENT.atlantic,
       orderNumber: '2026/0102',
       externalOrderReference: 'ATL-9002',
-      clientId: KLIJENT.atlantic,
+      clientId: CLIENT.atlantic,
       price: 980,
       createdAt: at(-1, 9),
       cargo: [
         {
-          id: TERET.atlantic,
+          id: CARGO.atlantic,
           weight: 8_000,
           ldm: 4.2,
           description: 'Napitci',
@@ -123,17 +123,17 @@ export function seedNalozi(): StoredShipment[] {
       ],
     }),
     shipment({
-      id: NALOG.kras,
+      id: SHIPMENT.kras,
       orderNumber: '2026/0099',
       externalOrderReference: 'KR-118',
-      clientId: KLIJENT.kras,
+      clientId: CLIENT.kras,
       price: 1200,
       invoiceStatus: 'sent' as Shipment['invoiceStatus'],
       invoiceStatusUpdatedAt: at(-5, 12),
       createdAt: at(-9, 11),
       cargo: [
         {
-          id: TERET.kras,
+          id: CARGO.kras,
           weight: 5_000,
           ldm: 3,
           description: 'Slatkiši',
@@ -148,14 +148,14 @@ export function seedNalozi(): StoredShipment[] {
       ],
     }),
     shipment({
-      id: NALOG.agencija,
+      id: SHIPMENT.agency,
       orderNumber: '2026/0100',
       externalOrderReference: 'KR-120',
-      clientId: KLIJENT.kras,
+      clientId: CLIENT.kras,
       price: 2100,
       createdAt: at(-3, 8),
       isAgency: true,
-      transportContractorId: PODVOZAR.brzica,
+      transportContractorId: CONTRACTOR.brzica,
       childId: uuid(554),
       contractorOrderNumber: '2026/0100-P',
       contractorExternalOrderReference: 'BRZ-77',
@@ -163,7 +163,7 @@ export function seedNalozi(): StoredShipment[] {
       contractorInvoiceStatus: 'not_sent' as Shipment['invoiceStatus'],
       cargo: [
         {
-          id: TERET.agencija,
+          id: CARGO.agency,
           weight: 9_000,
           ldm: 5,
           description: 'Bombonijere',
@@ -176,7 +176,7 @@ export function seedNalozi(): StoredShipment[] {
           unloadingDueDate: day(4),
         },
         {
-          id: TERET.agencijaBezDatuma,
+          id: CARGO.agencyUndated,
           weight: 2_000,
           ldm: 1.2,
           description: 'Reklamni materijal',
@@ -219,7 +219,7 @@ function matches(shipment: Shipment, query: URLSearchParams): boolean {
   if (get('isActive') === 'true' && shipment.cargo.every((item) => item.loadStatus === 'unloaded')) return false;
   if (get('driverId') && !shipment.vehicleStops?.some((stop) => stop.driverId === get('driverId'))) return false;
   if (get('dispatcherId') && shipment.createdById !== get('dispatcherId')) return false;
-  // „Utovar ili istovar”: a teret's ready OR due date in the range.
+  // „Utovar ili istovar”: a cargo's ready OR due date in the range.
   if (
     (get('activityDateFrom') || get('activityDateTo')) &&
     !shipment.cargo.some(
@@ -250,7 +250,7 @@ function matches(shipment: Shipment, query: URLSearchParams): boolean {
 }
 
 /**
- * The value a sort field reads: the nalog's own field, or for the cargo dates the earliest one (undated last);
+ * The value a sort field reads: the shipment's own field, or for the cargo dates the earliest one (undated last);
  * `activityDate` = the earliest ready or due date inside the activityDate range.
  */
 function sortValue(shipment: Shipment, field: string, query: URLSearchParams): string | number {
@@ -283,7 +283,7 @@ function sortShipments(list: Shipment[], query: URLSearchParams): Shipment[] {
 
 /** The next free number after the highest one in this test's data (`2026/0103` with the seed), so it's predictable. */
 function nextOrderNumber(db: Db) {
-  const highest = Math.max(0, ...db.nalozi.map((item) => Number(item.orderNumber.split('/')[1]) || 0));
+  const highest = Math.max(0, ...db.shipments.map((item) => Number(item.orderNumber.split('/')[1]) || 0));
   return `2026/${String(highest + 1).padStart(4, '0')}`;
 }
 
@@ -309,7 +309,7 @@ function toStoredCargo(item: any, current?: StoredCargo): StoredCargo {
   } as StoredCargo;
 }
 
-const findShipment = (db: Db, id: string) => db.nalozi.find((entry) => entry.id === id);
+const findShipment = (db: Db, id: string) => db.shipments.find((entry) => entry.id === id);
 
 /** Agency create/update bodies: the parent carries the client side, `contractor*` the carrier side. */
 function applyAgency(target: StoredShipment, body: any) {
@@ -337,7 +337,7 @@ function addDocument(db: Db, request: FakeRequest, shipmentId: string) {
       name,
       mimeType: 'application/pdf',
       status: 'UPLOADED',
-      uploadedBy: KORISNIK_ID,
+      uploadedBy: USER_ID,
     },
   ];
   return ok(toShipment(db, found), 201);
@@ -353,9 +353,9 @@ function removeDocument(db: Db, shipmentId: string, documentId: string) {
 /** A signed URL to the document, as the backend returns it (the app opens it in a new tab). */
 const documentUrl = (path: string) => ok(`http://localhost/e2e-files${path}`);
 
-export const naloziRoutes = [
+export const shipmentsRoutes = [
   route('GET', '/api/shipments', ({ query }, db) => {
-    const list = db.nalozi.map((stored) => toShipment(db, stored)).filter((item) => matches(item, query));
+    const list = db.shipments.map((stored) => toShipment(db, stored)).filter((item) => matches(item, query));
     return paginated(sortShipments(list, query), query);
   }),
   route('GET', '/api/shipments/:id/generate-pdf', ({ params }, db) =>
@@ -374,7 +374,7 @@ export const naloziRoutes = [
   }),
   route('GET', '/api/shipments/:id', ({ params }, db) => {
     const found = findShipment(db, params.id);
-    // Agency nalozi too: the detail, edit and copy pages load every nalog from here.
+    // Agency shipments too: the detail, edit and copy pages load every shipment from here.
     return found ? ok(toShipment(db, found)) : notFound('Shipment');
   }),
   route('POST', '/api/shipments', ({ body }, db) => {
@@ -386,7 +386,7 @@ export const naloziRoutes = [
       createdAt: serverNow(),
       cargo: cargo.map((item: any) => toStoredCargo(item)),
     });
-    db.nalozi.push(created);
+    db.shipments.push(created);
     confirmDraft(db, draftId, created.id);
     return ok(toShipment(db, created), 201);
   }),
@@ -407,9 +407,9 @@ export const naloziRoutes = [
     return ok(toShipment(db, found));
   }),
   route('DELETE', '/api/shipments/:id', ({ params }, db) => {
-    const index = db.nalozi.findIndex((entry) => entry.id === params.id);
+    const index = db.shipments.findIndex((entry) => entry.id === params.id);
     if (index < 0) return notFound('Shipment');
-    db.nalozi.splice(index, 1);
+    db.shipments.splice(index, 1);
     return noContent();
   }),
   route('POST', '/api/shipments/:id/convert-to-agency', ({ params, body }, db) => {
@@ -426,7 +426,7 @@ export const naloziRoutes = [
     removeDocument(db, params.id, params.documentId)
   ),
 
-  // Agency nalozi: one resource for the parent (towards the client) with the child's (carrier's) fields on it.
+  // Agency shipments: one resource for the parent (towards the client) with the child's (carrier's) fields on it.
   route('POST', '/api/agency-shipments', ({ body }, db) => {
     const created = shipment({ id: newId(), orderNumber: nextOrderNumber(db), createdAt: serverNow(), cargo: [] });
     applyAgency(created, {
@@ -435,7 +435,7 @@ export const naloziRoutes = [
       contractorOrderNumber: `${created.orderNumber}-P`,
       contractorInvoiceStatus: 'not_sent',
     });
-    db.nalozi.push(created);
+    db.shipments.push(created);
     confirmDraft(db, body?.draftId, created.id);
     return ok(toShipment(db, created), 201);
   }),
@@ -451,9 +451,9 @@ export const naloziRoutes = [
     return ok(toShipment(db, found));
   }),
   route('DELETE', '/api/agency-shipments/:id', ({ params }, db) => {
-    const index = db.nalozi.findIndex((entry) => entry.id === params.id && entry.isAgency);
+    const index = db.shipments.findIndex((entry) => entry.id === params.id && entry.isAgency);
     if (index < 0) return notFound('Agency shipment');
-    db.nalozi.splice(index, 1);
+    db.shipments.splice(index, 1);
     return noContent();
   }),
   route('POST', '/api/agency-shipments/:id/convert-to-regular', ({ params }, db) => {
@@ -477,10 +477,10 @@ export const naloziRoutes = [
     removeDocument(db, params.id, params.documentId)
   ),
 
-  // Nalozi u pripremi (PDF drafts). Upload answers PROCESSING; tests move a draft on with `extractDraft()`.
-  route('GET', '/api/shipment-drafts', (_, db) => ok(db.ostalo.drafts)),
+  // „Nalozi u pripremi” (PDF drafts). Upload answers PROCESSING; tests move a draft on with `extractDraft()`.
+  route('GET', '/api/shipment-drafts', (_, db) => ok(db.misc.drafts)),
   route('GET', '/api/shipment-drafts/:id', ({ params }, db) => {
-    const draft = db.ostalo.drafts.find((item) => item.id === params.id);
+    const draft = db.misc.drafts.find((item) => item.id === params.id);
     return draft ? ok(draft) : notFound('Draft');
   }),
   route('POST', '/api/shipment-drafts', (request, db) => {
@@ -506,13 +506,13 @@ export const naloziRoutes = [
         publicUrl: null,
       },
     };
-    db.ostalo.drafts.push(draft);
+    db.misc.drafts.push(draft);
     return ok(draft, 201);
   }),
   route('DELETE', '/api/shipment-drafts/:id', ({ params }, db) => {
-    const index = db.ostalo.drafts.findIndex((item) => item.id === params.id);
+    const index = db.misc.drafts.findIndex((item) => item.id === params.id);
     if (index < 0) return notFound('Draft');
-    db.ostalo.drafts.splice(index, 1);
+    db.misc.drafts.splice(index, 1);
     return noContent();
   }),
   route('GET', '/api/shipment-drafts/:id/files/:documentId', ({ params }) =>
@@ -521,7 +521,7 @@ export const naloziRoutes = [
 ];
 
 function confirmDraft(db: Db, draftId: string | undefined, shipmentId: string) {
-  const draft = draftId && db.ostalo.drafts.find((item) => item.id === draftId);
+  const draft = draftId && db.misc.drafts.find((item) => item.id === draftId);
   if (!draft) return;
   draft.status = 'CONFIRMED';
   draft.shipmentId = shipmentId;
@@ -533,7 +533,7 @@ function confirmDraft(db: Db, draftId: string | undefined, shipmentId: string) {
  * Tests call it, then make the app refetch (the app learns it from a notification or on reload).
  */
 export function extractDraft(db: Db, draftId: string, data: ShipmentDraft['aiExtractedData']) {
-  const draft = db.ostalo.drafts.find((item) => item.id === draftId);
+  const draft = db.misc.drafts.find((item) => item.id === draftId);
   if (!draft) throw new Error(`E2E: no draft ${draftId}`);
   draft.status = 'EXTRACTED';
   draft.aiExtractedData = data;
@@ -541,15 +541,15 @@ export function extractDraft(db: Db, draftId: string, data: ShipmentDraft['aiExt
 }
 
 /**
- * `count` extra own nalozi for list tests (pagination, sorting): 2026/1001…, Podravka, created one hour apart before the
- * seed ones, each with one dated teret Zagreb → Split. Push them into `fakeApi.db.nalozi` before the page loads.
+ * `count` extra own shipments for list tests (pagination, sorting): 2026/1001…, Podravka, created one hour apart before the
+ * seed ones, each with one dated cargo Zagreb → Split. Push them into `fakeApi.db.shipments` before the page loads.
  */
-export function manyNalozi(count: number): StoredShipment[] {
+export function manyShipments(count: number): StoredShipment[] {
   return Array.from({ length: count }, (_, index) =>
     shipment({
       id: uuid(5_000 + index),
       orderNumber: `2026/${1001 + index}`,
-      clientId: KLIJENT.podravka,
+      clientId: CLIENT.podravka,
       price: 500 + index * 10,
       createdAt: new Date(new Date(at(-20, 8)).getTime() - index * 3_600_000).toISOString(),
       cargo: [

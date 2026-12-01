@@ -34,17 +34,17 @@ export const TOOLTIP_PILL = {
   partial: 'border-blue-700 bg-blue-950 text-blue-300',
   transit: 'border-blue-700 bg-blue-950 text-blue-300',
   done: 'border-green-700 bg-green-950 text-green-300',
-  /** Agency: a date passed and the teret isn't marked by hand („Rok prošao · označi status”). */
+  /** Agency: a date passed and the cargo isn't marked by hand („Rok prošao · označi status”). */
   overdue: 'border-amber-700 bg-amber-950 text-amber-300',
 } as const;
 
-/** Margin pill of agency nalozi (+ green, − red). */
+/** Margin pill of agency shipments (+ green, − red). */
 export const MARGIN_PILL = {
   gain: 'bg-success-dot/10 text-success',
   loss: 'bg-destructive/10 text-destructive',
 } as const;
 
-/** Row tints (DECISIONS §5 Nalozi: subtler; warning = missing vehicle / driver, paid = green). */
+/** Row tints (DECISIONS §5 „Nalozi”: subtler; warning = missing vehicle / driver, paid = green). */
 export const ROW_TINT = {
   warning: 'bg-destructive/10 hover:bg-destructive/15',
   paid: 'bg-success-dot/10 hover:bg-success-dot/15',
@@ -54,19 +54,19 @@ export const ROW_TINT = {
 export const MISSING_BUTTON =
   'border-dashed border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/50';
 
-/** The next stop's card on the Nalog detail's Ruta (lab /order-route A): brand tint. */
+/** The next stop's card on the shipment detail's route (lab /order-route A): brand tint. */
 export const NEXT_STOP_CARD = 'border-primary/40 bg-primary/5 shadow-xs dark:border-primary/60 dark:bg-primary/20';
 
-/** An agency stop past its date and not marked (Relacija, „Rok prošao · označi status”): amber tint. */
+/** An agency stop past its date and not marked („Relacija”, „Rok prošao · označi status”): amber tint. */
 export const OVERDUE_STOP_CARD = 'border-warning-dot/50 bg-warning-soft';
 
 /** Links in text (petrol; lighter in dark). */
 export const TEXT_LINK = 'font-medium text-brand hover:underline';
 
-/** A route stop on the same day as a new one (Dodijeli vozilo „Isti dan”, lab /assign). */
+/** A route stop on the same day as a new one (Assign vehicle page „Isti dan”, lab /assign). */
 export const CLASH_ROW = 'bg-warning-soft';
 
-/** The „Danas · 10.11.” line in a vertical route (lab /assign, as Prijevozi's Ruta). */
+/** The „Danas · 10.11.” line in a vertical route (lab /assign, as the vehicle stops page's route). */
 export const TODAY_LINE = {
   text: 'text-brand',
   rule: 'bg-brand/30',

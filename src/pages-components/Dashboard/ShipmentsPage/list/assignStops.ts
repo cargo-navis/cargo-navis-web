@@ -1,10 +1,10 @@
 /**
- * The nalog's stops when assigning it to a vehicle (shared by the Nalozi quick-assign popover and the Dodijeli vozilo
- * page). A stop is an address on a day, as the backend groups the new vehicle stops (street + postal code + date):
- * tereti loaded / unloaded at the same address on the same day share a stop, the same address on another day is
- * another stop (a vehicle that comes back to the utovar to unload a teret picked up elsewhere). An undated utovar /
- * istovar makes its own undated stop (never guessed into a dated one: the dispatcher picks its date on the page).
- * Ordered by date (undated last), utovari first on a day.
+ * The shipment's stops when assigning it to a vehicle (shared by the Shipments quick-assign popover and the Assign
+ * vehicle page). A stop is an address on a day, as the backend groups the new vehicle stops (street + postal code +
+ * date): cargos loaded / unloaded at the same address on the same day share a stop, the same address on another day is
+ * another stop (a vehicle that comes back to the loading to unload a cargo picked up elsewhere). An undated loading /
+ * unloading makes its own undated stop (never guessed into a dated one: the dispatcher picks its date on the page).
+ * Ordered by date (undated last), loadings first on a day.
  */
 
 import type { Cargo, LoadingAddress } from '@/lib/api';
@@ -16,7 +16,7 @@ import { cargoLoadUnloadDatesMessage } from '../NewShipmentPage/schema';
 export interface AssignStop {
   key: string;
   address: LoadingAddress;
-  /** The first company name given for this address (utovar / istovar company). */
+  /** The first company name given for this address (loading / unloading company). */
   companyName?: string;
   loadingCargoIds: string[];
   unloadingCargoIds: string[];
@@ -84,7 +84,7 @@ export function defaultStopDates(stops: AssignStop[], cargos: Cargo[]): Record<s
   );
 }
 
-/** `cargoStopDates` for the assign call: each teret's utovar / istovar takes the date of the stop it's in. */
+/** `cargoStopDates` for the assign call: each cargo's loading / unloading takes the date of the stop it's in. */
 export function cargoStopDatesFor(
   cargos: Cargo[],
   stops: AssignStop[],
@@ -102,8 +102,8 @@ export function cargoStopDatesFor(
 }
 
 /**
- * Per stop with a wrong date, the message: a teret's istovar stop dated before its utovar stop (the nalog form's rule,
- * shown on both sides). The dispatcher can change any date on the page, so the prefilled order is not enough.
+ * Per stop with a wrong date, the message: a cargo's unloading stop dated before its loading stop (the shipment form's
+ * rule, shown on both sides). The dispatcher can change any date on the page, so the prefilled order is not enough.
  */
 export function stopDateErrors(stops: AssignStop[], dates: Record<string, string | null>): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -122,9 +122,9 @@ export function stopDateErrors(stops: AssignStop[], dates: Record<string, string
 }
 
 /**
- * The date that bounds a stop's, for the calendar dot and the hint under the date (as in the nalog form): for an
- * istovar stop the latest utovar of its tereti (it can't be earlier), for a utovar stop the earliest istovar (it can't
- * be later). A stop doing both is bounded as an istovar. Undefined without a dated other side.
+ * The date that bounds a stop's, for the calendar dot and the hint under the date (as in the shipment form): for an
+ * unloading stop the latest loading of its cargos (it can't be earlier), for a loading stop the earliest unloading (it
+ * can't be later). A stop doing both is bounded as an unloading. Undefined without a dated other side.
  */
 export function boundingStopDate(
   stop: AssignStop,

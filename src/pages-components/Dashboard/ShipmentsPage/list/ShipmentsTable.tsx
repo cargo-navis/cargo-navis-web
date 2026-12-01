@@ -1,10 +1,10 @@
 /**
- * The Nalozi table (DECISIONS §5 Nalozi, lab /tables shipments-table.tsx): Nalog · Utovar → Istovar (route track) ·
- * Teret · Vozilo / Vozač · Cijena · Status fakture · ⋯. Sticky header under the top bar, top-aligned cells, subtle row
- * tints (missing vehicle / driver red, paid green), row click opens (the quick look sheet where the page passes
- * `onRowOpen`, else the nalog page; ⌘ / Ctrl / middle click = new tab), right-click = the ⋯ menu. States: skeleton
- * rows on the first load, dimmed rows + a bar under the header on a refetch (after 300ms), empty / filtered-empty /
- * error inside the table under its header.
+ * The shipments table (DECISIONS §5 „Nalozi”, lab /tables shipments-table.tsx): shipment · loading → unloading (route
+ * track) · cargo · vehicle / driver · price · invoice status · ⋯. Sticky header under the top bar, top-aligned cells,
+ * subtle row tints (missing vehicle / driver red, paid green), row click opens (the quick look sheet where the page
+ * passes `onRowOpen`, else the shipment page; ⌘ / Ctrl / middle click = new tab), right-click = the ⋯ menu. States:
+ * skeleton rows on the first load, dimmed rows + a bar under the header on a refetch (after 300ms), empty /
+ * filtered-empty / error inside the table under its header.
  */
 
 import {
@@ -36,7 +36,7 @@ import { InvoiceCell } from '../shared/InvoiceCell';
 import { getLatestStop, useLookups } from '../shared/lookups';
 import { ROW_TINT } from '../shared/tones';
 import { AssignmentCell } from './AssignmentCell';
-import { CargoCell, NalogCell, PriceCell } from './cells';
+import { CargoCell, PriceCell, ShipmentCell } from './cells';
 import { RouteTrack } from './RouteTrack';
 import { RowContextMenu, RowMenu } from './RowMenu';
 
@@ -113,7 +113,7 @@ function useColumns(openable: boolean): ColumnDef<Shipment>[] {
         id: 'shipment',
         header: 'Nalog',
         cell: ({ row }) => (
-          <NalogCell
+          <ShipmentCell
             clientName={row.original.clientId ? clientsById.get(row.original.clientId)?.name : undefined}
             openable={openable}
             shipment={row.original}
@@ -183,7 +183,7 @@ const CELL_PADDING = 'py-3';
 
 /**
  * Share of the table width each column grows to on wide screens; its `size` (px) stays the minimum. Without it the
- * route column took all the spare width and utovar, istovar and Teret drifted apart on big screens.
+ * route column took all the spare width and loading, unloading and cargo columns drifted apart on big screens.
  */
 const GROW: Partial<Record<string, number>> = { shipment: 16, cargo: 10, vehicle: 13, price: 8, status: 11 };
 
@@ -220,11 +220,11 @@ export function ShipmentsTable({
   tableTopRef?: React.Ref<HTMLDivElement>;
   /** The row shown in the quick look. */
   selectedId?: string;
-  /** A plain row click: given = quick look, otherwise the nalog page. */
+  /** A plain row click: given = quick look, otherwise the shipment page. */
   onRowOpen?(shipment: Shipment): void;
 }) {
   const router = useRouter();
-  // A click opens the quick look: the nalog page then gets its own way in, the open icon by the client name.
+  // A click opens the quick look: the shipment page then gets its own way in, the open icon by the client name.
   const columns = useColumns(!!onRowOpen);
 
   const table = useReactTable({
@@ -309,7 +309,7 @@ export function ShipmentsTable({
                         !isMissing && shipment.invoiceStatus === InvoiceStatus.Paid && ROW_TINT.paid,
                         isSelected && 'bg-brand-soft hover:bg-brand-soft'
                       )}
-                      // The quick look row keeps the open icon showing (NalogCell).
+                      // The quick look row keeps the open icon showing (ShipmentCell).
                       data-selected={isSelected || undefined}
                       onClick={(event) => {
                         // ⌘ / Ctrl / middle click: a new tab, like a link.

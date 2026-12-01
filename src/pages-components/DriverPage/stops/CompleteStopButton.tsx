@@ -30,7 +30,7 @@ interface CompleteStopButtonProps {
 export const CompleteStopButton: React.FC<CompleteStopButtonProps> = ({ stop, onCompleted }) => {
   const { mutateAsync: completeStop, isPending } = useCompleteDriverStop();
   const { mutateAsync: uncompleteStop } = useUncompleteDriverStop();
-  // Reads the already loaded route (DriverPage fetches it); `stop` can be cut down to one order in the Nalozi tab.
+  // Reads the already loaded route (DriverPage fetches it); `stop` can be cut down to one order in the shipments tab.
   const { data: stops = [], refetch: refetchStops } = useDriverStops({ enabled: false });
 
   // A confirmed stop shows its time in green instead (the section titles, or the order sheet's timeline).
@@ -96,7 +96,7 @@ export const CompleteStopButton: React.FC<CompleteStopButtonProps> = ({ stop, on
   return (
     <div className="flex flex-col gap-2">
       {button}
-      <div className="flex items-start gap-1 text-sm text-utovar">
+      <div className="flex items-start gap-1 text-sm text-loading">
         <Icon className="mt-0.5 shrink-0" icon="IconInfoCircle" size="s" />
         {loadingStopNames ? `Najprije potvrdi utovar: ${loadingStopNames}.` : 'Najprije potvrdi utovar ovog tereta.'}
       </div>

@@ -2,17 +2,17 @@ import { cn } from '@/lib/utils';
 import { Icon, type IconType } from '@/ui';
 
 /**
- * Utovar orange, istovar teal, everywhere (DECISIONS §1): label, icon and dot through the `--utovar` / `--istovar`
- * tokens. Finished stops turn grey (`done`). Labs /tokens, /order, /assign, /transports, /home, /driver.
+ * Loading orange, unloading teal, everywhere (DECISIONS §1): label, icon and dot through the `--loading` /
+ * `--unloading` tokens. Finished stops turn grey (`done`). Labs /tokens, /order, /assign, /transports, /home, /driver.
  */
 export type StopKind = 'loading' | 'unloading';
 
 export const STOP_KIND: Record<StopKind, { label: string; icon: IconType; text: string; dot: string }> = {
-  loading: { label: 'Utovar', icon: 'IconPackageImport', text: 'text-utovar', dot: 'bg-utovar-dot' },
-  unloading: { label: 'Istovar', icon: 'IconPackageExport', text: 'text-istovar', dot: 'bg-istovar-dot' },
+  loading: { label: 'Utovar', icon: 'IconPackageImport', text: 'text-loading', dot: 'bg-loading-dot' },
+  unloading: { label: 'Istovar', icon: 'IconPackageExport', text: 'text-unloading', dot: 'bg-unloading-dot' },
 };
 
-/** Small uppercase label with its icon: UTOVAR / ISTOVAR (the only uppercase labels in the app). */
+/** Small uppercase label with its icon: „UTOVAR” / „ISTOVAR” (the only uppercase labels in the app). */
 export function StopKindLabel({
   kind,
   done = false,

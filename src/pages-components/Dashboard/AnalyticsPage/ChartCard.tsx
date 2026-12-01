@@ -28,7 +28,7 @@ export interface Period {
 
 /**
  * Series colours (DECISIONS §3 Charts, lab /analytics; validated for colour blindness, no blue next to violet):
- * Vlastiti teal, Agencijski = the agency colour (violet, follows `--agency-*`), Trošak orange, RUC green, loss red.
+ * Own transport teal, agency = the agency colour (violet, follows `--agency-*`), cost orange, margin green, loss red.
  */
 export const CHART_CONFIG = {
   countRegular: { label: 'Vlastiti', color: 'var(--series-regular)' },
@@ -47,7 +47,7 @@ export interface Series {
   value(period: Period): number;
   format(value: number): string;
   mark: 'bar' | 'line';
-  /** Bars below zero in the loss colour (RUC). */
+  /** Bars below zero in the loss colour (margin). */
   signed?: boolean;
 }
 
@@ -83,7 +83,7 @@ function longLabel(_: unknown, payload: readonly { payload?: { long?: string } }
 
 /**
  * One chart per question, one axis (DECISIONS §3 Charts): bars ≤ 24px with a 4px rounded top and a 2px gap between
- * stacked segments, the unfinished period lighter + „u tijeku”, a legend from 2 series, and a Grafikon / Tablica
+ * stacked segments, the unfinished period lighter + „u tijeku”, a legend from 2 series, and a „Grafikon” / „Tablica”
  * switch for exact numbers without hovering (and for screen readers).
  */
 export function ChartCard({

@@ -56,7 +56,7 @@ export function AppSidebar() {
   const { pathname } = router;
   const { data: user } = useCurrentUser();
   const items = React.useMemo(() => NAV.filter((item) => canAccessNavItem(item, user?.positions)), [user?.positions]);
-  // „Učitaj nalog”: same upload as the Nalozi page header, then the Nalozi u pripremi tab.
+  // „Učitaj nalog”: same upload as the Shipments page header, then the „Nalozi u pripremi” (drafts) tab.
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const uploadFiles = useUploadDraftFiles(() => void router.push('/dashboard/shipments?tab=drafts'), 'sidebar');
   const openFilePicker = () => fileInputRef.current?.click();
@@ -97,7 +97,7 @@ export function AppSidebar() {
                     <React.Fragment key={item.key}>
                       <SidebarMenuItem>
                         <SidebarMenuButton
-                          // On „Novi nalog” only its sub-item is active, not Nalozi too.
+                          // On „Novi nalog” only its sub-item is active, not Shipments too.
                           isActive={item.match(pathname) && !isActionPage}
                           render={<Link href={item.href} />}
                           tooltip={item.label}
@@ -159,7 +159,7 @@ export function AppSidebar() {
   );
 }
 
-/** Brand + company. One company per user (no switcher): click = Postavke › Tvrtka. */
+/** Brand + company. One company per user (no switcher): click = Settings › Company. */
 function TenantButton({ isActive }: { isActive: boolean }) {
   const { data: tenant } = useCurrentTenant();
 
@@ -198,7 +198,7 @@ async function handleLogout() {
   window.location.pathname = '/login';
 }
 
-/** Footer: who is signed in; menu = email, Moj račun, Izgled, Odjava (no confirm: logging out is cheap, DECISIONS §2). */
+/** Footer: who is signed in; menu = email, „Moj račun”, „Izgled”, „Odjava” (no confirm, DECISIONS §2). */
 function UserMenu() {
   const { data: user } = useCurrentUser();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
@@ -253,8 +253,8 @@ export const THEMES: { value: 'system' | 'light' | 'dark'; label: string; icon: 
 ];
 
 /**
- * Izgled, one click from the user menu: a segmented row of radio items (arrow keys reach them like any menu item; the
- * menu stays open so the change is visible). Per browser (next-themes → localStorage), no backend.
+ * Theme („Izgled”), one click from the user menu: a segmented row of radio items (arrow keys reach them like any menu
+ * item; the menu stays open so the change is visible). Per browser (next-themes → localStorage), no backend.
  */
 function ThemePicker() {
   const { theme, setTheme } = useTheme();

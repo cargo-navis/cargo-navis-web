@@ -19,7 +19,7 @@ function envValue(name: FlagName): string | undefined {
 }
 
 const FLAG_NAMES = [
-  /** Nalog form: „Ruta pa tereti” (route-first entry, parked; lab /nalog-form). Off. */
+  /** Shipment form: „Ruta pa tereti” (route-first entry, parked; lab /nalog-form). Off. */
   'nalogRouteEntry',
 ] as const;
 

@@ -4,24 +4,24 @@ import { fail, noContent, ok, route } from '../http';
 import { uuid } from '../ids';
 
 /** The signed-in dispatcher. Phase 1 flows log in with these credentials (e2e/auth.setup.ts). */
-export const KORISNIK = {
+export const USER = {
   email: 'dispecer@e2e.cargo-navis.test',
   password: 'Lozinka123!',
 };
 
-export const KORISNIK_ID = uuid(301);
+export const USER_ID = uuid(301);
 
 /** Invite links for /set-password: this token is accepted once; any other one is invalid or expired. */
 export const INVITE = { token: 'e2e-invite-token', email: 'novi.disponent@e2e.cargo-navis.test' };
 
-export function seedKorisnik() {
+export function seedUser() {
   const user: User = {
-    id: KORISNIK_ID,
+    id: USER_ID,
     firstName: 'Marija',
     lastName: 'Kovač',
     fullName: 'Marija Kovač',
     phoneNumber: '+385911234567',
-    email: KORISNIK.email,
+    email: USER.email,
     gender: 'F' as User['gender'],
     positions: ['dispatcher', 'manager'] as User['positions'],
     governmentId: '12345678901',
@@ -32,7 +32,7 @@ export function seedKorisnik() {
   };
   return {
     user,
-    password: KORISNIK.password,
+    password: USER.password,
     loggedIn: false,
     usedInvites: [] as string[],
     invitePasswords: {} as Record<string, string>,
@@ -50,7 +50,7 @@ export const accessToken = (sub: string) =>
     .concat('e2e-signature')
     .join('.');
 
-const ACCESS_TOKEN = accessToken(KORISNIK_ID);
+const ACCESS_TOKEN = accessToken(USER_ID);
 
 /** Whose session a request carries (the `sub` of its Bearer token), or undefined. */
 export function sessionUserId(headers: Record<string, string>): string | undefined {
@@ -78,10 +78,10 @@ function refreshCookie(cookie: string | undefined): string | undefined {
     ?.slice(REFRESH_COOKIE.length + 1);
 }
 
-export const korisnikRoutes = [
+export const userRoutes = [
   // Login answers without the envelope (src/lib/api/auth.ts); it sets the httpOnly refresh cookie like the backend.
   route('POST', '/auth/token', ({ body }, db) => {
-    if (body?.email !== db.korisnik.user.email || body?.password !== db.korisnik.password) {
+    if (body?.email !== db.user.user.email || body?.password !== db.user.password) {
       return fail(401, 'Bad credentials', 'BAD_CREDENTIALS');
     }
     return {
@@ -102,21 +102,21 @@ export const korisnikRoutes = [
   })),
   // Plain response, no envelope (src/lib/api/auth.ts). A used or unknown token is rejected like an expired one.
   route('POST', '/auth/accept-invite', ({ body }, db) => {
-    if (body?.token !== INVITE.token || db.korisnik.usedInvites.includes(body.token)) {
+    if (body?.token !== INVITE.token || db.user.usedInvites.includes(body.token)) {
       return fail(400, 'Invalid or expired invite', 'INVALID_INVITE_TOKEN');
     }
-    db.korisnik.usedInvites.push(body.token);
-    db.korisnik.invitePasswords[INVITE.email] = body.newPassword;
+    db.user.usedInvites.push(body.token);
+    db.user.invitePasswords[INVITE.email] = body.newPassword;
     return noContent();
   }),
   // The signed-in user: the dispatcher, or in the driver portal the driver whose token it is.
   route('GET', '/api/account', ({ headers }, db) => {
     const userId = sessionUserId(headers);
-    const driver = userId && userId !== KORISNIK_ID ? db.zaposlenici.find((entry) => entry.id === userId) : undefined;
-    return ok(driver ?? db.korisnik.user);
+    const driver = userId && userId !== USER_ID ? db.employees.find((entry) => entry.id === userId) : undefined;
+    return ok(driver ?? db.user.user);
   }),
   route('POST', '/api/account/password', ({ body }, db) => {
-    db.korisnik.password = body.password;
+    db.user.password = body.password;
     return noContent();
   }),
 ];

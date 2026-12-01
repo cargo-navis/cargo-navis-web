@@ -118,7 +118,7 @@ describe('companyOf', () => {
 });
 
 describe('shipmentsOf', () => {
-  it('groups cargo per nalog with its kinds and unique labels', () => {
+  it('groups cargo per shipment with its kinds and unique labels', () => {
     const other = { id: 's2', orderNumber: '2042/2026', clientId: null };
     const value = stop({
       loadingCargos: [

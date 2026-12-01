@@ -12,7 +12,7 @@ describe('validateSetPassword', () => {
     });
   });
 
-  it('uses the Moj račun rules', () => {
+  it('uses the account settings rules', () => {
     expect(validateSetPassword({ newPassword: 'abcdefgh', confirmPassword: 'abcdefgh' }).newPassword).toBe(
       'Lozinka mora imati najmanje 10 znakova'
     );
@@ -29,7 +29,7 @@ describe('validateSetPassword', () => {
   });
 });
 
-describe('PASSWORD_RULES (Moj račun)', () => {
+describe('PASSWORD_RULES (account settings)', () => {
   it('reports the first failing rule', () => {
     expect(passwordRuleError(PASSWORD_RULES, 'abc')).toBe('Lozinka mora imati najmanje 10 znakova');
     expect(passwordRuleError(PASSWORD_RULES, 'abcdefghij')).toBe('Lozinka mora sadržavati najmanje jedno veliko slovo');

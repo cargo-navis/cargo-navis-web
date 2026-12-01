@@ -19,7 +19,7 @@ describe('pageNameOf', () => {
     expect(pageNameOf('/dashboard/vehicle-stops/stop/s1')).toBe('Ruta (redirecting...)');
   });
 
-  it('the drafts tab of Nalozi', () => {
+  it('the drafts tab of the shipments list', () => {
     expect(pageNameOf('/dashboard/shipments?tab=drafts')).toBe('Nalozi u pripremi');
   });
 

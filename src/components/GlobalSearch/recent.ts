@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import type { SearchCategoryKey } from './utils';
 
-/** A search result opened from ⌘K or Pretraga, shown under „Nedavno” before you type (kept in this browser). */
+/** A search result opened from ⌘K or the Search page, shown under „Nedavno” before you type (kept in this browser). */
 export interface RecentSearchItem {
   category: SearchCategoryKey;
   id: string;

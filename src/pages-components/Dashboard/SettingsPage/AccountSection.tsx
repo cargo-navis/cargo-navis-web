@@ -26,7 +26,7 @@ import { unsubscribePushOnLogout } from '@/lib/utils/session';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 import { Icon, type IconType } from '@/ui';
 
-/** Moj račun (lab /settings `AccountSection`): read-only profile, password, Ovaj uređaj. */
+/** Account („Moj račun”, lab /settings `AccountSection`): read-only profile, password, this device. */
 export function AccountSection({ user }: { user: User }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -38,7 +38,7 @@ export function AccountSection({ user }: { user: User }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Profil
+// Profile
 // ---------------------------------------------------------------------------------------------------------------------
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -99,7 +99,7 @@ function ProfilePanel({ user }: { user: User }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Lozinka
+// Password
 // ---------------------------------------------------------------------------------------------------------------------
 
 function PasswordPanel() {
@@ -187,7 +187,7 @@ function PasswordPanel() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Ovaj uređaj
+// This device
 // ---------------------------------------------------------------------------------------------------------------------
 
 const THEMES: { value: 'system' | 'light' | 'dark'; label: string; icon: IconType }[] = [
@@ -212,7 +212,7 @@ async function readPushState(): Promise<PushState> {
 }
 
 function DevicePanel() {
-  // Same setting as Izgled in the user menu (next-themes, per browser).
+  // Same setting as „Izgled” in the user menu (next-themes, per browser).
   const { theme = 'system', setTheme } = useTheme();
   const [push, setPush] = React.useState<PushState>('loading');
   const [busy, setBusy] = React.useState(false);

@@ -7,7 +7,7 @@ import { type Country, getEuropeCountryOptions } from '@/lib/utils/countries';
 
 import { CountryCombobox } from './country-combobox';
 
-/** Država on a form: a label and the picked country in state. */
+/** A country („Država”) on a form: a label and the picked country in state. */
 function CountryField({
   initial = null,
   onValueChange,

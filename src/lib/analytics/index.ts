@@ -97,7 +97,7 @@ export interface AnalyticsEvents {
   'sort changed': { field: string; direction: 'asc' | 'desc' | 'default' };
   'column toggled': { column: string; visible: boolean };
   'nalog tab opened': { tab: 'pregled' | 'dokumenti' | 'napomene' };
-  // row_icon / row_client / row_number: the open icon (row hover), the client name, the number in the Nalog column;
+  // row_icon / row_client / row_number: the open icon (row hover), the client name, the number in the „Nalog” column;
   // row_new_tab: ⌘ / Ctrl / middle click on the row; stop_menu: the menu on a stop card.
   'nalog opened': {
     entry:
@@ -132,7 +132,7 @@ export interface AnalyticsEvents {
   'employee updated': Record<string, never>;
   'employee deactivated': Record<string, never>;
   'entity document added': { entity: 'vehicle' | 'employee'; file_count: number };
-  // Analitika (2026-11-27).
+  // Analytics (2026-11-27).
   'analytics view changed': { view: string };
   'analytics filter changed': { filter: 'period' | 'granularity' | 'client' | 'driver' | 'vehicle'; value?: string };
 }

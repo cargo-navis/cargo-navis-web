@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPdfAddress, formatPdfFooter, paginatePdfBlocks, splitPdfTerms } from './nalogPdfLayout';
+import { formatPdfAddress, formatPdfFooter, paginatePdfBlocks, splitPdfTerms } from './shipmentPdfLayout';
 
 describe('formatPdfAddress', () => {
   it('joins street and postal parts like the backend', () => {

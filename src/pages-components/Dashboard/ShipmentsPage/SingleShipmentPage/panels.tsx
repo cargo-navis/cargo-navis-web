@@ -1,6 +1,6 @@
 /**
- * Side column of the Nalog page (lab /order-route option A, narrow on the right; Napomene is NotesTab): Faktura (badge +
- * „Promijeni ▾”), Vozilo i vozač / Podvozar, and the KAN-112 email recipients (today's
+ * Side column of the Shipment page (lab /order-route option A, narrow on the right; notes are NotesTab): invoice (badge
+ * + „Promijeni ▾”), vehicle and driver / contractor, and the KAN-112 email recipients (today's
  * ShipmentNotificationEmailsModal, new look).
  */
 
@@ -55,7 +55,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** Agency: the contractor the nalog was passed to; they pick vehicle and driver. Money from today's Financije card. */
+/** Agency: the contractor the shipment was passed to; they pick vehicle and driver. Money as in the old „Financije” card. */
 function ContractorPanel({ shipment }: { shipment: Shipment }) {
   const { contractorsById } = useLookups();
   const contractor = shipment.transportContractorId ? contractorsById.get(shipment.transportContractorId) : undefined;
@@ -106,7 +106,7 @@ function ContractorPanel({ shipment }: { shipment: Shipment }) {
   );
 }
 
-/** Own: the vehicle(s) and driver(s) on the nalog's stops; „+ Dodijeli vozilo” opens the Dodijeli vozilo page. */
+/** Own: the vehicle(s) and driver(s) on the shipment's stops; „+ Dodijeli vozilo” opens the Assign vehicle page. */
 export function AssignmentPanel({ shipment, onAssignClick }: { shipment: Shipment; onAssignClick(): void }) {
   const { vehiclesById, employeesById } = useLookups();
   if (shipment.isAgency) return <ContractorPanel shipment={shipment} />;
@@ -122,7 +122,7 @@ export function AssignmentPanel({ shipment, onAssignClick }: { shipment: Shipmen
     );
   }
 
-  // One entry per vehicle + driver pair (a nalog can move between trucks or drivers).
+  // One entry per vehicle + driver pair (a shipment can move between trucks or drivers).
   const pairs = [...new Map(stops.map((stop) => [`${stop.vehicleId}|${stop.driverId ?? ''}`, stop])).values()];
 
   return (

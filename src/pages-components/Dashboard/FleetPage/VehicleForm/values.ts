@@ -5,7 +5,7 @@ import { type EquipmentEnum, type UpdateVehicleParams, type Vehicle, type Vehicl
 import { hasEngine, hasLoadSpace, hasNumber } from '../fleet';
 
 /**
- * Form state for Novi / Uredi vozilo. Numbers are strings while typing („13,6”) and start empty when unknown (today's
+ * Form state for new / edit vehicle. Numbers are strings while typing („13,6”) and start empty when unknown (today's
  * form prefilled and saved 0); dates are 'YYYY-MM-DD' or ''.
  */
 
@@ -60,7 +60,7 @@ export type VehicleFormValues = {
   Record<NumberField, string> &
   Record<DimensionField, string>;
 
-/** Which fields a type has (engine fields not on a poluprikolica, load space not on a tegljač). */
+/** Which fields a type has (engine fields not on a semi-trailer, load space not on a truck). */
 const ENGINE_ONLY = new Set<string>([
   'emissionStandard',
   'enginePower',

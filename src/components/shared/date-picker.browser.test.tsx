@@ -357,7 +357,7 @@ describe('DateRangePicker', () => {
     await expect.element(day('srijeda, 17. lipnja 2026.')).toBeDisabled();
   });
 
-  describe('upcoming (Nalozi, `future`)', () => {
+  describe('upcoming (Shipments, `future`)', () => {
     it('week presets follow Croatian weeks (Monday–Sunday)', async () => {
       const onChange = vi.fn();
       const screen = await render(<RangeField future presets={UPCOMING_DATE_RANGE_PRESETS} onChange={onChange} />);

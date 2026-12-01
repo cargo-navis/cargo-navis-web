@@ -18,7 +18,7 @@ export function formatKg(value: number) {
   return `${value.toLocaleString('hr-HR')} kg`;
 }
 
-/** Agency nalog: what we keep (client price − contractor price) and its share of the client price. */
+/** Agency shipment: what we keep (client price − contractor price) and its share of the client price. */
 export function getMargin(price: number, contractorPrice: number) {
   const earnings = price - contractorPrice;
   return { earnings, percent: price ? (earnings / price) * 100 : 0, isLoss: earnings < 0 };

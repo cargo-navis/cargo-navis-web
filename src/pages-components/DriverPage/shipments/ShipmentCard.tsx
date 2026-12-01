@@ -28,7 +28,7 @@ const RoutePlace: React.FC<{ address: VehicleStopAddress | null }> = ({ address 
   </span>
 );
 
-/** „2/3 mjesta”: confirmed of all utovar / istovar places. */
+/** „2/3 mjesta”: confirmed of all loading / unloading places. */
 const formatProgress = ({ completedStopsCount, totalStopsCount }: DriverShipmentSummary) =>
   `${completedStopsCount}/${totalStopsCount} ${plural(totalStopsCount, ['mjesto', 'mjesta', 'mjesta'])}`;
 
@@ -114,7 +114,7 @@ const ShipmentTimeline: React.FC<{ shipment: DriverShipment }> = ({ shipment }) 
             )}
           </div>
           <div className={cn('flex min-w-0 grow flex-col gap-3', !isLast && 'pb-8')}>
-            {/* Place and day only: the coloured UTOVAR / ISTOVAR titles below say what happens there. */}
+            {/* Place and day only: the coloured „UTOVAR” / „ISTOVAR” titles below say what happens there. */}
             <span className="text-sm">
               <span className="inline-flex flex-wrap items-center gap-x-1.5 font-medium">
                 {stop.address?.countryCode && <CountryFlag code={stop.address.countryCode} size="xxs" />}

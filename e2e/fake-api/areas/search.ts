@@ -18,12 +18,12 @@ function page<T>(items: T[], limit: number): SearchResultPage<T> {
 }
 
 function search(db: Db, query: string, limit: number, types: Set<string>): GlobalSearchResults {
-  const clientName = (id?: string) => db.partneri.clients.find((client) => client.id === id)?.name ?? null;
+  const clientName = (id?: string) => db.partners.clients.find((client) => client.id === id)?.name ?? null;
   const contractorName = (id?: string) =>
-    db.partneri.contractors.find((contractor) => contractor.id === id)?.name ?? null;
+    db.partners.contractors.find((contractor) => contractor.id === id)?.name ?? null;
 
   const shipments = types.has('SHIPMENTS')
-    ? db.nalozi.flatMap((shipment) => {
+    ? db.shipments.flatMap((shipment) => {
         const matchedValue = firstMatch(query, [
           shipment.orderNumber,
           shipment.externalOrderReference,
@@ -54,7 +54,7 @@ function search(db: Db, query: string, limit: number, types: Set<string>): Globa
     : [];
 
   const fleet = types.has('FLEET')
-    ? db.vozila.flatMap((vehicle) => {
+    ? db.vehicles.flatMap((vehicle) => {
         const matchedValue = firstMatch(query, [
           vehicle.registration,
           vehicle.brand,
@@ -75,7 +75,7 @@ function search(db: Db, query: string, limit: number, types: Set<string>): Globa
     : [];
 
   const employees = types.has('EMPLOYEES')
-    ? db.zaposlenici
+    ? db.employees
         .filter((employee) => !employee.deleted)
         .flatMap((employee) => {
           const matchedValue = firstMatch(query, [employee.fullName, employee.email, employee.phoneNumber]);
@@ -104,12 +104,12 @@ function search(db: Db, query: string, limit: number, types: Set<string>): Globa
     shipments: page(shipments, limit),
     fleet: page(fleet, limit),
     employees: page(employees, limit),
-    clients: page(types.has('CLIENTS') ? partners(db.partneri.clients) : [], limit),
-    contractors: page(types.has('CONTRACTORS') ? partners(db.partneri.contractors) : [], limit),
+    clients: page(types.has('CLIENTS') ? partners(db.partners.clients) : [], limit),
+    contractors: page(types.has('CONTRACTORS') ? partners(db.partners.contractors) : [], limit),
   };
 }
 
-export const pretragaRoutes = [
+export const searchRoutes = [
   route('GET', '/api/search', ({ query }, db) => {
     const text = (query.get('q') ?? '').trim().toLowerCase();
     const limit = Number(query.get('limit') ?? 5);
