@@ -18,8 +18,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { track } from '@/lib/analytics';
 import type { Shipment } from '@/lib/api';
+import { copyValue } from '@/pages-components/Dashboard/Partners/parts';
 import { Icon, type IconType } from '@/ui';
 
 import { editShipmentHref, shipmentHref } from '../shared/actions';
@@ -77,12 +79,40 @@ export function QuickLookSheet({ shipment, onClose }: { shipment: Shipment | und
 
 function DetailRow({ icon, label, children }: { icon: IconType; label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[7rem_1fr] items-start gap-3 py-2.5">
-      <span className="flex items-center gap-1.5 text-muted-foreground">
+    <div className="grid grid-cols-[8rem_1fr] items-start gap-3 py-2.5">
+      {/* One line: 8rem fits the longest label, „Ref. podvozara”. */}
+      <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
         <Icon icon={icon} size="s" /> {label}
       </span>
       <div className="min-w-0">{children}</div>
     </div>
+  );
+}
+
+/** A reference number with a copy button on the right; a long one (a whole route) wraps instead of being cut. */
+function ReferenceRow({ label, value }: { label: string; value: string }) {
+  return (
+    <DetailRow icon="IconHash" label={label}>
+      <div className="flex items-start justify-between gap-3">
+        <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                aria-label={`Kopiraj ${label.toLowerCase()}`}
+                className="-my-1.5 shrink-0 text-muted-foreground"
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => void copyValue(value, 'Referentni broj')}
+              />
+            }
+          >
+            <Icon icon="IconCopy" size="s" />
+          </TooltipTrigger>
+          <TooltipContent>Kopiraj</TooltipContent>
+        </Tooltip>
+      </div>
+    </DetailRow>
   );
 }
 
@@ -158,6 +188,13 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <div className="divide-y text-sm">
+          {/* The order numbers the client / podvozar know it by (nalog header, Podvozar panel): copied into emails. */}
+          {shipment.externalOrderReference && (
+            <ReferenceRow label="Ref. klijenta" value={shipment.externalOrderReference} />
+          )}
+          {shipment.isAgency && shipment.contractorExternalOrderReference && (
+            <ReferenceRow label="Ref. podvozara" value={shipment.contractorExternalOrderReference} />
+          )}
           <DetailRow icon="IconPackage" label="Teret">
             <CargoCell shipment={shipment} />
             {shipment.cargo.some(isOversize) && (

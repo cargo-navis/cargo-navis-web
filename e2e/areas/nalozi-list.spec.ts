@@ -35,9 +35,27 @@ test.describe('Nalozi list', () => {
     const sheet = page.getByRole('dialog', { name: 'Podravka d.d.' });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByText('#2026/0101')).toBeVisible();
+    await expect(sheet.getByText('POD-4471')).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Kopiraj ref. klijenta' })).toBeVisible();
     await expect(sheet.getByRole('heading', { name: 'Utovari i istovari' })).toBeVisible();
     await sheet.getByRole('button', { name: 'Otvori nalog' }).click();
     await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+  });
+
+  test('quick look: a long Ref. klijenta wraps, shown whole', async ({ page, fakeApi }, testInfo) => {
+    test.skip(isPhone(testInfo), 'phones open the nalog on a row tap, no quick look');
+    const long = 'FTL, HR 42206 Petrijanec > DE 27793 Wildeshausen, 13,6 LDM, Abholung 26.11.';
+    const nalog = fakeApi.db.nalozi.find((shipment) => shipment.id === NALOG.podravka)!;
+    nalog.externalOrderReference = long;
+    await page.goto('/dashboard/shipments');
+    await row(page, '2026/0101').click();
+
+    const sheet = page.getByRole('dialog', { name: 'Podravka d.d.' });
+    const reference = sheet.getByText(long);
+    await expect(reference).toBeVisible();
+    // Not cut: the whole text fits in the box (on more than one line).
+    expect(await reference.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    expect((await reference.boundingBox())!.height).toBeGreaterThan(30);
   });
 
   test('the open icon on row hover goes straight to the nalog (desktop)', async ({ page }, testInfo) => {
