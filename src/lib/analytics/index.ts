@@ -97,7 +97,7 @@ export interface AnalyticsEvents {
   'sort changed': { field: string; direction: 'asc' | 'desc' | 'default' };
   'column toggled': { column: string; visible: boolean };
   'nalog tab opened': { tab: 'pregled' | 'dokumenti' | 'napomene' };
-  'nalog opened': { entry: 'quick_look' | 'row_menu' | 'new_tab' };
+  'nalog opened': { entry: 'quick_look' | 'row_menu' | 'new_tab' | 'stop_menu' };
   'document added': { entry: 'nalog' | 'stop'; file_count: number };
   'note saved': { kind: 'internal' | 'external'; cleared: boolean };
   'notifications opened': Record<string, never>;

@@ -142,13 +142,17 @@ describe('Dodijeli vozilo · stops of the nalog', () => {
     },
   ] as unknown as Cargo[];
 
-  it('merges cargos by address, earliest date, loading stops first', () => {
+  it('merges cargos by address and day, ordered by date', () => {
     const stops = buildAssignStops(cargos);
-    expect(stops.map((item) => item.key)).toEqual(['A|Ulica A', 'B|Ulica B', 'C|Ulica C']);
+    expect(stops.map((item) => item.key)).toEqual([
+      'A|Ulica A|2026-11-11',
+      'A|Ulica A|2026-11-12',
+      'C|Ulica C|2026-11-13',
+      'B|Ulica B|2026-11-14',
+    ]);
     const dates = defaultStopDates(stops, cargos);
-    expect(dates['A|Ulica A']).toBe('2026-11-11');
-    expect(cargoStopDatesFor(cargos, dates)).toEqual([
-      { cargoId: 'c1', loadingDate: '2026-11-11', unloadingDate: '2026-11-14' },
+    expect(cargoStopDatesFor(cargos, stops, dates)).toEqual([
+      { cargoId: 'c1', loadingDate: '2026-11-12', unloadingDate: '2026-11-14' },
       { cargoId: 'c2', loadingDate: '2026-11-11', unloadingDate: '2026-11-13' },
     ]);
     expect(getAssignStopDates(cargos).missingDates).toBe(false);
