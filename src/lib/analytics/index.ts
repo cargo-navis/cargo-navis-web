@@ -97,7 +97,20 @@ export interface AnalyticsEvents {
   'sort changed': { field: string; direction: 'asc' | 'desc' | 'default' };
   'column toggled': { column: string; visible: boolean };
   'nalog tab opened': { tab: 'pregled' | 'dokumenti' | 'napomene' };
-  'nalog opened': { entry: 'quick_look' | 'row_menu' | 'new_tab' };
+  // row_icon / row_client / row_number: the open icon (row hover), the client name, the number in the Nalog column;
+  // row_new_tab: ⌘ / Ctrl / middle click on the row; stop_menu: the menu on a stop card.
+  'nalog opened': {
+    entry:
+      | 'quick_look'
+      | 'row_menu'
+      | 'new_tab'
+      | 'stop_menu'
+      | 'row_icon'
+      | 'row_client'
+      | 'row_number'
+      | 'row_new_tab';
+  };
+  'nalog edit opened': { entry: 'quick_look' | 'row_menu' };
   'document added': { entry: 'nalog' | 'stop'; file_count: number };
   'note saved': { kind: 'internal' | 'external'; cleared: boolean };
   'notifications opened': Record<string, never>;
@@ -150,6 +163,7 @@ const EVENT_NAMES: Record<keyof AnalyticsEvents, string> = {
   'column toggled': 'Action: Nalozi · Stupac prikazan / skriven',
   'nalog tab opened': 'Action: Kartica naloga otvorena',
   'nalog opened': 'Action: Nalog otvoren',
+  'nalog edit opened': 'Action: Uređivanje naloga otvoreno',
   'document added': 'Action: Dokument dodan',
   'note saved': 'Action: Napomena spremljena',
   'notifications opened': 'Action: Obavijesti otvorene',
