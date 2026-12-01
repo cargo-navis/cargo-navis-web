@@ -306,7 +306,8 @@ function MoreFiltersPopover() {
 
 /**
  * Same server-side sort as the loading / unloading / price column headers. No sort picked = „Najnovije”, or „Po datumu”
- * (earliest first, shared/dateFilter DATE_FILTER_SORT) while a date range is on; then „Najnovije” is its own option.
+ * (shared/dateFilter dateFilterSort: earliest first, latest first with an end only) while a date range is on; then
+ * „Najnovije” is its own option.
  */
 const NEWEST = `${SortFieldEnum.CreatedAt}-desc`;
 const SORT_OPTIONS = [

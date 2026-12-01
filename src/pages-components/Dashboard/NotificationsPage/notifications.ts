@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 
 import { SETTINGS_COMPANY_HREF } from '@/components/layout/DashboardLayout/nav';
-import { daysFromToday, formatDate, formatDateShort } from '@/lib/utils/date';
+import { daysFromToday, formatDateShort } from '@/lib/utils/date';
 
 import type { Warning, WarningKind } from '../DashboardPage/warnings';
 
@@ -46,7 +46,7 @@ export function dayLabel(date: string | Date, now: Date = new Date()) {
   const days = daysFromToday(date, now);
   if (days === 0) return 'Danas';
   if (days === -1) return 'Jučer';
-  return dayjs(date).year() === now.getFullYear() ? formatDateShort(date) : formatDate(date);
+  return formatDateShort(date, now);
 }
 
 /** „Aktivnost”: newest first, one group per calendar day. */

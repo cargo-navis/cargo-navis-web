@@ -210,7 +210,7 @@ export function formatStopDate(date: string | null, now: Dayjs): string {
   if (day.isSame(now, 'day')) return 'Danas';
   if (day.isSame(now.add(1, 'day'), 'day')) return 'Sutra';
 
-  return day.format('ddd D.M.');
+  return day.isSame(now, 'year') ? day.format('ddd D.M.') : day.format('ddd D.M.YYYY.');
 }
 
 /** When a stop was confirmed: `Danas 09:05`, `Jučer 17:45`, `pon. 12.10. 09:00`, other years with the full year. */

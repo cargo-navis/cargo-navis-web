@@ -35,8 +35,13 @@ export function formatDate(date: DateInput) {
   return `${day.date()}.${day.month() + 1}.${day.year()}.`;
 }
 
-/** „7.11.” */
-export function formatDateShort(date: DateInput) {
+/** „7.11.”, or „7.11.2025.” when the date is not in the current year. */
+export function formatDateShort(date: DateInput, now: DateInput = new Date()) {
+  return dayjs(date).isSame(now, 'year') ? formatDayMonth(date) : formatDate(date);
+}
+
+/** „7.11.” always, for where the year is shown elsewhere (a range's end, a chart axis). */
+export function formatDayMonth(date: DateInput) {
   const day = dayjs(date);
   return `${day.date()}.${day.month() + 1}.`;
 }
@@ -51,9 +56,12 @@ export function formatTime(date: DateInput) {
   return dayjs(date).format('HH:mm');
 }
 
-/** „7.11.2026. 08:42”, or „7.11. 08:42” with `short`. */
-export function formatDateTime(date: DateInput, { short = false }: { short?: boolean } = {}) {
-  return `${short ? formatDateShort(date) : formatDate(date)} ${formatTime(date)}`;
+/** „7.11.2026. 08:42”, or „7.11. 08:42” with `short` (the year stays for other years). */
+export function formatDateTime(
+  date: DateInput,
+  { short = false, now = new Date() }: { short?: boolean; now?: DateInput } = {}
+) {
+  return `${short ? formatDateShort(date, now) : formatDate(date)} ${formatTime(date)}`;
 }
 
 /** Calendar days from today (local): 0 today, 1 tomorrow, -1 yesterday. */

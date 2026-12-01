@@ -97,7 +97,7 @@ the decision in their comment.
 
 | Import | API |
 |---|---|
-| `@/lib/utils/date` | `formatDate(d)` „7.11.2026.”, `formatDateShort(d)` „7.11.”, `formatTime(d)` „08:42”, `formatDateTime(d, { short })`, `daysFromToday(d)`, `formatRelativeDay(d)` danas / sutra / jučer / za 3 dana / prije 2 dana, `formatLate(days, { short })` Kasni 2 dana / Kasni 2 d, `getExpiryState(d)` expired · soon · ok · missing, `formatExpiry(d)`, `EXPIRY_SOON_DAYS` (old exports unchanged). |
+| `@/lib/utils/date` | `formatDate(d)` „7.11.2026.”, `formatDateShort(d)` „7.11.” („7.11.2025.” for other years), `formatDayMonth(d)` „7.11.” always, `formatTime(d)` „08:42”, `formatDateTime(d, { short })`, `daysFromToday(d)`, `formatRelativeDay(d)` danas / sutra / jučer / za 3 dana / prije 2 dana, `formatLate(days, { short })` Kasni 2 dana / Kasni 2 d, `getExpiryState(d)` expired · soon · ok · missing, `formatExpiry(d)`, `EXPIRY_SOON_DAYS` (old exports unchanged). |
 | `@/lib/utils/plural` | `plural(n, [one, few, many])`, `pluralCount(n, forms)` „3 istovara”, `pluralForm(n)`, `DAYS`. |
 | `@/lib/utils/driverTone` | `driverTone(id)` → 1…5 (FNV-1a), `driverToneClasses(id \| null)` → `{ avatar, bar, text }`, `DRIVER_TONE_CLASSES`, `MISSING_DRIVER_CLASSES`. |
 | `@/lib/utils/initials` | `initials('Ivan Horvat')` → „IH”. |
