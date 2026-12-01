@@ -191,7 +191,13 @@ function AssignContent({
 
   // Every vehicle that can drive a nalog (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
-    const stopsByVehicle = new Map((groups ?? []).map((group) => [group.vehicleId, group.stops]));
+    // Without this nalog's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
+    // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
+    const isOwn = (stop: VehicleStop) =>
+      [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
+    const stopsByVehicle = new Map(
+      (groups ?? []).map((group) => [group.vehicleId, group.stops.filter((stop) => !isOwn(stop))])
+    );
     return motorVehicles.map((vehicle: Vehicle) => {
       const stops = stopsByVehicle.get(vehicle.id) ?? [];
       const driverOfVehicle = vehicleDriverId(stops, employeesById);
@@ -202,7 +208,7 @@ function AssignContent({
         driverName: driverOfVehicle ? employeesById.get(driverOfVehicle)?.fullName : undefined,
       };
     });
-  }, [groups, motorVehicles, employeesById]);
+  }, [groups, motorVehicles, employeesById, shipment.id]);
 
   const row = rows.find((item) => item.vehicle.id === vehicleId);
   const driver = driverId ? employeesById.get(driverId) : undefined;
