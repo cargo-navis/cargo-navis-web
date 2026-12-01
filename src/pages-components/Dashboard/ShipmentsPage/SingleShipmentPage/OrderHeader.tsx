@@ -160,7 +160,7 @@ export function OrderHeader({ shipment, onAssignClick }: { shipment: Shipment; o
                 className="flex items-center gap-1.5 font-medium text-foreground hover:underline"
                 href={`/dashboard/clients/${client.id}`}
               >
-                <Icon className="text-muted-foreground" icon={ENTITY_ICON.client} size="s" /> {client.name}
+                <Icon icon={ENTITY_ICON.client} size="s" /> {client.name}
               </Link>
             ) : (
               <span>—</span>

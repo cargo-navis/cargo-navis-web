@@ -21,6 +21,7 @@ import { dimmed, TableLoadingRow } from '@/components/shared/loading';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { track } from '@/lib/analytics';
 import type { Shipment } from '@/lib/api';
 import { InvoiceStatus } from '@/lib/api/shipments';
 import { cn } from '@/lib/utils';
@@ -100,7 +101,7 @@ function SortHeader({
   );
 }
 
-function useColumns(): ColumnDef<Shipment>[] {
+function useColumns(openable: boolean): ColumnDef<Shipment>[] {
   const { clientsById } = useLookups();
   const { filters } = useShipmentsFiltersContext();
   // Stable while the dates stay the same (the columns memo depends on it).
@@ -114,6 +115,7 @@ function useColumns(): ColumnDef<Shipment>[] {
         cell: ({ row }) => (
           <NalogCell
             clientName={row.original.clientId ? clientsById.get(row.original.clientId)?.name : undefined}
+            openable={openable}
             shipment={row.original}
           />
         ),
@@ -173,7 +175,7 @@ function useColumns(): ColumnDef<Shipment>[] {
         size: 48,
       },
     ],
-    [clientsById, dateFilter]
+    [clientsById, dateFilter, openable]
   );
 }
 
@@ -222,7 +224,8 @@ export function ShipmentsTable({
   onRowOpen?(shipment: Shipment): void;
 }) {
   const router = useRouter();
-  const columns = useColumns();
+  // A click opens the quick look: the nalog page then gets its own way in, the open icon by the client name.
+  const columns = useColumns(!!onRowOpen);
 
   const table = useReactTable({
     data: shipments,
@@ -301,21 +304,25 @@ export function ShipmentsTable({
                   <RowContextMenu key={row.id} shipment={shipment}>
                     <TableRow
                       className={cn(
-                        'cursor-pointer data-popup-open:bg-muted/50',
+                        'group/row cursor-pointer data-popup-open:bg-muted/50',
                         isMissing && ROW_TINT.warning,
                         !isMissing && shipment.invoiceStatus === InvoiceStatus.Paid && ROW_TINT.paid,
                         isSelected && 'bg-brand-soft hover:bg-brand-soft'
                       )}
+                      // The quick look row keeps the open icon showing (NalogCell).
+                      data-selected={isSelected || undefined}
                       onClick={(event) => {
                         // ⌘ / Ctrl / middle click: a new tab, like a link.
-                        if (event.metaKey || event.ctrlKey)
+                        if (event.metaKey || event.ctrlKey) {
+                          track('nalog opened', { entry: 'row_new_tab' });
                           window.open(shipmentHref(shipment.id), '_blank', 'noopener');
-                        else if (onRowOpen) onRowOpen(shipment);
+                        } else if (onRowOpen) onRowOpen(shipment);
                         else void router.push(shipmentHref(shipment.id));
                       }}
                       onMouseDown={(event) => {
                         if (event.button === 1) {
                           event.preventDefault();
+                          track('nalog opened', { entry: 'row_new_tab' });
                           window.open(shipmentHref(shipment.id), '_blank', 'noopener');
                         }
                       }}
