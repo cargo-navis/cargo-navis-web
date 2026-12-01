@@ -56,21 +56,13 @@ const nextConfig = {
       { source: '/dashboard/settings', destination: '/dashboard/settings/account', permanent: false },
       { source: '/dashboard/tenant', destination: '/dashboard/settings/company', permanent: false },
       { source: '/dashboard/tenant/edit', destination: '/dashboard/settings/company', permanent: false },
-      // KAN-55 Fleet: one page with type tabs (?vrsta=…) and one vehicle page for every type; the fleet overview and
+      // KAN-55 Fleet: one page with type tabs (?type=…) and one vehicle page for every type; the fleet overview and
       // the four type pages (list, new, detail, edit) land on it. „new” before „:id”, so it isn't read as an id.
+      // The old type page path is the tab's slug.
       { source: '/dashboard/fleet/overview', destination: '/dashboard/fleet', permanent: false },
-      ...[
-        ['trucks', 'tegljaci'],
-        ['trailers', 'poluprikolice'],
-        ['solo-trucks', 'solo-kamioni'],
-        ['vans', 'kombiji'],
-      ].flatMap(([path, slug]) => [
-        { source: `/dashboard/fleet/${path}`, destination: `/dashboard/fleet?vrsta=${slug}`, permanent: false },
-        {
-          source: `/dashboard/fleet/${path}/new`,
-          destination: `/dashboard/fleet/new?vrsta=${slug}`,
-          permanent: false,
-        },
+      ...['trucks', 'trailers', 'solo-trucks', 'vans'].flatMap((path) => [
+        { source: `/dashboard/fleet/${path}`, destination: `/dashboard/fleet?type=${path}`, permanent: false },
+        { source: `/dashboard/fleet/${path}/new`, destination: `/dashboard/fleet/new?type=${path}`, permanent: false },
         { source: `/dashboard/fleet/${path}/:id`, destination: '/dashboard/fleet/:id', permanent: false },
         { source: `/dashboard/fleet/${path}/:id/edit`, destination: '/dashboard/fleet/:id/edit', permanent: false },
       ]),

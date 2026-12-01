@@ -11,7 +11,7 @@ test.describe('Fleet', () => {
     await expect(page.getByText('ZG-1234-AB')).toBeVisible();
 
     await page.getByRole('tab', { name: /Poluprikolice/ }).click();
-    await expect(page).toHaveURL(/vrsta=poluprikolice/);
+    await expect(page).toHaveURL(/type=trailers/);
     await expect(page.getByText('ZG-900-PP')).toBeVisible();
     await expect(page.getByText('ZG-1234-AB')).toBeHidden();
   });
@@ -35,7 +35,7 @@ test.describe('Fleet', () => {
   });
 
   test('create a truck', async ({ page, fakeApi }) => {
-    await page.goto('/dashboard/fleet/new?vrsta=tegljaci');
+    await page.goto('/dashboard/fleet/new?type=trucks');
     await expect(page.getByRole('heading', { level: 1, name: 'Novo vozilo' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Dodaj tegljač' }).click();

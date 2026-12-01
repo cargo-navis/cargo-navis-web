@@ -33,7 +33,7 @@ export const ENTITY_NOT_FOUND: Record<EntityKind, EntityNotFoundCopy> = {
     title: 'Vozilo nije pronađeno',
     description: 'Možda je obrisano.',
     list: { label: 'Sva vozila', href: '/dashboard/fleet' },
-    // No ?vrsta=: the form opens on truck with the type picker.
+    // No ?type=: the form opens on truck with the type picker.
     create: { label: 'Dodaj vozilo', href: '/dashboard/fleet/new' },
   },
   employee: {

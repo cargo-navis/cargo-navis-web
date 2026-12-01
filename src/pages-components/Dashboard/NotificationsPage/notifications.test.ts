@@ -57,10 +57,10 @@ describe('groupWarnings', () => {
 
 describe('tabs', () => {
   it('reads ?tab= with „Treba pažnju” as the default', () => {
-    expect(tabFromQuery('aktivnost')).toBe('aktivnost');
-    expect(tabFromQuery('paznja')).toBe('paznja');
-    expect(tabFromQuery(undefined)).toBe('paznja');
-    expect(tabFromQuery(['aktivnost'])).toBe('paznja');
-    expect(notificationsHref('aktivnost')).toBe('/dashboard/notifications?tab=aktivnost');
+    expect(tabFromQuery('activity')).toBe('activity');
+    expect(tabFromQuery('attention')).toBe('attention');
+    expect(tabFromQuery(undefined)).toBe('attention');
+    expect(tabFromQuery(['activity'])).toBe('attention');
+    expect(notificationsHref('activity')).toBe('/dashboard/notifications?tab=activity');
   });
 });

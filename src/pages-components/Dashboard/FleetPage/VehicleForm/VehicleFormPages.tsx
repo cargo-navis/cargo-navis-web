@@ -14,10 +14,10 @@ import { Icon } from '@/ui';
 import { fleetListHref, TYPE_OF, typeFromSlug, vehicleHref } from '../fleet';
 import { VehicleForm } from './VehicleForm';
 
-/** New vehicle: /dashboard/fleet/new?vrsta=<slug> (the type preselected from „Dodaj …”; truck when missing). */
+/** New vehicle: /dashboard/fleet/new?type=<slug> (the type preselected from „Dodaj …”; truck when missing). */
 export const NewVehiclePage = () => {
   const router = useRouter();
-  const type = typeFromSlug(router.query.vrsta) ?? VehicleEnum.TRUCK;
+  const type = typeFromSlug(router.query.type) ?? VehicleEnum.TRUCK;
 
   return (
     <DashboardLayout breadcrumbs={[CRUMBS.fleet, { label: 'Novo vozilo' }]}>

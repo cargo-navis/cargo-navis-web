@@ -80,14 +80,14 @@ describe('matchesVehicle', () => {
 });
 
 describe('typeFromSlug', () => {
-  it('reads ?vrsta=', () => {
-    expect(typeFromSlug('poluprikolice')).toBe(VehicleEnum.TRAILER);
+  it('reads ?type=', () => {
+    expect(typeFromSlug('trailers')).toBe(VehicleEnum.TRAILER);
     expect(typeFromSlug('nope')).toBeUndefined();
     expect(typeFromSlug(undefined)).toBeUndefined();
   });
 
   it('sends old list URLs that look like an id to the tab', () => {
-    expect(oldListRedirect('trailers')).toBe('/dashboard/fleet?vrsta=poluprikolice');
+    expect(oldListRedirect('trailers')).toBe('/dashboard/fleet?type=trailers');
     expect(oldListRedirect('overview')).toBe('/dashboard/fleet');
     expect(oldListRedirect('3f2a-uuid')).toBeUndefined();
   });

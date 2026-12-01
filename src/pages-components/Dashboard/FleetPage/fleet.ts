@@ -3,7 +3,7 @@ import { daysFromToday, type ExpiryState, formatDate, getExpiryState } from '@/l
 import { plural } from '@/lib/utils/plural';
 
 /**
- * Fleet (DECISIONS §5 „Flota”, lab /fleet): one page with type tabs (`?vrsta=<slug>`), vehicle page and form. Names,
+ * Fleet (DECISIONS §5 „Flota”, lab /fleet): one page with type tabs (`?type=<slug>`), vehicle page and form. Names,
  * labels and the deadline list every fleet screen shares.
  */
 
@@ -11,7 +11,7 @@ export const FLEET_HREF = '/dashboard/fleet';
 
 export interface VehicleTypeInfo {
   type: VehicleEnum;
-  /** `?vrsta=` value. */
+  /** `?type=` value. */
   slug: string;
   /** Tab label. */
   plural: string;
@@ -27,7 +27,7 @@ export interface VehicleTypeInfo {
 export const TYPES: VehicleTypeInfo[] = [
   {
     type: VehicleEnum.TRUCK,
-    slug: 'tegljaci',
+    slug: 'trucks',
     plural: 'Tegljači',
     singular: 'Tegljač',
     accusative: 'tegljač',
@@ -36,7 +36,7 @@ export const TYPES: VehicleTypeInfo[] = [
   },
   {
     type: VehicleEnum.TRAILER,
-    slug: 'poluprikolice',
+    slug: 'trailers',
     plural: 'Poluprikolice',
     singular: 'Poluprikolica',
     accusative: 'poluprikolicu',
@@ -45,7 +45,7 @@ export const TYPES: VehicleTypeInfo[] = [
   },
   {
     type: VehicleEnum.SOLO_TRUCK,
-    slug: 'solo-kamioni',
+    slug: 'solo-trucks',
     plural: 'Solo kamioni',
     singular: 'Solo kamion',
     accusative: 'solo kamion',
@@ -54,7 +54,7 @@ export const TYPES: VehicleTypeInfo[] = [
   },
   {
     type: VehicleEnum.VAN,
-    slug: 'kombiji',
+    slug: 'vans',
     plural: 'Kombiji',
     singular: 'Kombi',
     accusative: 'kombi',
@@ -72,10 +72,10 @@ export function typeFromSlug(slug: unknown): VehicleEnum | undefined {
   return TYPES.find((info) => info.slug === slug)?.type;
 }
 
-export const fleetListHref = (type?: VehicleEnum) => (type ? `${FLEET_HREF}?vrsta=${TYPE_OF[type].slug}` : FLEET_HREF);
+export const fleetListHref = (type?: VehicleEnum) => (type ? `${FLEET_HREF}?type=${TYPE_OF[type].slug}` : FLEET_HREF);
 export const vehicleHref = (id: string) => `${FLEET_HREF}/${id}`;
 export const vehicleEditHref = (id: string) => `${FLEET_HREF}/${id}/edit`;
-export const newVehicleHref = (type: VehicleEnum) => `${FLEET_HREF}/new?vrsta=${TYPE_OF[type].slug}`;
+export const newVehicleHref = (type: VehicleEnum) => `${FLEET_HREF}/new?type=${TYPE_OF[type].slug}`;
 export const vehicleRouteHref = (id: string) => `/dashboard/vehicle-stops/${id}`;
 
 /**

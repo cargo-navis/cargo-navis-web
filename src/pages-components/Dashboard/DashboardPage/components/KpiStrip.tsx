@@ -167,7 +167,7 @@ export function KpiStrip({
       />
       <KpiTile
         error={daysError}
-        href={`/dashboard/analytics?po=dan&od=${dayjs(today).subtract(6, 'day').format(ISO)}&do=${day}`}
+        href={`/dashboard/analytics?by=day&from=${dayjs(today).subtract(6, 'day').format(ISO)}&to=${day}`}
         label="Nalozi · zadnjih 7 dana"
         sub={
           change !== undefined && (

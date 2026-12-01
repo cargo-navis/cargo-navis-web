@@ -51,7 +51,7 @@ import { DeleteVehicleDialog } from './parts/DeleteVehicleDialog';
 
 /**
  * Fleet (DECISIONS §5 „Flota”, lab /fleet „Popis”): one page with type tabs „Sve” · „Tegljači” · „Poluprikolice” ·
- * „Solo kamioni” · „Kombiji” (+ counts) in `?vrsta=<slug>`; replaces the fleet overview and the 4 type pages (old URLs
+ * „Solo kamioni” · „Kombiji” (+ counts) in `?type=<slug>`; replaces the fleet overview and the 4 type pages (old URLs
  * redirect in next.config.mjs). Columns per tab, „Rokovi” (masculine agreement), search over registration (also without
  * spaces), brand and VIN, „Dodaj vozilo ▾”. One GET /api/fleet returns every type; tabs, search and sort run in the
  * browser.
@@ -67,7 +67,7 @@ const numberCell = (value: number | null | undefined) =>
 
 export const FleetPage = () => {
   const router = useRouter();
-  const tab: Tab = typeFromSlug(router.query.vrsta) ?? 'all';
+  const tab: Tab = typeFromSlug(router.query.type) ?? 'all';
   const [query, setQuery] = React.useState('');
   const [sort, setSort] = React.useState<Sort>(null);
   const [toDelete, setToDelete] = React.useState<Vehicle | null>(null);
@@ -77,8 +77,8 @@ export const FleetPage = () => {
   useScrollRestoration('fleet', { isReady: !!vehicles });
 
   function setTab(next: Tab) {
-    const { vrsta: _type, ...rest } = router.query;
-    const params = next === 'all' ? rest : { ...rest, vrsta: TYPE_OF[next].slug };
+    const { type: _type, ...rest } = router.query;
+    const params = next === 'all' ? rest : { ...rest, type: TYPE_OF[next].slug };
     setSort(null);
     void router.push({ pathname: router.pathname, query: params }, undefined, { shallow: true });
   }

@@ -5,7 +5,7 @@ import { daysFromToday, formatDate, formatDateShort } from '@/lib/utils/date';
 
 import type { Warning, WarningKind } from '../DashboardPage/warnings';
 
-export type NotificationsTab = 'paznja' | 'aktivnost';
+export type NotificationsTab = 'attention' | 'activity';
 
 export const NOTIFICATIONS_HREF = '/dashboard/notifications';
 
@@ -13,7 +13,7 @@ export const NOTIFICATIONS_HREF = '/dashboard/notifications';
 export const notificationsHref = (tab: NotificationsTab) => `${NOTIFICATIONS_HREF}?tab=${tab}`;
 
 /** `?tab=` → tab; anything else is „Treba pažnju”. */
-export const tabFromQuery = (value: unknown): NotificationsTab => (value === 'aktivnost' ? 'aktivnost' : 'paznja');
+export const tabFromQuery = (value: unknown): NotificationsTab => (value === 'activity' ? 'activity' : 'attention');
 
 /** „Treba pažnju” groups, in this order, each with a link to the list that owns its items (lab /notifications). */
 export const WARNING_GROUPS: { kind: WarningKind; label: string; list: { label: string; href: string } }[] = [

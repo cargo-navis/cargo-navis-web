@@ -31,16 +31,19 @@ import { AssignmentPanel, InvoicePanel, RecipientsPanel } from './panels';
 import { RouteSection } from './RouteSection';
 import { SummaryStrip } from './SummaryStrip';
 
-const TABS = ['pregled', 'dokumenti', 'napomene'] as const;
+const TABS = ['overview', 'documents', 'notes'] as const;
 type Tab = (typeof TABS)[number];
+
+/** What PostHog gets: the tab's Croatian name, as before the URL went English, so the charts don't split. */
+const TRACKED_TAB = { overview: 'pregled', documents: 'dokumenti', notes: 'napomene' } as const;
 
 function useDetailTab() {
   const router = useRouter();
-  const tab: Tab = TABS.includes(router.query.tab as Tab) ? (router.query.tab as Tab) : 'pregled';
+  const tab: Tab = TABS.includes(router.query.tab as Tab) ? (router.query.tab as Tab) : 'overview';
   const setTab = (next: Tab) => {
-    track('nalog tab opened', { tab: next });
+    track('nalog tab opened', { tab: TRACKED_TAB[next] });
     const query = { ...router.query };
-    if (next === 'pregled') delete query.tab;
+    if (next === 'overview') delete query.tab;
     else query.tab = next;
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true, scroll: false });
   };
@@ -98,8 +101,8 @@ function MainContent({ shipment }: { shipment: Shipment }) {
       <SummaryStrip shipment={shipment} />
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
         <TabsList variant="line">
-          <TabsTrigger value="pregled">Pregled</TabsTrigger>
-          <TabsTrigger value="dokumenti">
+          <TabsTrigger value="overview">Pregled</TabsTrigger>
+          <TabsTrigger value="documents">
             Dokumenti
             {documentsCount > 0 && (
               <Badge className="tabular-nums" size="sm">
@@ -107,7 +110,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="napomene">
+          <TabsTrigger value="notes">
             {/* An own shipment has the one note (NotesTab). */}
             {shipment.isAgency ? 'Napomene' : 'Napomena'}
             {notesCount > 0 && (
@@ -117,7 +120,7 @@ function MainContent({ shipment }: { shipment: Shipment }) {
             )}
           </TabsTrigger>
         </TabsList>
-        <TabsContent className="pt-5" value="pregled">
+        <TabsContent className="pt-5" value="overview">
           {/* Side column 30% (at least 360px), so the route doesn't stretch across wide screens (2026-11-23). */}
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(360px,30%)]">
             <div className="flex min-w-0 flex-col gap-8">
@@ -135,10 +138,10 @@ function MainContent({ shipment }: { shipment: Shipment }) {
             </div>
           </div>
         </TabsContent>
-        <TabsContent className="max-w-2xl pt-5" value="dokumenti">
+        <TabsContent className="max-w-2xl pt-5" value="documents">
           <DocumentsTab shipment={shipment} />
         </TabsContent>
-        <TabsContent className="max-w-2xl pt-5" value="napomene">
+        <TabsContent className="max-w-2xl pt-5" value="notes">
           <NotesTab shipment={shipment} />
         </TabsContent>
       </Tabs>

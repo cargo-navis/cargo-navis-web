@@ -55,7 +55,7 @@ test.describe('Shipment detail', () => {
   });
 
   test('add a document', async ({ page, fakeApi }) => {
-    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}?tab=dokumenti`);
+    await page.goto(`/dashboard/shipments/${SHIPMENT.podravka}?tab=documents`);
     const chooser = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: 'Dodaj', exact: true }).click();
     await (await chooser).setFiles({ name: 'CMR 2026-0101.pdf', mimeType: 'application/pdf', buffer: PDF.buffer });

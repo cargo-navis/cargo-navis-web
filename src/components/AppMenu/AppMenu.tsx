@@ -79,7 +79,7 @@ export const AppMenu = () => {
   const description = isLoading ? 'Učitavanje…' : summary(alertCount, notificationCount);
   // „Vidi više” opens Notifications on the half that has something: „Treba pažnju” when there are alerts, else
   // „Aktivnost”.
-  const moreHref = notificationsHref(alertCount > 0 ? 'paznja' : 'aktivnost');
+  const moreHref = notificationsHref(alertCount > 0 ? 'attention' : 'activity');
   const list = <EntryList entries={entries} isLoading={isLoading} moreHref={moreHref} onNavigate={close} />;
 
   const bell = (

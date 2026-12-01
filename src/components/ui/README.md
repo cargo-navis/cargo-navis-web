@@ -127,11 +127,11 @@ import { CRUMBS, DashboardLayout } from '@/components/layout/DashboardLayout';
   Collapsed / expanded is kept in the `sidebar_state` cookie; ⌘B toggles it; phones get it as a sheet.
 - Top bar: ⌘K (`@/components/GlobalSearch`: palette + `addRecentSearchItem()` for „Nedavno”), bell
   (`@/components/AppMenu`: alerts + notifications; `getAlertItemData` / `getNotificationItemData` in `AppMenu/utils`
-  are shared with Home and Notifications). Notifications = `/dashboard/notifications?tab=paznja|aktivnost` (link with
+  are shared with Home and Notifications). Notifications = `/dashboard/notifications?tab=attention|activity` (link with
   `notificationsHref()` from `pages-components/Dashboard/NotificationsPage/notifications.ts`); no sidebar item.
 - Settings: `/dashboard/settings/account` (account) and `/dashboard/settings/company` (company); `/dashboard/settings`,
   `/dashboard/tenant`, `/dashboard/tenant/edit` redirect there (next.config.mjs). Fleet: `/dashboard/fleet` (one page,
-  type tabs `?vrsta=`), vehicle `/dashboard/fleet/:id`, form `/dashboard/fleet/new?vrsta=…`; link with the helpers in
+  type tabs `?type=`), vehicle `/dashboard/fleet/:id`, form `/dashboard/fleet/new?type=…`; link with the helpers in
   `pages-components/Dashboard/FleetPage/fleet.ts` (`vehicleHref`, `newVehicleHref` …). The old per-type URLs redirect.
 - Frame colour: `FRAME_STYLE` + `FRAME_CLASS` in `src/components/layout/frame.ts` (the shell). Login / set
   password use `@/components/layout/AuthLayout` (`<AuthLayout pageTitle>` split screen: petrol brand panel left, form

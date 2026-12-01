@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   dateRangeToSelection,
+  filtersFromQuery,
+  filtersToQuery,
   GRANULARITY,
   isIsoDate,
   isLastPeriodPartial,
@@ -16,13 +18,44 @@ import {
 const TODAY = new Date(2026, 10, 10, 9, 30); // Tuesday 10.11.2026.
 
 describe('URL vocabulary', () => {
-  it.each([
-    ['dan', 'day'],
-    ['tjedan', 'week'],
-    ['mjesec', 'month'],
-    ['godina', 'year'],
-  ])('po=%s → %s', (param, key) => {
-    expect(GRANULARITY.find((item) => item.param === param)?.key).toBe(key);
+  it('reads every param; defaults when empty', () => {
+    expect(filtersFromQuery({})).toEqual({ selection: { preset: '6m' }, granularity: 'month' });
+    expect(
+      filtersFromQuery({ tab: 'regular', from: '2026-10-01', to: '2026-10-31', by: 'day', driver: 'd1', vehicle: 'v1' })
+    ).toEqual({ selection: { from: '2026-10-01', to: '2026-10-31' }, granularity: 'day', driver: 'd1' });
+    expect(filtersFromQuery({ period: 'all', client: 'c1' })).toEqual({
+      selection: { preset: 'all' },
+      granularity: 'month',
+      client: 'c1',
+    });
+  });
+
+  it('reads a vehicle only when no driver is picked; unknown values fall back to the defaults', () => {
+    expect(filtersFromQuery({ tab: 'regular', vehicle: 'v1' })).toEqual({
+      selection: { preset: '6m' },
+      granularity: 'month',
+      vehicle: 'v1',
+    });
+    expect(filtersFromQuery({ period: 'sve', by: 'tjedan' })).toEqual({
+      selection: { preset: '6m' },
+      granularity: 'month',
+    });
+    expect(GRANULARITY.map((item) => item.key)).toEqual(['day', 'week', 'month', 'year']);
+  });
+
+  it('writes the params, defaults left out', () => {
+    expect(filtersToQuery('overview', { selection: { preset: '6m' }, granularity: 'month' })).toEqual({});
+    expect(
+      filtersToQuery('regular', {
+        selection: { from: '2026-10-01', to: '2026-10-31' },
+        granularity: 'year',
+        driver: 'd1',
+      })
+    ).toEqual({ tab: 'regular', from: '2026-10-01', to: '2026-10-31', by: 'year', driver: 'd1' });
+    expect(filtersToQuery('overview', { selection: { preset: 'all' }, granularity: 'month', client: 'c1' })).toEqual({
+      period: 'all',
+      client: 'c1',
+    });
   });
 
   it('knows the period presets in picker order', () => {
@@ -33,7 +66,7 @@ describe('URL vocabulary', () => {
       ['12m', 'Zadnjih 12 mjeseci'],
       ['2y', 'Zadnje 2 godine'],
       ['5y', 'Zadnjih 5 godina'],
-      ['sve', 'Svi datumi'],
+      ['all', 'Svi datumi'],
     ]);
   });
 });
@@ -149,7 +182,7 @@ describe('selectionToDateRange', () => {
 
   it('gives the preset range ending today, and nothing for „Svi datumi”', () => {
     expect(selectionToDateRange({ preset: 'ytd' }, TODAY)).toEqual({ from: new Date(2026, 0, 1), to: TODAY });
-    expect(selectionToDateRange({ preset: 'sve' }, TODAY)).toBeUndefined();
+    expect(selectionToDateRange({ preset: 'all' }, TODAY)).toBeUndefined();
   });
 });
 
@@ -179,7 +212,7 @@ describe('dateRangeToSelection', () => {
   });
 
   it('is „Svi datumi” without a start', () => {
-    expect(dateRangeToSelection({ from: undefined, to: new Date(2026, 9, 1) }, TODAY)).toEqual({ preset: 'sve' });
+    expect(dateRangeToSelection({ from: undefined, to: new Date(2026, 9, 1) }, TODAY)).toEqual({ preset: 'all' });
   });
 });
 

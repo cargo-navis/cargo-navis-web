@@ -14,7 +14,7 @@ import { type NotificationsTab, tabFromQuery } from './notifications';
 
 /**
  * Notifications (lab /notifications, option A): where Home's „Još N…” and the bell's „Vidi više” lead. Two line tabs in
- * `?tab=paznja|aktivnost`:
+ * `?tab=attention|activity`:
  * - „Treba pažnju” (getAlerts, incl. overdue invoices): a to-do list grouped by kind, each group linking to the list
  *   that owns it. No read state: an item goes away once it's fixed.
  * - „Aktivnost” (getNotifications): a feed by day, read / unread, „Označi sve pročitanim”.
@@ -35,7 +35,7 @@ export const NotificationsPage = () => {
   function setTab(next: NotificationsTab) {
     if (next === tab) return;
     const { tab: _tab, ...rest } = router.query;
-    const query = next === 'paznja' ? rest : { ...rest, tab: next };
+    const query = next === 'attention' ? rest : { ...rest, tab: next };
     void router.push({ pathname: router.pathname, query }, undefined, { shallow: true });
   }
 
@@ -46,7 +46,7 @@ export const NotificationsPage = () => {
         <h1 className="font-heading text-3xl font-bold tracking-tight">Obavijesti</h1>
         <Tabs value={tab} onValueChange={(value) => setTab(value as NotificationsTab)}>
           <TabsList variant="line">
-            <TabsTrigger value="paznja">
+            <TabsTrigger value="attention">
               Treba pažnju
               {expired > 0 && (
                 <Badge look="solid" size="sm" tone="brand">
@@ -54,7 +54,7 @@ export const NotificationsPage = () => {
                 </Badge>
               )}
             </TabsTrigger>
-            <TabsTrigger value="aktivnost">
+            <TabsTrigger value="activity">
               Aktivnost
               {unread > 0 && (
                 <Badge look="solid" size="sm" tone="brand">
@@ -64,7 +64,7 @@ export const NotificationsPage = () => {
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        {tab === 'paznja' ? (
+        {tab === 'attention' ? (
           <AlertsTab isError={warningsError} warnings={warnings} onRetry={() => void refetchWarnings()} />
         ) : (
           <ActivityTab

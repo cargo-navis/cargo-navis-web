@@ -28,7 +28,7 @@ test.describe('Analytics', () => {
   test('switch the granularity', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/analytics');
     await page.getByRole('button', { name: 'Tjedan' }).click();
-    await expect(page).toHaveURL(/po=tjedan/);
+    await expect(page).toHaveURL(/by=week/);
     await expect
       .poll(() => fakeApi.calls('GET', '/api/analytics/shipments/count').at(-1)?.query.get('granularity'))
       .toBe('week');

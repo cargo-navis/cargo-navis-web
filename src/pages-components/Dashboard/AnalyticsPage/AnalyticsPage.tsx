@@ -28,7 +28,12 @@ export const AnalyticsPage = () => {
     if (patch.selection) {
       track('analytics filter changed', {
         filter: 'period',
-        value: 'preset' in patch.selection ? patch.selection.preset : 'custom',
+        // „Svi datumi” stays 'sve' in PostHog (its value before the URL went English), so the charts don't split.
+        value: !('preset' in patch.selection)
+          ? 'custom'
+          : patch.selection.preset === 'all'
+            ? 'sve'
+            : patch.selection.preset,
       });
     } else if (patch.granularity) {
       track('analytics filter changed', { filter: 'granularity', value: patch.granularity });

@@ -76,7 +76,7 @@ describe('isNotFoundError', () => {
 
 describe('displayPath', () => {
   it('drops the query and hash', () => {
-    expect(displayPath('/dashboard/shipments/2041?tab=dokumenti#x')).toBe('/dashboard/shipments/2041');
+    expect(displayPath('/dashboard/shipments/2041?tab=documents#x')).toBe('/dashboard/shipments/2041');
     expect(displayPath('/dashboard/fleet/318')).toBe('/dashboard/fleet/318');
     expect(displayPath('')).toBe('/');
   });
