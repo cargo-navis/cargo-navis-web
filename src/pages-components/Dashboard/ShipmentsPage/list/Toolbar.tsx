@@ -100,9 +100,11 @@ export function useActiveFilters(): ActiveFilter[] {
   const { clientsById, employeesById } = useLookups();
   const clear = (patch: Partial<ShipmentFilters>) => () => setFilters(patch);
   const dateFilter = readDateFilter(filters);
-  // One day (Danas, Sutra) = that date once, like the date picker.
-  const range = (from?: string, to?: string) =>
-    from && from === to ? formatDate(from) : `${from ? formatDate(from) : '…'} – ${to ? formatDate(to) : '…'}`;
+  // Like the date picker: one day (Danas, Sutra) = that date once; one end only = „od …” / „do …”.
+  const range = (from?: string, to?: string) => {
+    if (from && to) return from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`;
+    return from ? `od ${formatDate(from)}` : `do ${formatDate(to ?? '')}`;
+  };
 
   return [
     filters.invoiceStatus && {
@@ -400,11 +402,15 @@ function DateFilterControl() {
         </ToggleGroup>
       }
       labelPrefix={type === 'any' ? undefined : `${DATE_FILTER_TYPE_LABEL[type]} · `}
+      openEnded
       presets={UPCOMING_DATE_RANGE_PRESETS}
       value={range}
+      // One end may be missing („Od 23.11. nadalje”, „Do 23.11.”); none = „Svi datumi”.
       onChange={(next) =>
         setFilters(
-          next?.from ? dateFilterPatch(draftType, toStored(next.from), toStored(next.to)) : dateFilterPatch('any')
+          next?.from || next?.to
+            ? dateFilterPatch(draftType, toStored(next.from), toStored(next.to))
+            : dateFilterPatch('any')
         )
       }
       onOpenChange={(open) => {

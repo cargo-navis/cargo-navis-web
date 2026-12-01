@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { formatDate } from '@/lib/utils/date';
+import { formatDate, formatDateShort } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
 /**
@@ -266,12 +266,16 @@ function sameDay(a: Date | undefined, b: Date | undefined) {
  * that day) and only then reported, so the page doesn't refetch on the first click; closing after one click keeps the
  * previous range. `future` allows days after today (Nalozi), otherwise they're disabled (Analitika). `header` sits
  * above both (Nalozi: the date type), `labelPrefix` goes before the trigger text while a range is set.
+ * `openEnded` (shipments list) adds a footer under the calendar: a hint, then after the first click „Od 23.11.
+ * nadalje” (`{ from, to: undefined }`) and „Do 23.11.” (`{ from: undefined, to }`): one end only, like the old
+ * from / to fields (client complaint, 2026-12-01).
  */
 export function DateRangePicker({
   value,
   onChange,
   presets = DATE_RANGE_PRESETS,
   future = false,
+  openEnded = false,
   header,
   labelPrefix,
   onOpenChange,
@@ -281,6 +285,8 @@ export function DateRangePicker({
   onChange(value: DateRange | undefined): void;
   presets?: DateRangePreset[];
   future?: boolean;
+  /** A range may have one end only: „Od <day> nadalje” / „Do <day>” after the first click. */
+  openEnded?: boolean;
   header?: React.ReactNode;
   labelPrefix?: string;
   onOpenChange?(open: boolean): void;
@@ -306,29 +312,43 @@ export function DateRangePicker({
     handleOpenChange(false);
   }
 
+  /** `openEnded`: the clicked day as the only start or the only end. */
+  function pickOneEnd(range: DateRange) {
+    onChange(range);
+    handleOpenChange(false);
+  }
+
   const activePreset = presets.find((preset) => {
     const presetRange = preset.range(today);
     if (!presetRange || !value) return !presetRange && !value;
     return sameDay(presetRange.from, value.from) && sameDay(presetRange.to, value.to);
   });
 
-  // One day (Danas, Sutra, the same day clicked twice) = that date once; no range = just „Svi datumi”, no preset prefix.
-  const dates = !value?.from
-    ? undefined
-    : sameDay(value.from, value.to)
-      ? formatDate(value.from)
-      : `${formatDate(value.from)} – ${value.to ? formatDate(value.to) : '…'}`;
+  // One day (Danas, Sutra, the same day clicked twice) = that date once; one end only = „Od …” / „Do …”; no range =
+  // just „Svi datumi”, no preset prefix.
+  const dates =
+    value?.from && value.to
+      ? sameDay(value.from, value.to)
+        ? formatDate(value.from)
+        : `${formatDate(value.from)} – ${formatDate(value.to)}`
+      : value?.from
+        ? `Od ${formatDate(value.from)}`
+        : value?.to
+          ? `Do ${formatDate(value.to)}`
+          : undefined;
   const label = !dates
     ? ALL_DATES_LABEL
     : `${labelPrefix ?? ''}${activePreset ? `${activePreset.label} · ${dates}` : dates}`;
-  const anchor = value?.from ? (future ? value.from : addMonths(value.to ?? value.from, -1)) : undefined;
+  const edge = value?.from ?? value?.to;
+  const anchor = edge ? (future ? edge : addMonths(value?.to ?? edge, -1)) : undefined;
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <DateTrigger className={cn('w-auto min-w-64', className)} isEmpty={false}>
         {label}
       </DateTrigger>
-      <PopoverContent align="start" className="w-auto gap-0 p-0">
+      {/* On a phone presets + two months are taller than the screen: scroll inside it (the footer stays pinned). */}
+      <PopoverContent align="start" className="max-h-(--available-height) w-auto gap-0 overflow-y-auto p-0">
         {header && <div className="border-b p-3">{header}</div>}
         <div className="flex flex-col sm:flex-row">
           {/* 40px rows (like fields and buttons) so the list roughly spans the calendar's height. */}
@@ -347,15 +367,39 @@ export function DateRangePicker({
               </Button>
             ))}
           </div>
-          <Calendar
-            defaultMonth={anchor}
-            disabled={future ? undefined : { after: today }}
-            locale={hr}
-            mode="range"
-            numberOfMonths={2}
-            selected={start ? { from: start, to: undefined } : value}
-            onSelect={(_range, day) => handleDayClick(day)}
-          />
+          <div className="flex flex-col">
+            <Calendar
+              defaultMonth={anchor}
+              disabled={future ? undefined : { after: today }}
+              locale={hr}
+              mode="range"
+              numberOfMonths={2}
+              selected={start ? { from: start, to: undefined } : value}
+              onSelect={(_range, day) => handleDayClick(day)}
+            />
+            {openEnded && (
+              <div className="sticky bottom-0 flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 border-t bg-popover px-3 py-2 text-sm text-muted-foreground">
+                {start ? (
+                  <>
+                    <span>
+                      <span className="font-medium text-foreground">{formatDate(start)}</span> · odaberi drugi datum za
+                      raspon ili
+                    </span>
+                    <span className="flex gap-2">
+                      <Button size="sm" variant="outline" onClick={() => pickOneEnd({ from: start, to: undefined })}>
+                        Od {formatDateShort(start)} nadalje
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => pickOneEnd({ from: undefined, to: start })}>
+                        Do {formatDateShort(start)}
+                      </Button>
+                    </span>
+                  </>
+                ) : (
+                  'Odaberi datum ili raspon'
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </PopoverContent>
     </Popover>
