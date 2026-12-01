@@ -258,7 +258,16 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
       </div>
 
       <SheetFooter className="flex-row justify-end">
-        <Button nativeButton={false} render={<Link href={editShipmentHref(shipment.id)} />} variant="outline">
+        <Button
+          nativeButton={false}
+          render={
+            <Link
+              href={editShipmentHref(shipment.id)}
+              onClick={() => track('nalog edit opened', { entry: 'quick_look' })}
+            />
+          }
+          variant="outline"
+        >
           <Icon data-icon="inline-start" icon="IconPencil" size="s" /> Uredi
         </Button>
         <Button

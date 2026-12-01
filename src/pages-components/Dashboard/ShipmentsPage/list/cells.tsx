@@ -1,11 +1,17 @@
+import Link from 'next/link';
+import type * as React from 'react';
+
 import { ENTITY_ICON } from '@/components/shared/entity-icons';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { track } from '@/lib/analytics';
 import type { Shipment } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { fileDisplayName } from '@/lib/utils/file';
 import { Icon } from '@/ui';
 
+import { shipmentHref } from '../shared/actions';
 import {
   cargoContentsLabel,
   cargoDimensions,
@@ -21,16 +27,47 @@ import { MARGIN_PILL, STATUS_TEXT } from '../shared/tones';
  * „Nalog” (lab /nalog B + /tables): client a bit larger (15px), below it the number, violet „Agencijski” + 💼, 📎 count
  * and 💬 notes. The contractor of agency nalozi is in Vozilo / Vozač.
  */
-export function NalogCell({ shipment, clientName }: { shipment: Shipment; clientName?: string }) {
+export function NalogCell({
+  shipment,
+  clientName,
+  openable,
+}: {
+  shipment: Shipment;
+  clientName?: string;
+  /**
+   * The row click opens the quick look: the client name, the number and an open icon by the name (on row hover) go to
+   * the nalog page instead, and all three take the brand colour while one of them is hovered.
+   */
+  openable?: boolean;
+}) {
   const documents = shipment.documents?.length ?? 0;
   // „Napomena za podvozara” only counts on agency nalozi (own ones may hold an old, hidden one).
   const podvozarNote = shipment.isAgency ? shipment.externalNote : undefined;
   const hasNotes = !!(shipment.internalNote || podvozarNote);
   return (
-    <div className="flex min-w-0 flex-col">
-      <span className="truncate text-[0.9375rem] font-medium">{clientName ?? '—'}</span>
+    <div className="group/open flex min-w-0 flex-col">
+      <div className="flex min-w-0 items-center">
+        {openable ? (
+          <OpenNalogLink
+            className="min-w-0 truncate text-[0.9375rem] font-medium"
+            entry="row_client"
+            shipment={shipment}
+          >
+            {clientName ?? '—'}
+          </OpenNalogLink>
+        ) : (
+          <span className="truncate text-[0.9375rem] font-medium">{clientName ?? '—'}</span>
+        )}
+        {openable && <OpenNalogButton shipment={shipment} />}
+      </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">#{shipment.orderNumber}</span>
+        {openable ? (
+          <OpenNalogLink className="tabular-nums" entry="row_number" shipment={shipment}>
+            #{shipment.orderNumber}
+          </OpenNalogLink>
+        ) : (
+          <span className="tabular-nums">#{shipment.orderNumber}</span>
+        )}
         {shipment.isAgency && (
           <Badge size="sm" tone="category">
             <Icon icon={ENTITY_ICON.agency} size="xs" /> Agencijski
@@ -67,6 +104,92 @@ export function NalogCell({ shipment, clientName }: { shipment: Shipment; client
         )}
       </div>
     </div>
+  );
+}
+
+/** Hovering the client name, the number or the open icon colours all three (NalogCell `group/open`). */
+const OPEN_HOVER = 'transition-colors group-has-[[data-open-nalog]:hover]/open:text-brand';
+
+/**
+ * Link props for the ways into the nalog page from a row whose click opens the quick look (2026-12-01: about half the
+ * quick looks were only a 2s stop on the way to the nalog). Real links: ⌘ / middle click and „Open in new tab” work.
+ */
+function openNalogProps(shipment: Shipment, entry: 'row_icon' | 'row_client' | 'row_number') {
+  return {
+    'data-open-nalog': '',
+    href: shipmentHref(shipment.id),
+    // The row opens the quick look (or its own new tab on ⌘ / middle click): not on top of these links.
+    onAuxClick: (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (event.button === 1) track('nalog opened', { entry });
+    },
+    onClick: (event: React.MouseEvent) => {
+      event.stopPropagation();
+      track('nalog opened', { entry });
+    },
+    onMouseDown: (event: React.MouseEvent) => event.stopPropagation(),
+  };
+}
+
+/** The client name or the number as a link to the nalog. Out of the tab order: the open icon is the keyboard stop. */
+function OpenNalogLink({
+  shipment,
+  entry,
+  className,
+  children,
+}: {
+  shipment: Shipment;
+  entry: 'row_client' | 'row_number';
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      className={cn(
+        OPEN_HOVER,
+        'decoration-1 underline-offset-2 group-has-[[data-open-nalog]:hover]/open:underline',
+        className
+      )}
+      tabIndex={-1}
+      {...openNalogProps(shipment, entry)}
+    >
+      {children}
+    </Link>
+  );
+}
+
+/**
+ * The open icon by the client name: hidden until the row is hovered, fades and slides in from the left; stays on the
+ * quick look row and shows on keyboard focus.
+ */
+function OpenNalogButton({ shipment }: { shipment: Shipment }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            aria-label={`Otvori nalog ${shipment.orderNumber}`}
+            className={cn(
+              // 28px target, its padding is the gap to the name; -my: the client line doesn't get taller. Colour only on
+              // hover, no button background.
+              '-my-1 size-7 shrink-0 text-muted-foreground hover:bg-transparent dark:hover:bg-transparent',
+              OPEN_HOVER,
+              'pointer-events-none -translate-x-1.5 opacity-0 transition-[opacity,translate,color] duration-150 ease-out motion-reduce:translate-x-0 motion-reduce:transition-none',
+              'group-hover/row:pointer-events-auto group-hover/row:translate-x-0 group-hover/row:opacity-100',
+              'group-data-selected/row:pointer-events-auto group-data-selected/row:translate-x-0 group-data-selected/row:opacity-100',
+              'focus-visible:pointer-events-auto focus-visible:translate-x-0 focus-visible:opacity-100'
+            )}
+            nativeButton={false}
+            render={<Link {...openNalogProps(shipment, 'row_icon')} />}
+            size="icon-sm"
+            variant="ghost"
+          />
+        }
+      >
+        <Icon icon="IconExternalLink" size="s" />
+      </TooltipTrigger>
+      <TooltipContent>Otvori nalog</TooltipContent>
+    </Tooltip>
   );
 }
 

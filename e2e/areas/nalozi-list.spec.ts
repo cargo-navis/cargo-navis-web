@@ -40,6 +40,28 @@ test.describe('Nalozi list', () => {
     await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
   });
 
+  test('the open icon on row hover goes straight to the nalog (desktop)', async ({ page }, testInfo) => {
+    test.skip(isPhone(testInfo), 'phones open the nalog on a row tap, no quick look');
+    await page.goto('/dashboard/shipments');
+    const open = row(page, '2026/0101').getByRole('button', { name: 'Otvori nalog 2026/0101' });
+    await row(page, '2026/0101').hover();
+    await expect(open).toHaveCSS('opacity', '1');
+    await open.click();
+
+    await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+    await expect(page.getByRole('dialog', { name: 'Podravka d.d.' })).toBeHidden();
+  });
+
+  test('the client name and the number go straight to the nalog (desktop)', async ({ page }, testInfo) => {
+    test.skip(isPhone(testInfo), 'phones open the nalog on a row tap, no quick look');
+    for (const text of ['Podravka d.d.', '#2026/0101']) {
+      await page.goto('/dashboard/shipments');
+      await row(page, '2026/0101').getByRole('link', { name: text }).click();
+      await expect(page).toHaveURL(new RegExp(`/dashboard/shipments/${NALOG.podravka}$`));
+      await expect(page.getByRole('dialog', { name: 'Podravka d.d.' })).toBeHidden();
+    }
+  });
+
   test('Status utovara: chip, request, removal; survives a reload', async ({ page, fakeApi }) => {
     await page.goto('/dashboard/shipments');
     await page.getByRole('button', { name: 'Status utovara' }).click();

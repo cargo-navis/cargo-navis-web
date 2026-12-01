@@ -206,7 +206,12 @@ function MenuItems({
             <MenuIcon icon="IconExternalLink" /> Otvori u novom tabu
           </M.Item>
         )}
-        <M.Item onClick={() => void router.push(editShipmentHref(shipment.id))}>
+        <M.Item
+          onClick={() => {
+            track('nalog edit opened', { entry: 'row_menu' });
+            void router.push(editShipmentHref(shipment.id));
+          }}
+        >
           <MenuIcon icon="IconPencil" /> Uredi
         </M.Item>
         <M.Item onClick={() => void router.push(copyShipmentHref(shipment.id))}>
