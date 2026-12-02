@@ -52,6 +52,7 @@ export interface Shipment extends AgencyShipmentFields {
 
 export type GetShipmentParams = {
   clientId?: string;
+  transportContractorId?: string;
   driverId?: string;
   dispatcherId?: string;
   loadStatus?: LoadStatus;

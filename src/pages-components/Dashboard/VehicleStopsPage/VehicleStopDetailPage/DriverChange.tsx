@@ -215,15 +215,15 @@ export function DriverChangeForm({
             })}
           </RadioGroup>
           <span className="text-xs text-muted-foreground">
-            Nezavršeni = bez oznake „Završeno”. Završeni ostaju kod vozača koji ih je odvezao.
+            Nepotvrđeni = bez oznake „Potvrđeno”. Potvrđeni ostaju kod vozača koji ih je odvezao.
           </span>
         </Field>
       ) : (
         <span className="text-sm text-muted-foreground">
           {pluralCount(chosenStops.length, [
-            'nezavršen utovar / istovar',
-            'nezavršena utovara / istovara',
-            'nezavršenih utovara / istovara',
+            'nepotvrđen utovar / istovar',
+            'nepotvrđena utovara / istovara',
+            'nepotvrđenih utovara / istovara',
           ])}
           .
         </span>
@@ -283,7 +283,7 @@ export function DriverChangePopover({
   scopes: DriverScope[];
   driverName(id: string | null): string | undefined;
   loadingRoute?: boolean;
-  /** Called on open, e.g. to load the rest of the route so „Svi nezavršeni” is complete. */
+  /** Called on open, e.g. to load the rest of the route so „Svi nepotvrđeni” is complete. */
   onOpen?(): void;
 }) {
   const [open, setOpenState] = React.useState(false);

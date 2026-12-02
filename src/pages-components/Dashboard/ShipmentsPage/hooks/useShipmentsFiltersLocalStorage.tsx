@@ -8,6 +8,7 @@ const STORAGE_KEY = isProductionEnv ? keyName : `${projectEnv}-${keyName}`;
 
 export interface ShipmentsFiltersStorage {
   clientId?: string;
+  transportContractorId?: string;
   driverId?: string;
   dispatcherId?: string;
   loadStatus?: string;

@@ -3,14 +3,22 @@ import type { VehicleStop } from '@/lib/api/vehicleStops';
 import { useCompleteVehicleStop, useNotifyVehicleStopDriver, useUncompleteVehicleStop } from '@/lib/hooks';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 
+import { stopConfirmWords } from '../../ShipmentsPage/shared/vehicleStopConfirm';
 import { isDone } from '../stops';
 
 function errorCode(error: unknown) {
   return (error as { response?: { data?: { errorCode?: string } } })?.response?.data?.errorCode;
 }
 
-/** „Završeno” / „Poništi” and „Obavijesti” for one stop, with today's error handling in the new words. */
+/**
+ * „Potvrdi utovar / istovar” / „Poništi potvrdu” and „Obavijesti” for one stop, in the same words as the shipment's
+ * route and the driver's page.
+ */
 export function useStopActions(stop: VehicleStop, driverName: string | undefined) {
+  const words = stopConfirmWords([
+    ...(stop.loadingCargos.length ? (['loading'] as const) : []),
+    ...(stop.unloadingCargos.length ? (['unloading'] as const) : []),
+  ]);
   const { mutateAsync: complete, isPending: isCompleting } = useCompleteVehicleStop(stop.id);
   const { mutateAsync: uncomplete, isPending: isUncompleting } = useUncompleteVehicleStop(stop.id);
   const { mutateAsync: notify, isPending: isNotifying } = useNotifyVehicleStopDriver(stop.id);
@@ -21,18 +29,18 @@ export function useStopActions(stop: VehicleStop, driverName: string | undefined
       if (done) {
         await uncomplete();
         track('stop confirmed', { entry: 'route', undo: true });
-        showSuccessToast({ title: 'Završeno poništeno' });
+        showSuccessToast({ title: words.undone });
       } else {
         await complete();
         track('stop confirmed', { entry: 'route', undo: false });
-        showSuccessToast({ title: 'Označeno završenim' });
+        showSuccessToast({ title: words.confirmed });
       }
     } catch (error) {
       const code = errorCode(error);
       if (code === 'CARGO_NOT_YET_LOADED') {
         showErrorToast({
-          title: 'Istovar se ne može završiti: teret još nije utovaren',
-          description: 'Prvo završi utovar.',
+          title: 'Istovar nije potvrđen: teret još nije utovaren',
+          description: 'Prvo potvrdi utovar.',
         });
       } else if (code === 'CARGO_STATUS_CHANGED_BY_LATER_STOP') {
         showErrorToast({
@@ -54,5 +62,5 @@ export function useStopActions(stop: VehicleStop, driverName: string | undefined
     }
   }
 
-  return { toggleDone, notifyDriver, isToggling: isCompleting || isUncompleting, isNotifying };
+  return { words, toggleDone, notifyDriver, isToggling: isCompleting || isUncompleting, isNotifying };
 }
