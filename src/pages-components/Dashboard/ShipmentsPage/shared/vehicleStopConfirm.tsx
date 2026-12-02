@@ -29,18 +29,29 @@ export function WithReason({ reason, children }: { reason?: string; children: Re
   );
 }
 
+/** „Poništi potvrdu”: undoing a confirmed loading / unloading, everywhere a stop can be confirmed. */
+export const UNDO_CONFIRM = 'Poništi potvrdu';
+
 const STOP_WORDS = {
-  loading: { confirm: 'Potvrdi utovar', confirmed: 'Utovar potvrđen', undone: 'Utovar označen nedovršenim' },
-  unloading: { confirm: 'Potvrdi istovar', confirmed: 'Istovar potvrđen', undone: 'Istovar označen nedovršenim' },
+  loading: { confirm: 'Potvrdi utovar', confirmed: 'Utovar potvrđen', undone: 'Potvrda utovara poništena' },
+  unloading: { confirm: 'Potvrdi istovar', confirmed: 'Istovar potvrđen', undone: 'Potvrda istovara poništena' },
   // A stop with a loading and an unloading of this shipment is one visit: confirmed together.
   both: {
     confirm: 'Potvrdi utovar i istovar',
     confirmed: 'Utovar i istovar potvrđeni',
-    undone: 'Utovar i istovar označeni nedovršenima',
+    undone: 'Potvrda utovara i istovara poništena',
   },
 } as const;
 
-const wordsFor = (kinds: RouteStopKind[]) => STOP_WORDS[kinds.length > 1 ? 'both' : kinds[0]];
+/**
+ * The words for confirming a stop that loads and / or unloads (the same on the shipment, the vehicle route and the
+ * driver's page): „Potvrdi utovar”, „Utovar potvrđen”, „Potvrda utovara poništena”. A stop without cargo reads as an
+ * unloading, as everywhere else.
+ */
+export const stopConfirmWords = (kinds: RouteStopKind[]) =>
+  STOP_WORDS[kinds.length > 1 ? 'both' : (kinds[0] ?? 'unloading')];
+
+const wordsFor = stopConfirmWords;
 
 /** Confirm / undo a vehicle stop (today's ToggleStopCompletionButton rules and messages). */
 export function useToggleStop(row: VehicleRouteStop, entry: 'detail' | 'quick_look' = 'detail') {
