@@ -212,6 +212,7 @@ const inRange = (value: string | undefined | null, from: string | null, to: stri
 function matches(shipment: Shipment, query: URLSearchParams): boolean {
   const get = (name: string) => query.get(name);
   if (get('clientId') && shipment.clientId !== get('clientId')) return false;
+  if (get('transportContractorId') && shipment.transportContractorId !== get('transportContractorId')) return false;
   if (get('isAgency') && String(shipment.isAgency) !== get('isAgency')) return false;
   if (get('invoiceStatus') && shipment.invoiceStatus !== get('invoiceStatus')) return false;
   if (get('isInvoiceOverdue') && String(!!shipment.isInvoiceOverdue) !== get('isInvoiceOverdue')) return false;

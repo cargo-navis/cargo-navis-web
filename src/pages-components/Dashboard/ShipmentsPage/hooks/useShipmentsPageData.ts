@@ -18,6 +18,7 @@ export function useShipmentsPageData() {
   return useShipments({
     params: {
       clientId: filters.clientId,
+      transportContractorId: filters.transportContractorId,
       driverId: filters.driverId,
       dispatcherId: filters.dispatcherId,
       loadStatus: filters.loadStatus as LoadStatus | undefined,
