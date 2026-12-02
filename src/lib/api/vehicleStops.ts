@@ -84,6 +84,14 @@ export async function notifyVehicleStopDriver(id: string) {
   return backend.post<VehicleStop>(`/api/vehicle-stops/${id}/notify-driver`);
 }
 
+/**
+ * „Potvrdi prošle utovare i istovare”: confirms every unfinished stop of the vehicle dated before today, without
+ * notifying the client or the driver.
+ */
+export async function confirmPastVehicleStops(vehicleId: string) {
+  return backend.post<{ confirmedCount: number }>('/api/vehicle-stops/confirm-past', { vehicleId });
+}
+
 export async function completeVehicleStop(id: string) {
   return backend.post<VehicleStop>(`/api/vehicle-stops/${id}/complete`);
 }

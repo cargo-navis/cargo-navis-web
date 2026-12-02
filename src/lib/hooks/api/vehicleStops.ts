@@ -12,6 +12,7 @@ import type { PaginatedResponse } from '@/lib/api/pagination.d';
 import {
   assignShipmentToVehicle,
   completeVehicleStop,
+  confirmPastVehicleStops,
   createVehicleStops,
   deleteVehicleStop,
   deleteVehicleStopFile,
@@ -224,6 +225,19 @@ function applyStopUpdateToCache(queryClient: ReturnType<typeof useQueryClient>, 
   // shipments list displays and filters on, so patching the stop isn't enough.
   void queryClient.invalidateQueries({ queryKey: ['shipment'] });
   void queryClient.invalidateQueries({ queryKey: ['shipments'], refetchType: 'all' });
+}
+
+/** Confirms a vehicle's past unconfirmed stops; their cargo changes too, so shipments refetch as well. */
+export function useConfirmPastVehicleStops() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vehicleId: string) => confirmPastVehicleStops(vehicleId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [QUERY_KEY], type: 'all' });
+      void queryClient.invalidateQueries({ queryKey: ['shipment'], type: 'all' });
+      void queryClient.invalidateQueries({ queryKey: ['shipments'], type: 'all' });
+    },
+  });
 }
 
 export function useCompleteVehicleStop(id: string) {

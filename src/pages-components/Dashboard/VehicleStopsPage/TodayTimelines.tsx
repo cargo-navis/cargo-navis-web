@@ -95,7 +95,7 @@ export function TodayTimelines({
                   )}
                 </ol>
               )}
-              <OverdueStops count={route.overdue} />
+              <OverdueStops count={route.overdue} vehicle={{ id: route.vehicleId, registration: route.registration }} />
             </div>
           </div>
         );

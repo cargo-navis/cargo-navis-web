@@ -267,6 +267,15 @@ export const vehicleStopsRoutes = [
     const today = serverToday();
     return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, from, to, today)));
   }),
+  route('POST', '/api/vehicle-stops/confirm-past', ({ body }, db) => {
+    const today = serverToday();
+    const past = db.vehicleStops.stops.filter(
+      (item) => item.vehicleId === body.vehicleId && !item.completedAt && !!item.date && item.date < today
+    );
+    const now = serverNow();
+    for (const item of past) item.completedAt = now;
+    return ok({ confirmedCount: past.length });
+  }),
   route('GET', '/api/vehicle-stops', ({ query }, db) => {
     const vehicleId = query.get('vehicleId');
     if (vehicleId) {
