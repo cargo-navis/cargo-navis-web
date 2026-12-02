@@ -42,7 +42,6 @@ import {
 } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import type { Client } from '@/lib/api';
 import { LoadStatus } from '@/lib/api/shipments';
 import { useDispatchers } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
@@ -97,7 +96,7 @@ export interface ActiveFilter {
 /** Every active filter as a chip label („Vozač: Ivan Horvat”), with how to remove it. */
 export function useActiveFilters(): ActiveFilter[] {
   const { filters, setFilters } = useShipmentsFiltersContext();
-  const { clientsById, employeesById } = useLookups();
+  const { clientsById, contractorsById, employeesById } = useLookups();
   const clear = (patch: Partial<ShipmentFilters>) => () => setFilters(patch);
   const dateFilter = readDateFilter(filters);
   // Like the date picker: one day („Danas”, „Sutra”) = that date once; one end only = „od …” / „do …”.
@@ -121,6 +120,11 @@ export function useActiveFilters(): ActiveFilter[] {
       key: 'client',
       label: `Klijent: ${clientsById.get(filters.clientId)?.name ?? '—'}`,
       onRemove: clear({ clientId: undefined }),
+    },
+    filters.transportContractorId && {
+      key: 'contractor',
+      label: `Podvozar: ${contractorsById.get(filters.transportContractorId)?.name ?? '—'}`,
+      onRemove: clear({ transportContractorId: undefined }),
     },
     filters.dispatcherId && {
       key: 'dispatcher',
@@ -150,7 +154,14 @@ export function useActiveFilters(): ActiveFilter[] {
   ].filter((chip): chip is ActiveFilter => !!chip);
 }
 
-const MORE_FILTER_KEYS = ['clientId', 'dispatcherId', 'invoiceStatus', 'isInvoiceOverdue', 'isAgency'] as const;
+const MORE_FILTER_KEYS = [
+  'clientId',
+  'transportContractorId',
+  'dispatcherId',
+  'invoiceStatus',
+  'isInvoiceOverdue',
+  'isAgency',
+] as const;
 
 function FilterSelect({
   label,
@@ -189,37 +200,48 @@ function FilterSelect({
   );
 }
 
-function ClientFilter({
+interface Partner {
+  id: string;
+  name: string;
+}
+
+/** A searchable client or contractor (podvozar) pick, by name. */
+function PartnerFilter({
   id,
+  partnersById,
+  placeholder,
+  emptyText,
   value,
   onChange,
 }: {
   id: string;
+  partnersById: Map<string, Partner>;
+  placeholder: string;
+  emptyText: string;
   value: string | undefined;
   onChange(value: string | undefined): void;
 }) {
-  const { clientsById } = useLookups();
-  const clients = React.useMemo(
-    () => [...clientsById.values()].sort((a, b) => a.name.localeCompare(b.name)),
-    [clientsById]
+  const partners = React.useMemo(
+    () => [...partnersById.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    [partnersById]
   );
-  const selected = value ? (clientsById.get(value) ?? null) : null;
+  const selected = value ? (partnersById.get(value) ?? null) : null;
   return (
     <Combobox
       autoHighlight
-      isItemEqualToValue={(a: Client, b: Client) => a.id === b.id}
-      itemToStringLabel={(client: Client) => client.name}
-      items={clients}
+      isItemEqualToValue={(a: Partner, b: Partner) => a.id === b.id}
+      itemToStringLabel={(partner: Partner) => partner.name}
+      items={partners}
       value={selected}
-      onValueChange={(client: Client | null) => onChange(client?.id)}
+      onValueChange={(partner: Partner | null) => onChange(partner?.id)}
     >
-      <ComboboxInput className="w-full" id={id} placeholder="Svi klijenti" showClear={!!selected} />
+      <ComboboxInput className="w-full" id={id} placeholder={placeholder} showClear={!!selected} />
       <ComboboxContent>
-        <ComboboxEmpty>Nema tog klijenta.</ComboboxEmpty>
+        <ComboboxEmpty>{emptyText}</ComboboxEmpty>
         <ComboboxList>
-          {(client: Client) => (
-            <ComboboxItem key={client.id} value={client}>
-              <span className="truncate">{client.name}</span>
+          {(partner: Partner) => (
+            <ComboboxItem key={partner.id} value={partner}>
+              <span className="truncate">{partner.name}</span>
             </ComboboxItem>
           )}
         </ComboboxList>
@@ -232,6 +254,7 @@ function ClientFilter({
 function MoreFiltersPopover() {
   const { filters, setFilters } = useShipmentsFiltersContext();
   const { data: dispatchers = [] } = useDispatchers();
+  const { clientsById, contractorsById } = useLookups();
   const activeCount = MORE_FILTER_KEYS.filter((key) => !!filters[key]).length;
 
   // Labels name their controls (screen readers, getByLabel in the E2E tests).
@@ -257,12 +280,26 @@ function MoreFiltersPopover() {
           <PopoverDescription>Primjenjuju se odmah.</PopoverDescription>
         </PopoverHeader>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field className="sm:col-span-2">
+          <Field>
             <FieldLabel htmlFor={`${id}-client`}>Klijent</FieldLabel>
-            <ClientFilter
+            <PartnerFilter
+              emptyText="Nema tog klijenta."
               id={`${id}-client`}
+              partnersById={clientsById}
+              placeholder="Svi klijenti"
               value={filters.clientId}
               onChange={(clientId) => setFilters({ clientId })}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${id}-contractor`}>Podvozar</FieldLabel>
+            <PartnerFilter
+              emptyText="Nema tog podvozara."
+              id={`${id}-contractor`}
+              partnersById={contractorsById}
+              placeholder="Svi podvozari"
+              value={filters.transportContractorId}
+              onChange={(transportContractorId) => setFilters({ transportContractorId })}
             />
           </Field>
           <FilterSelect

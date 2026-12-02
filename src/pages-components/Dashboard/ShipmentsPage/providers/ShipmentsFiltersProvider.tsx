@@ -18,6 +18,7 @@ export type ShipmentFilters = Omit<ShipmentsFiltersStorage, 'sort' | 'pageSize'>
 
 export const FILTER_KEYS = [
   'clientId',
+  'transportContractorId',
   'driverId',
   'dispatcherId',
   'loadStatus',
