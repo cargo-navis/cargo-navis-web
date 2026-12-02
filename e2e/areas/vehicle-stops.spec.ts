@@ -46,12 +46,34 @@ test.describe('Vehicle stops „Kao danas”', () => {
     await expect(page.getByText('Nema rezultata za „Nitko”')).toBeVisible();
   });
 
+  test('past unconfirmed loadings / unloadings: left out of the timeline, counted under it', async ({
+    page,
+    fakeApi,
+  }) => {
+    // ZG-1234-AB has an unloading 20 days ago nobody confirmed, before today's Koprivnica loading.
+    insertStop(
+      fakeApi.db,
+      {
+        id: uuid(722),
+        vehicleId: VEHICLE.truck1,
+        driverId: DRIVER.ivan,
+        address: stopAddress('Miramarska 23', '10000'),
+        date: day(-20),
+        unloadingCargoIds: [CARGO.atlantic],
+      },
+      null
+    );
+    await page.goto('/dashboard/vehicle-stops');
+    await expect(page.getByText('1 nepotvrđen utovar ili istovar s prošlim datumom')).toBeVisible();
+    await expect(page.getByText('Koprivnica').first()).toBeVisible();
+  });
+
   test('empty and error states', async ({ page, fakeApi }) => {
-    fakeApi.empty('GET', '/api/vehicle-stops');
+    fakeApi.empty('GET', '/api/vehicle-stops/overview');
     await page.goto('/dashboard/vehicle-stops');
     await expect(page.getByText('Još nema prijevoza')).toBeVisible();
 
-    fakeApi.fail('GET', '/api/vehicle-stops');
+    fakeApi.fail('GET', '/api/vehicle-stops/overview');
     await page.reload();
     await expect(page.getByText('Prijevozi se nisu učitali')).toBeVisible();
   });

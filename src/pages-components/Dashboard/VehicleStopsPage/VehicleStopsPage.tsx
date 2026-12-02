@@ -13,7 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Vehicle } from '@/lib/api';
 import { useDelayedFlag, useVehicles } from '@/lib/hooks';
 import { useDispatchers } from '@/lib/hooks/api';
-import { useVehicleStopsByVehicle } from '@/lib/hooks/api/vehicleStops';
+import { useVehicleStopsOverview } from '@/lib/hooks/api/vehicleStops';
 import { Icon } from '@/ui';
 
 import { useVehicleStopsFiltersLocalStorage } from './hooks/useVehicleStopsFiltersLocalStorage';
@@ -22,12 +22,6 @@ import { StatusTable } from './StatusTable';
 import { useEmployeeNames } from './StopLine';
 import { TodayTimelines } from './TodayTimelines';
 import { WeekBoard } from './WeekBoard';
-
-/**
- * Stops per vehicle the list asks for (newest first). Today's list asked for 5; the week board and the „Plan” / „Treba
- * pažnju” counts need more of the route.
- */
-const STOPS_PER_VEHICLE = 20;
 
 const VIEWS = ['table', 'week', 'today'] as const;
 type View = (typeof VIEWS)[number];
@@ -46,13 +40,7 @@ const SHOW_VIEW_SWITCH = false;
  * the filter and the view are remembered in this browser.
  */
 export const VehicleStopsPage = () => {
-  const {
-    data: groups,
-    isLoading: isLoadingStops,
-    isFetching,
-    isError,
-    refetch,
-  } = useVehicleStopsByVehicle(STOPS_PER_VEHICLE);
+  const { data: overviews, isLoading: isLoadingStops, isFetching, isError, refetch } = useVehicleStopsOverview();
   const { data: vehicles, isLoading: isLoadingVehicles } = useVehicles();
   const { data: dispatchers } = useDispatchers();
   const employeeNames = useEmployeeNames();
@@ -63,7 +51,7 @@ export const VehicleStopsPage = () => {
   const view: View = !SHOW_VIEW_SWITCH ? 'today' : isView(storage.view) ? storage.view : 'table';
 
   const vehicleMap = useMemo(() => new Map<string, Vehicle>((vehicles ?? []).map((v) => [v.id, v])), [vehicles]);
-  const routes = useMemo(() => buildRoutes(groups ?? [], vehicleMap), [groups, vehicleMap]);
+  const routes = useMemo(() => buildRoutes(overviews ?? [], vehicleMap), [overviews, vehicleMap]);
   const driverName = (id: string | null) => (id ? employeeNames.get(id) : undefined);
 
   const filtered = useMemo(

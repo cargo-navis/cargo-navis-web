@@ -74,9 +74,34 @@ export interface VehicleStop {
   completedAt?: string;
 }
 
-export interface VehicleStopGroup {
+/** One vehicle on the vehicle stops list (GET /api/vehicle-stops/overview). */
+export interface VehicleStopsOverview {
   vehicleId: string;
-  stops: VehicleStop[];
+  /** The last finished stop. */
+  lastDone: VehicleStop | null;
+  /** Up to 4 unfinished stops dated today or later, then undated ones; oldest first. */
+  next: VehicleStop[];
+  /** Unfinished stops from today on that are not in `next`. */
+  laterCount: number;
+  /** Unfinished stops dated before today: nobody confirmed them. */
+  overdueCount: number;
+}
+
+/**
+ * One vehicle's stops around a shipment's days (GET /api/vehicle-stops/plan?from=&to=), oldest first. Unfinished
+ * stops dated before today are left out, only counted.
+ */
+export interface VehicleStopsPlan {
+  vehicleId: string;
+  /** Up to 2 stops dated before `from`. */
+  before: VehicleStop[];
+  /** Every stop dated within [from, to]. */
+  within: VehicleStop[];
+  /** The first stop after `to` (undated ones count as the latest). */
+  after: VehicleStop[];
+  /** Stops after `to` that are not in `after`. */
+  laterCount: number;
+  overdueCount: number;
 }
 
 export type GetVehicleStopsParams = {

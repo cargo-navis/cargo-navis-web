@@ -4,7 +4,7 @@ import type { Cargo } from '@/lib/api';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
 
 import { buildAssignStops, cargoStopDatesFor, defaultStopDates, getAssignStopDates } from '../list/assignStops';
-import { chronological, fitOf, type NewStop, timelineOf } from './route';
+import { chronological, fitOf, laterStops, type NewStop, timelineOf } from './route';
 
 const TODAY = '2026-11-10';
 const cargoRef = [{ shipment: { id: 'x', orderNumber: '2052/2026', clientId: null } }];
@@ -114,6 +114,25 @@ describe('Assign vehicle · route', () => {
   it('a small route: nothing folded', () => {
     const two = [stop('s5', '2026-11-12', 'loading'), stop('s4', '2026-11-11', 'unloading')];
     expect(ids(timelineOf(two, NEW, TODAY))).toEqual(['s4', 'new-a', 's5', 'new-b']);
+  });
+
+  it('later stops the API only counted add to „+ N kasnijih”', () => {
+    const planned = [stop('p1', '2026-11-14', 'loading'), ...STOPS];
+    expect(ids(timelineOf(planned, NEW, TODAY, false, 6)).at(-1)).toBe('more-6');
+  });
+
+  it('later stops of the loaded route: after the new days, not shown yet, no overdue unfinished ones', () => {
+    const shown = [stop('p1', '2026-11-14', 'loading'), ...STOPS];
+    const route = [
+      stop('u', null, 'loading'),
+      stop('p2', '2026-11-16', 'unloading'),
+      shown[0],
+      stop('old', '2026-11-01', 'loading'),
+      ...STOPS,
+    ];
+    expect(laterStops(route, shown, NEW, TODAY).map((item) => item.id)).toEqual(['u', 'p2']);
+    const undated: NewStop[] = [{ key: 'a', kinds: ['loading'], date: null }];
+    expect(laterStops(route, [], undated, TODAY).map((item) => item.id)).toEqual(['u', 'p2', 'p1', 's5', 's4']);
   });
 });
 

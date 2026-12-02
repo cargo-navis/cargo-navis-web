@@ -33,7 +33,8 @@ import {
   useAssignShipmentToVehicle,
   useNotifyShipmentDrivers,
   useShipment,
-  useVehicleStopsByVehicle,
+  useVehicleStopsOverview,
+  useVehicleStopsPlan,
 } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/utils/date';
@@ -57,11 +58,8 @@ import { DriverCombobox, VehicleCombobox, type VehicleRow } from './pickers';
 import type { NewStop } from './route';
 import { RoutePanel } from './RoutePanel';
 
-/**
- * The backend ignores the limit (every unfinished stop + the last 5 finished ones per vehicle); 20 = the same query as
- * Vehicle stops, so the two pages share one cached call.
- */
-const STOPS_PER_VEHICLE = 20;
+/** The plan call takes at most this many days between the first and the last new stop (backend limit). */
+const MAX_PLAN_DAYS = 62;
 
 export const AssignVehiclePage = () => {
   const router = useRouter();
@@ -170,7 +168,6 @@ function AssignContent({
 }) {
   const router = useRouter();
   const { clientsById, employeesById, motorVehicles, drivers } = lookups;
-  const { data: groups, isLoading: isGroupsLoading } = useVehicleStopsByVehicle(STOPS_PER_VEHICLE);
   const { mutateAsync: assignShipment, isPending: isAssigning } = useAssignShipmentToVehicle();
   const { mutateAsync: notifyDrivers, isPending: isNotifying } = useNotifyShipmentDrivers(shipment.id);
   const [isLeaving, setIsLeaving] = React.useState(false);
@@ -199,21 +196,51 @@ function AssignContent({
     date: dates[stop.key] ?? null,
   }));
 
+  // Each vehicle's stops around the new days; before they have dates (or for an unusually long span), what comes next
+  // from today. Only a few per vehicle either way, so it stays fast however many old stops a vehicle has.
+  const newDays = newStops
+    .map((stop) => stop.date)
+    .filter((date): date is string => !!date)
+    .sort();
+  const span = newDays.length ? dayjs(newDays.at(-1)).diff(dayjs(newDays[0]), 'day') : -1;
+  const usePlan = span >= 0 && span <= MAX_PLAN_DAYS;
+  const plan = useVehicleStopsPlan(usePlan ? newDays[0] : undefined, usePlan ? newDays.at(-1) : undefined);
+  const overview = useVehicleStopsOverview({ enabled: !usePlan });
+  const isGroupsLoading = usePlan ? plan.isLoading : overview.isLoading;
+  const groups = React.useMemo(
+    () =>
+      usePlan
+        ? (plan.data ?? []).map((item) => ({
+            vehicleId: item.vehicleId,
+            stops: [...item.before, ...item.within, ...item.after].reverse(),
+            later: item.laterCount,
+            overdue: item.overdueCount,
+          }))
+        : (overview.data ?? []).map((item) => ({
+            vehicleId: item.vehicleId,
+            stops: [...item.next].reverse().concat(item.lastDone ? [item.lastDone] : []),
+            later: item.laterCount,
+            overdue: item.overdueCount,
+          })),
+    [usePlan, plan.data, overview.data]
+  );
+
   // Every vehicle that can drive a shipment (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
     // Without this shipment's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
     // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
     const isOwn = (stop: VehicleStop) =>
       [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
-    const stopsByVehicle = new Map(
-      (groups ?? []).map((group) => [group.vehicleId, group.stops.filter((stop) => !isOwn(stop))])
-    );
+    const groupByVehicle = new Map(groups.map((group) => [group.vehicleId, group]));
     return motorVehicles.map((vehicle: Vehicle) => {
-      const stops = stopsByVehicle.get(vehicle.id) ?? [];
+      const group = groupByVehicle.get(vehicle.id);
+      const stops = (group?.stops ?? []).filter((stop) => !isOwn(stop));
       const driverOfVehicle = vehicleDriverId(stops, employeesById);
       return {
         vehicle,
         stops,
+        later: group?.later ?? 0,
+        overdue: group?.overdue ?? 0,
         driverId: driverOfVehicle,
         driverName: driverOfVehicle ? employeesById.get(driverOfVehicle)?.fullName : undefined,
       };

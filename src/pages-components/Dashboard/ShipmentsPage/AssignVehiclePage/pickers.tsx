@@ -17,13 +17,18 @@ import { formatDateShort } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
 import { normalizeSearch } from '../../Partners/partners';
+import { overdueStopsLabel } from '../../VehicleStopsPage/OverdueStops';
 import { STATUS_TEXT } from '../shared/tones';
 import { dayOf, fitOf, type NewStop, stopKinds } from './route';
 
 export interface VehicleRow {
   vehicle: Vehicle;
-  /** Newest first (API order). */
+  /** The stops around the new days (or the next ones from today), newest first. */
   stops: VehicleStop[];
+  /** Later stops the API only counted. */
+  later: number;
+  /** Unfinished stops dated before today (left out of `stops`). */
+  overdue: number;
   /** The vehicle's driver (driver of its latest stop). */
   driverId?: string;
   driverName?: string;
@@ -51,6 +56,12 @@ function FitLine({ row, newStops, today }: { row: VehicleRow; newStops: NewStop[
           'Nema nedavnih utovara ni istovara'
         )}
       </span>
+      {row.overdue > 0 && (
+        <span className={cn('flex items-start gap-1', STATUS_TEXT.warning, 'font-normal')}>
+          <Icon className="mt-px size-3.5! shrink-0 [&_svg]:size-full!" icon="IconAlertTriangle" size="xs" />
+          <span>Lokacija nesigurna: {overdueStopsLabel(row.overdue)}</span>
+        </span>
+      )}
       {conflicts.length > 0 && (
         <span className={cn('flex items-start gap-1', STATUS_TEXT.warning, 'font-normal')}>
           <Icon className="mt-px size-3.5! shrink-0 [&_svg]:size-full!" icon="IconAlertTriangle" size="xs" />

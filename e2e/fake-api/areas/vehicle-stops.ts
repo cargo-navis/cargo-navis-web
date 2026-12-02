@@ -1,4 +1,4 @@
-import type { VehicleStop, VehicleStopCargo, VehicleStopGroup } from '@/lib/api/vehicleStops.d';
+import type { VehicleStop, VehicleStopCargo, VehicleStopsOverview, VehicleStopsPlan } from '@/lib/api/vehicleStops.d';
 
 import { at, day, serverNow } from '../../support/time';
 import type { Db } from '../db';
@@ -174,6 +174,50 @@ export function stopsOfShipment(db: Db, shipment: StoredShipment): VehicleStop[]
     .map((item) => toStop(db, item));
 }
 
+/** The Zagreb day of the fake server's clock (summer, UTC+2), as the backend computes „today”. */
+const serverToday = () => new Date(Date.parse(serverNow()) + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/** Oldest first by date, undated last (route order within a day), as the overview / plan calls return them. */
+const byDate = (db: Db, vehicleId: string) =>
+  newestFirst(db, vehicleId)
+    .toReversed()
+    .sort((a, b) => (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31'));
+
+/** Unfinished and dated before today: nobody confirmed it. */
+const isOverdue = (stop: VehicleStop, today: string) => !stop.completedAt && !!stop.date && stop.date < today;
+
+const vehicleIdsWithStops = (db: Db) => [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
+
+function overviewOf(db: Db, vehicleId: string, today: string): VehicleStopsOverview {
+  const stops = byDate(db, vehicleId);
+  const upcoming = stops.filter((item) => !item.completedAt && (!item.date || item.date >= today));
+  const lastDone = stops
+    .filter((item) => item.completedAt)
+    .sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? ''))
+    .at(-1);
+  return {
+    vehicleId,
+    lastDone: lastDone ?? null,
+    next: upcoming.slice(0, 4),
+    laterCount: Math.max(0, upcoming.length - 4),
+    overdueCount: stops.filter((item) => isOverdue(item, today)).length,
+  };
+}
+
+function planOf(db: Db, vehicleId: string, from: string, to: string, today: string): VehicleStopsPlan {
+  const stops = byDate(db, vehicleId);
+  const relevant = stops.filter((item) => !isOverdue(item, today));
+  const after = relevant.filter((item) => !item.date || item.date > to);
+  return {
+    vehicleId,
+    before: relevant.filter((item) => item.date && item.date < from).slice(-2),
+    within: relevant.filter((item) => item.date && item.date >= from && item.date <= to),
+    after: after.slice(0, 1),
+    laterCount: Math.max(0, after.length - 1),
+    overdueCount: stops.length - relevant.length,
+  };
+}
+
 const findStop = (db: Db, id: string) => db.vehicleStops.stops.find((item) => item.id === id);
 
 /** Appends a stop at the end of its vehicle's route. */
@@ -212,19 +256,23 @@ export const vehicleStopsRoutes = [
       unloadingCargos: all.filter((cargo) => !assignedUnloading.has(cargo.id)),
     });
   }),
+  route('GET', '/api/vehicle-stops/overview', (_, db) => {
+    const today = serverToday();
+    return ok(vehicleIdsWithStops(db).map((id) => overviewOf(db, id, today)));
+  }),
+  route('GET', '/api/vehicle-stops/plan', ({ query }, db) => {
+    const from = query.get('from');
+    const to = query.get('to');
+    if (!from || !to || to < from) return fail(400, "'from' and 'to' are required, 'to' not before 'from'");
+    const today = serverToday();
+    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, from, to, today)));
+  }),
   route('GET', '/api/vehicle-stops', ({ query }, db) => {
     const vehicleId = query.get('vehicleId');
     if (vehicleId) {
       return paginated(newestFirst(db, vehicleId), query);
     }
-    // groupBy=vehicle: every vehicle with stops, newest first, optionally only the newest n.
-    const limit = Number(query.get('limitPerVehicle') ?? 0);
-    const vehicleIds = [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
-    const groups: VehicleStopGroup[] = vehicleIds.map((id) => {
-      const stops = newestFirst(db, id);
-      return { vehicleId: id, stops: limit ? stops.slice(0, limit) : stops };
-    });
-    return ok(groups);
+    return fail(400, 'vehicleId is required');
   }),
   route('POST', '/api/vehicle-stops/assign-shipment', ({ body }, db) => {
     const shipment = db.shipments.find((item) => item.id === body.shipmentId);

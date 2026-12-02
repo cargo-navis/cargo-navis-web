@@ -7,7 +7,8 @@ import type {
   UpdateVehicleStopParams,
   VehicleStop,
   VehicleStopDocument,
-  VehicleStopGroup,
+  VehicleStopsOverview,
+  VehicleStopsPlan,
 } from './vehicleStops.d';
 
 export type {
@@ -21,20 +22,22 @@ export type {
   VehicleStopCargoMetadata,
   VehicleStopCargoShipment,
   VehicleStopDocument,
-  VehicleStopGroup,
+  VehicleStopsOverview,
+  VehicleStopsPlan,
 } from './vehicleStops.d';
 
 export async function getVehicleStop(id: string) {
   return backend.get<VehicleStop>(`/api/vehicle-stops/${id}`);
 }
 
-export async function getVehicleStopsByVehicle(limitPerVehicle?: number, groupBy = 'vehicle') {
-  const params = {};
+/** The vehicle stops list: per vehicle its last finished stop, up to 4 next ones from today on and counts of the rest. */
+export async function getVehicleStopsOverview() {
+  return backend.get<VehicleStopsOverview[]>('/api/vehicle-stops/overview');
+}
 
-  if (limitPerVehicle) params['limitPerVehicle'] = limitPerVehicle;
-  if (groupBy) params['groupBy'] = groupBy;
-
-  return backend.get<VehicleStopGroup[]>('/api/vehicle-stops', { params });
+/** Per vehicle the stops around the days `from`–`to` ('YYYY-MM-DD') of a shipment being assigned. */
+export async function getVehicleStopsPlan(from: string, to: string) {
+  return backend.get<VehicleStopsPlan[]>('/api/vehicle-stops/plan', { params: { from, to } });
 }
 
 export async function getVehicleStops(params: GetVehicleStopsParams): Promise<PaginatedResponse<VehicleStop>> {

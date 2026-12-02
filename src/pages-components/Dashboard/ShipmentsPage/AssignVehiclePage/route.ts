@@ -1,8 +1,9 @@
 /**
  * What a vehicle looks like against the shipment being assigned (lab /assign `fitOf`, `timelineOf`): where it will be
  * on the loading day, what it already has on the new stops' days, and its route with the new stops slotted in by date.
- * Vehicle stops come from getVehicleStopsByVehicle: every unfinished stop + the last 5 finished ones per vehicle (the
- * backend ignores `limitPerVehicle`), so everything from today on is always there.
+ * Vehicle stops come from getVehicleStopsPlan (2 before the new days, every one on them, 1 after, a count of the later
+ * ones) or, before the new stops have dates, getVehicleStopsOverview (last finished + next from today). Unfinished
+ * stops dated before today are left out: nobody confirmed them, so they say nothing about where the vehicle is.
  */
 
 import dayjs from 'dayjs';
@@ -74,7 +75,9 @@ export function timelineOf(
   stops: VehicleStop[],
   newStops: NewStop[],
   today: string,
-  showAllLater = false
+  showAllLater = false,
+  /** Later stops the API only counted (not in `stops`). */
+  laterNotLoaded = 0
 ): TimelineItem[] {
   const ordered = chronological(stops);
   const clashDays = new Set(fitOf(stops, newStops, today).conflicts.map((stop) => dayOf(stop.date)));
@@ -116,10 +119,32 @@ export function timelineOf(
       .map((stop, index) => ({ day: stop.date!, order: 1000 + index, item: { type: 'new', stop } as TimelineItem })),
     ...(showToday ? [{ day: today, order: 500, item: { type: 'today', date: today } as TimelineItem }] : []),
   ];
-  const later = after.length - shownAfter.length;
+  const later = after.length - shownAfter.length + laterNotLoaded;
   return [
     ...(before.length > shownBefore.length ? [{ type: 'history' } as TimelineItem] : []),
     ...entries.sort((a, b) => a.day.localeCompare(b.day) || a.order - b.order).map((entry) => entry.item),
     ...(later > 0 ? [{ type: 'more', count: later } as TimelineItem] : []),
   ];
+}
+
+/**
+ * Stops of the vehicle's own route (loaded when „+ N kasnijih” opens) that come after the window and are not shown
+ * yet: after the last new day, or (without new dates) unfinished ones from today on; undated ones count as the latest.
+ * Unfinished stops dated before today stay out, as in the API.
+ */
+export function laterStops(route: VehicleStop[], shown: VehicleStop[], newStops: NewStop[], today: string) {
+  const known = new Set(shown.map((stop) => stop.id));
+  const lastNewDay = newStops
+    .map((stop) => stop.date)
+    .filter((date): date is string => !!date)
+    .sort()
+    .at(-1);
+  return route.filter((stop) => {
+    if (known.has(stop.id)) return false;
+    const day = dayOf(stop.date);
+    const done = isStopCompleted(stop);
+    if (!done && day && day < today) return false;
+    if (lastNewDay) return !day || day > lastNewDay;
+    return !done;
+  });
 }
