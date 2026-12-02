@@ -146,7 +146,7 @@ export const VehicleStopDetailPage = () => {
 
   const queryClient = useQueryClient();
   const [isLoadingRoute, setIsLoadingRoute] = React.useState(false);
-  /** Loads every older page, so „Svi nezavršeni na ovom vozilu” really is all of them. */
+  /** Loads every older page, so „Svi nepotvrđeni na ovom vozilu” really is all of them. */
   const loadWholeRoute = React.useCallback(async () => {
     if (!hasNextPage) return;
     setIsLoadingRoute(true);
@@ -442,7 +442,7 @@ export const VehicleStopDetailPage = () => {
                   },
                   {
                     key: 'route',
-                    label: 'Svi nezavršeni na ovom vozilu',
+                    label: 'Svi nepotvrđeni na ovom vozilu',
                     stops: stops.filter((stop) => !isDone(stop)),
                   },
                 ];

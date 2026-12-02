@@ -8,8 +8,8 @@
  * unloading), hollow grey not started.
  * - Own shipment with a vehicle: one row per vehicle stop (routeData buildVehicleRouteStops) — the stop's `completedAt`
  *   is done, and the next stop (first not done) is tinted, „Sljedeće”, with „✓ Potvrdi utovar / istovar”. Driver
- *   notice per stop (messageSentAt), done stops quieter with „Potvrđeno · when” (the API keeps no who). ⋯: „Označi
- *   nedovršenom” (disabled with the reason when a later stop already used the cargo), confirm out of order, „Dodaj
+ *   notice per stop (messageSentAt), done stops quieter with „Potvrđeno · when” (the API keeps no who). ⋯: „Poništi
+ *   potvrdu” (disabled with the reason when a later stop already used the cargo), confirm out of order, „Dodaj
  *   dokument”, „Otvori rutu vozila”.
  * - Own shipment without a vehicle: the plan from the cargos (buildRouteStops), nothing to confirm yet.
  * - Agency shipment: „Relacija” + „Planirano s naloga.”, the dispatcher's hand marks exactly as the quick look's agency
@@ -74,7 +74,7 @@ import { isCustomCargo } from '../shared/cargo';
 import { formatNumber } from '../shared/format';
 import { NEXT_STOP_CARD, OVERDUE_STOP_CARD, STATUS_BAR, STATUS_TEXT } from '../shared/tones';
 import { uploadFiles as uploadWithLimit } from '../shared/upload';
-import { useToggleStop, WithReason } from '../shared/vehicleStopConfirm';
+import { UNDO_CONFIRM, useToggleStop, WithReason } from '../shared/vehicleStopConfirm';
 
 const LOADING_FORMS = ['utovar', 'utovara', 'utovara'] as const;
 const UNLOADING_FORMS = ['istovar', 'istovara', 'istovara'] as const;
@@ -329,7 +329,7 @@ function VehicleStopMenu({
             <>
               <DropdownMenuItem disabled={!!blocked} onClick={onToggle}>
                 <Icon icon={done ? 'IconCircleX' : 'IconCheck'} size="s" />
-                {done ? 'Označi nedovršenom' : confirmLabel}
+                {done ? UNDO_CONFIRM : confirmLabel}
               </DropdownMenuItem>
               {blocked && <p className="px-2 pb-1.5 text-xs text-muted-foreground">{blocked}</p>}
               <DropdownMenuSeparator />

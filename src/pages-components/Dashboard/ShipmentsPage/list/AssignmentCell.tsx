@@ -263,7 +263,7 @@ export function useAssignment(shipment: Shipment): Assignment {
     assignDriver:
       driver || !vehicle ? null : (
         <AssignButton
-          disabledReason={hasOpenStops ? undefined : 'Nema nezavršenih utovara ni istovara bez vozača.'}
+          disabledReason={hasOpenStops ? undefined : 'Nema nepotvrđenih utovara ni istovara bez vozača.'}
           heading="Vozači"
           label="Dodijeli vozača"
           options={drivers.map((option) => ({ value: option.id, label: option.fullName }))}

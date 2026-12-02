@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils';
 import { formatDateTime } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
+import { UNDO_CONFIRM } from '../../ShipmentsPage/shared/vehicleStopConfirm';
 import { StopKinds } from '../StopLine';
 import { companyOf, firstName, isDone, kindsOf, kindWord, placeOnly, placeWithPostalCode, shipmentsOf } from '../stops';
 import { StopDateButton } from './StopDateButton';
@@ -82,7 +83,7 @@ export interface SameDayOrder {
 
 /**
  * One loading / unloading on the route (DECISIONS §5 „Prijevozi”, lab /transports `StopCard`): date (click = inline
- * edit), „UTOVAR” / „ISTOVAR” in colour, „Sljedeće” + „Završeno” on the next one, place · company, street, cargos per
+ * edit), „UTOVAR” / „ISTOVAR” in colour, „Sljedeće” + „Potvrdi utovar / istovar” on the next one, place · company, street, cargos per
  * shipment, 📎 documents, notification state, ⋯ menu. In an „Isti dan” group (2+ unfinished on one date, lab
  * /transports, decided 2026-11-21): its place in the driving order („1.”) and „Pomakni prije / kasnije” — the backend
  * only reorders within a date, so that's the only place a stop can move (no drag-and-drop).
@@ -108,7 +109,7 @@ export function StopCard({
 }) {
   const done = isDone(stop);
   const driver = driverName(stop.driverId);
-  const { toggleDone, notifyDriver, isToggling, isNotifying } = useStopActions(stop, driver);
+  const { words, toggleDone, notifyDriver, isToggling, isNotifying } = useStopActions(stop, driver);
   const files = useStopFileUpload(stop.id);
   // Opened from a link to this stop (e.g. a notification about a new document): show its files.
   const [showFiles, setShowFiles] = React.useState(highlighted);
@@ -162,10 +163,10 @@ export function StopCard({
               <Tooltip>
                 <TooltipTrigger render={<span className="inline-flex" />}>
                   <Badge look="dot" size="sm" tone="success">
-                    Završeno
+                    Potvrđeno
                   </Badge>
                 </TooltipTrigger>
-                {stop.completedAt && <TooltipContent>Završeno {formatDateTime(stop.completedAt)}</TooltipContent>}
+                {stop.completedAt && <TooltipContent>Potvrđeno {formatDateTime(stop.completedAt)}</TooltipContent>}
               </Tooltip>
             )}
           </span>
@@ -192,10 +193,11 @@ export function StopCard({
             )}
             {!done && isNext && (
               <Button loading={isToggling} size="sm" variant="outline" onClick={() => void toggleDone()}>
-                <Icon data-icon="inline-start" icon="IconCheck" size="s" /> Završeno
+                <Icon data-icon="inline-start" icon="IconCheck" size="s" /> {words.confirm}
               </Button>
             )}
             <StopMenu
+              confirmLabel={words.confirm}
               stop={stop}
               onChangeDriverFrom={() => handlers.onChangeDriverFrom(stop)}
               onDelete={() => handlers.onDelete(stop)}
@@ -295,6 +297,7 @@ function StopMenu({
   onEdit,
   onInsert,
   onNotify,
+  confirmLabel,
   onToggleDone,
   onDelete,
   onChangeDriverFrom,
@@ -303,6 +306,8 @@ function StopMenu({
   onEdit(): void;
   onInsert(where: 'before' | 'after'): void;
   onNotify(): void;
+  /** „Potvrdi utovar” / „Potvrdi istovar” / „Potvrdi utovar i istovar”. */
+  confirmLabel: string;
   onToggleDone(): void;
   onDelete(): void;
   onChangeDriverFrom(): void;
@@ -351,7 +356,7 @@ function StopMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onClick={onToggleDone}>
-          <Icon icon={done ? 'IconRotate2' : 'IconCheck'} size="s" /> {done ? 'Poništi završeno' : 'Označi završenim'}
+          <Icon icon={done ? 'IconRotate2' : 'IconCheck'} size="s" /> {done ? UNDO_CONFIRM : confirmLabel}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onClick={onDelete}>
