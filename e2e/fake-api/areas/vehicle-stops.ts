@@ -188,7 +188,7 @@ const isOverdue = (stop: VehicleStop, today: string) => !stop.completedAt && !!s
 
 const vehicleIdsWithStops = (db: Db) => [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
 
-function overviewOf(db: Db, vehicleId: string, today: string): VehicleStopsOverview {
+function overviewOf(db: Db, vehicleId: string, today: string, next: number): VehicleStopsOverview {
   const stops = byDate(db, vehicleId);
   const upcoming = stops.filter((item) => !item.completedAt && (!item.date || item.date >= today));
   const lastDone = stops
@@ -198,22 +198,28 @@ function overviewOf(db: Db, vehicleId: string, today: string): VehicleStopsOverv
   return {
     vehicleId,
     lastDone: lastDone ?? null,
-    next: upcoming.slice(0, 4),
-    laterCount: Math.max(0, upcoming.length - 4),
+    next: upcoming.slice(0, next),
+    laterCount: Math.max(0, upcoming.length - next),
     overdueCount: stops.filter((item) => isOverdue(item, today)).length,
   };
 }
 
-function planOf(db: Db, vehicleId: string, from: string, to: string, today: string): VehicleStopsPlan {
+function planOf(
+  db: Db,
+  vehicleId: string,
+  range: { from: string; to: string; before: number; after: number },
+  today: string
+): VehicleStopsPlan {
+  const { from, to, before, after: afterCount } = range;
   const stops = byDate(db, vehicleId);
   const relevant = stops.filter((item) => !isOverdue(item, today));
   const after = relevant.filter((item) => !item.date || item.date > to);
   return {
     vehicleId,
-    before: relevant.filter((item) => item.date && item.date < from).slice(-2),
+    before: relevant.filter((item) => item.date && item.date < from).slice(-before),
     within: relevant.filter((item) => item.date && item.date >= from && item.date <= to),
-    after: after.slice(0, 1),
-    laterCount: Math.max(0, after.length - 1),
+    after: after.slice(0, afterCount),
+    laterCount: Math.max(0, after.length - afterCount),
     overdueCount: stops.length - relevant.length,
   };
 }
@@ -256,16 +262,18 @@ export const vehicleStopsRoutes = [
       unloadingCargos: all.filter((cargo) => !assignedUnloading.has(cargo.id)),
     });
   }),
-  route('GET', '/api/vehicle-stops/overview', (_, db) => {
+  route('GET', '/api/vehicle-stops/overview', ({ query }, db) => {
     const today = serverToday();
-    return ok(vehicleIdsWithStops(db).map((id) => overviewOf(db, id, today)));
+    const next = Number(query.get('next') ?? 4);
+    return ok(vehicleIdsWithStops(db).map((id) => overviewOf(db, id, today, next)));
   }),
   route('GET', '/api/vehicle-stops/plan', ({ query }, db) => {
     const from = query.get('from');
     const to = query.get('to');
     if (!from || !to || to < from) return fail(400, "'from' and 'to' are required, 'to' not before 'from'");
     const today = serverToday();
-    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, from, to, today)));
+    const range = { from, to, before: Number(query.get('before') ?? 2), after: Number(query.get('after') ?? 1) };
+    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, range, today)));
   }),
   route('POST', '/api/vehicle-stops/confirm-past', ({ body }, db) => {
     const today = serverToday();

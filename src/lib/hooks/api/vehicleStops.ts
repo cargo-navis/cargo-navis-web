@@ -33,11 +33,13 @@ import {
 const QUERY_KEY = 'vehicleStops';
 const VEHICLE_STOPS_PAGE_SIZE = 20;
 
-/** The vehicle stops list: per vehicle only what it shows (last finished stop, next ones from today) and counts. */
-export function useVehicleStopsOverview(options?: { enabled?: boolean }) {
+/**
+ * The vehicle stops list: per vehicle only what it shows (last finished stop, the `next` ones from today) and counts.
+ */
+export function useVehicleStopsOverview(next: number, options?: { enabled?: boolean }) {
   return useQuery({
-    queryKey: [QUERY_KEY, 'overview'],
-    queryFn: getVehicleStopsOverview,
+    queryKey: [QUERY_KEY, 'overview', next],
+    queryFn: () => getVehicleStopsOverview(next),
     enabled: options?.enabled ?? true,
   });
 }
@@ -46,10 +48,14 @@ export function useVehicleStopsOverview(options?: { enabled?: boolean }) {
  * Per vehicle the stops around a shipment's days ('YYYY-MM-DD'); off until both are known. Keeps the previous
  * vehicles while the dates change.
  */
-export function useVehicleStopsPlan(from: string | undefined, to: string | undefined) {
+export function useVehicleStopsPlan(
+  from: string | undefined,
+  to: string | undefined,
+  window: { before: number; after: number }
+) {
   return useQuery({
-    queryKey: [QUERY_KEY, 'plan', from, to],
-    queryFn: () => getVehicleStopsPlan(from as string, to as string),
+    queryKey: [QUERY_KEY, 'plan', from, to, window.before, window.after],
+    queryFn: () => getVehicleStopsPlan(from as string, to as string, window),
     enabled: !!from && !!to,
     placeholderData: keepPreviousData,
   });

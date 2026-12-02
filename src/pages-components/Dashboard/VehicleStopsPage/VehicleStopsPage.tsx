@@ -17,6 +17,7 @@ import { useVehicleStopsOverview } from '@/lib/hooks/api/vehicleStops';
 import { Icon } from '@/ui';
 
 import { useVehicleStopsFiltersLocalStorage } from './hooks/useVehicleStopsFiltersLocalStorage';
+import { TIMELINE_NEXT } from './routeFacts';
 import { buildRoutes, matchesSearch } from './routes';
 import { StatusTable } from './StatusTable';
 import { useEmployeeNames } from './StopLine';
@@ -40,7 +41,13 @@ const SHOW_VIEW_SWITCH = false;
  * the filter and the view are remembered in this browser.
  */
 export const VehicleStopsPage = () => {
-  const { data: overviews, isLoading: isLoadingStops, isFetching, isError, refetch } = useVehicleStopsOverview();
+  const {
+    data: overviews,
+    isLoading: isLoadingStops,
+    isFetching,
+    isError,
+    refetch,
+  } = useVehicleStopsOverview(TIMELINE_NEXT);
   const { data: vehicles, isLoading: isLoadingVehicles } = useVehicles();
   const { data: dispatchers } = useDispatchers();
   const employeeNames = useEmployeeNames();

@@ -20,6 +20,10 @@ export interface NewStop {
   date: string | null;
 }
 
+/** Stops shown before the first and after the last new day; the plan call asks for as many (`plan?before=&after=`). */
+export const WINDOW_BEFORE = 2;
+export const WINDOW_AFTER = 1;
+
 export const dayOf = (date: string | null | undefined) => (date ? dayjs(date).format('YYYY-MM-DD') : null);
 
 /** Loading and / or unloading at this stop (a stop can be both). */
@@ -94,7 +98,7 @@ export function timelineOf(
     before = ordered.filter((stop) => day(stop) && day(stop)! < first);
     within = ordered.filter((stop) => day(stop) && day(stop)! >= first && day(stop)! <= last);
     after = ordered.filter((stop) => !day(stop) || day(stop)! > last);
-    [keepBefore, keepAfter] = [2, 1];
+    [keepBefore, keepAfter] = [WINDOW_BEFORE, WINDOW_AFTER];
   } else {
     before = ordered.filter(isStopCompleted);
     within = [];

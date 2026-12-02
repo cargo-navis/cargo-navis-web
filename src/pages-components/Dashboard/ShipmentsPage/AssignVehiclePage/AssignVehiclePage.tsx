@@ -41,6 +41,7 @@ import { formatDate } from '@/lib/utils/date';
 import { plural } from '@/lib/utils/plural';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 
+import { TIMELINE_NEXT } from '../../VehicleStopsPage/routeFacts';
 import { getDriversNotifiedToast, getStopDriverIds } from '../driverNotifications';
 import {
   type AssignStop,
@@ -55,7 +56,7 @@ import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
 import { type ShipmentLookups, useShipmentLookups } from '../shared/lookups';
 import { DriverCombobox, VehicleCombobox, type VehicleRow } from './pickers';
-import type { NewStop } from './route';
+import { type NewStop, WINDOW_AFTER, WINDOW_BEFORE } from './route';
 import { RoutePanel } from './RoutePanel';
 
 /** The plan call takes at most this many days between the first and the last new stop (backend limit). */
@@ -204,8 +205,12 @@ function AssignContent({
     .sort();
   const span = newDays.length ? dayjs(newDays.at(-1)).diff(dayjs(newDays[0]), 'day') : -1;
   const usePlan = span >= 0 && span <= MAX_PLAN_DAYS;
-  const plan = useVehicleStopsPlan(usePlan ? newDays[0] : undefined, usePlan ? newDays.at(-1) : undefined);
-  const overview = useVehicleStopsOverview({ enabled: !usePlan });
+  const plan = useVehicleStopsPlan(usePlan ? newDays[0] : undefined, usePlan ? newDays.at(-1) : undefined, {
+    before: WINDOW_BEFORE,
+    after: WINDOW_AFTER,
+  });
+  // The same call as the vehicle stops list (shared cache); its next stops cover the 3 shown without new dates.
+  const overview = useVehicleStopsOverview(TIMELINE_NEXT, { enabled: !usePlan });
   const isGroupsLoading = usePlan ? plan.isLoading : overview.isLoading;
   const groups = React.useMemo(
     () =>
