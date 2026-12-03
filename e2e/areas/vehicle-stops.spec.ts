@@ -117,15 +117,15 @@ test.describe('Vehicle route', () => {
   test('confirm a stop from its menu, then undo', async ({ page, fakeApi }) => {
     await page.goto(ROUTE_PAGE);
     await page.getByRole('button', { name: /^Akcije: utovar Koprivnica/ }).click();
-    await page.getByRole('menuitem', { name: 'Označi završenim' }).click();
-    await expectToast(page, 'Označeno završenim');
+    await page.getByRole('menuitem', { name: 'Potvrdi utovar' }).click();
+    await expectToast(page, 'Utovar potvrđen');
     await expect
       .poll(() => fakeApi.db.vehicleStops.stops.find((s) => s.id === STOP.podravkaLoading)?.completedAt)
       .toBeTruthy();
 
     await page.getByRole('button', { name: /^Akcije: utovar Koprivnica/ }).click();
-    await page.getByRole('menuitem', { name: 'Poništi završeno' }).click();
-    await expectToast(page, 'Završeno poništeno');
+    await page.getByRole('menuitem', { name: 'Poništi potvrdu' }).click();
+    await expectToast(page, 'Potvrda utovara poništena');
     expect(fakeApi.calls('POST', `/api/vehicle-stops/${STOP.podravkaLoading}/uncomplete`)).toHaveLength(1);
   });
 
@@ -135,8 +135,8 @@ test.describe('Vehicle route', () => {
     });
     await page.goto(ROUTE_PAGE);
     await page.getByRole('button', { name: /^Akcije: istovar Split/ }).click();
-    await page.getByRole('menuitem', { name: 'Označi završenim' }).click();
-    await expectToast(page, 'Istovar se ne može završiti: teret još nije utovaren', 'Prvo završi utovar.');
+    await page.getByRole('menuitem', { name: 'Potvrdi istovar' }).click();
+    await expectToast(page, 'Istovar nije potvrđen: teret još nije utovaren', 'Prvo potvrdi utovar.');
   });
 
   test('unknown vehicle', async ({ page }) => {

@@ -102,9 +102,9 @@ export function RecentStops({ vehicle }: { vehicle: Vehicle }) {
                 </TableCell>
                 <TableCell className="w-10 py-3 pr-4 text-right">
                   {done && (
-                    <span className="flex justify-end" title="Završeno">
+                    <span className="flex justify-end" title="Potvrđeno">
                       <Icon className={cn('text-muted-foreground')} icon="IconCheck" size="s" />
-                      <span className="sr-only">Završeno</span>
+                      <span className="sr-only">Potvrđeno</span>
                     </span>
                   )}
                 </TableCell>

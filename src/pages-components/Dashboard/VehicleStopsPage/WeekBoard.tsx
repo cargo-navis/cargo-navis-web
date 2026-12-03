@@ -135,7 +135,7 @@ export function WeekBoard({
           <span className={cn('size-2 rounded-full', STOP_KIND.unloading.dot)} /> Istovar
         </span>
         <span className="flex items-center gap-1.5">
-          <Icon className="size-3! [&_svg]:size-full!" icon="IconCheck" size="xs" /> Završeno
+          <Icon className="size-3! [&_svg]:size-full!" icon="IconCheck" size="xs" /> Potvrđeno
         </span>
       </span>
     </div>
