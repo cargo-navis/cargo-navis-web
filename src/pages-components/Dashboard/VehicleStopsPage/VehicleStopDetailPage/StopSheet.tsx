@@ -19,6 +19,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
 import { searchPostalCodes } from '@/lib/api';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
 import {
@@ -48,7 +49,7 @@ import {
   toPayload,
   validateStop,
 } from './formValues';
-import { type AddressOption, useAddressOptions } from './useAddressOptions';
+import { type AddressOption, FULL_LIST_LIMIT, MIN_SEARCH_CHARS, useAddressOptions } from './useAddressOptions';
 
 /** What the sheet edits: an existing stop, or a new one after `previousStopId` (null = first on the route). */
 export type StopSheetTarget =
@@ -137,7 +138,11 @@ function StopSheetBody({
   const { data: dispatchers = [] } = useDispatchers();
   const { trailers = [] } = useTrailers();
   const { data: clients } = useClients();
-  const { options, resolve } = useAddressOptions(stop);
+  // What's typed in „Adresa”. The picked option's label fills the input (as AsyncCombobox) and isn't a search.
+  const [addressInput, setAddressInput] = React.useState('');
+  const shownLabel = React.useRef('');
+  const addressQuery = addressInput === shownLabel.current ? '' : addressInput;
+  const { options, findOption, resolve, partial, serverFiltered, isSearching } = useAddressOptions(stop, addressQuery);
   const { mutateAsync: createStops, isPending: isCreating } = useCreateVehicleStops();
   const { mutateAsync: updateStop, isPending: isUpdating } = useUpdateVehicleStop();
 
@@ -226,7 +231,12 @@ function StopSheetBody({
     );
   }
 
-  const selectedOption = options.find((option) => option.value === values.addressKey) ?? null;
+  const selectedOption = findOption(values.addressKey);
+  const selectedLabel = selectedOption?.label ?? '';
+  if (shownLabel.current !== selectedLabel) {
+    shownLabel.current = selectedLabel;
+    setAddressInput(selectedLabel);
+  }
 
   return (
     <>
@@ -248,13 +258,18 @@ function StopSheetBody({
               <FieldLabel htmlFor={FIELD_IDS.address}>Adresa</FieldLabel>
               <Combobox
                 autoHighlight
-                filter={(option: AddressOption, query: string) =>
-                  fold(`${option.label} ${option.helper ?? ''}`).includes(fold(query.trim()))
+                filter={
+                  serverFiltered
+                    ? null
+                    : (option: AddressOption, query: string) =>
+                        fold(`${option.label} ${option.helper ?? ''}`).includes(fold(query.trim()))
                 }
+                inputValue={addressInput}
                 isItemEqualToValue={(a: AddressOption, b: AddressOption) => a.value === b.value}
                 itemToStringLabel={(option: AddressOption) => option.label}
                 items={options}
                 value={selectedOption}
+                onInputValueChange={setAddressInput}
                 onValueChange={(option) => pickAddress(option as AddressOption | null)}
               >
                 <ComboboxInput
@@ -266,7 +281,12 @@ function StopSheetBody({
                   onBlur={() => blur('address')}
                 />
                 <ComboboxContent>
-                  <ComboboxEmpty>Nema te adrese na aktivnim nalozima.</ComboboxEmpty>
+                  {isSearching && (
+                    <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+                      <Spinner /> Tražim…
+                    </div>
+                  )}
+                  <ComboboxEmpty>{isSearching ? null : 'Nema te adrese na aktivnim nalozima.'}</ComboboxEmpty>
                   <ComboboxList>
                     {(option: AddressOption) => (
                       <ComboboxItem key={option.value} value={option}>
@@ -279,6 +299,12 @@ function StopSheetBody({
                       </ComboboxItem>
                     )}
                   </ComboboxList>
+                  {partial && !serverFiltered && !isSearching && (
+                    <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                      Prikazano {FULL_LIST_LIMIT} najnovijih aktivnih naloga. Za ostale upiši barem {MIN_SEARCH_CHARS}{' '}
+                      slova adrese, klijenta ili broja naloga.
+                    </p>
+                  )}
                 </ComboboxContent>
               </Combobox>
               {showError('address') && <FieldError>{showError('address')}</FieldError>}

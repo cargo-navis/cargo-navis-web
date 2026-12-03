@@ -220,6 +220,20 @@ function matches(shipment: Shipment, query: URLSearchParams): boolean {
   if (get('isActive') === 'true' && shipment.cargo.every((item) => item.loadStatus === 'unloaded')) return false;
   if (get('driverId') && !shipment.vehicleStops?.some((stop) => stop.driverId === get('driverId'))) return false;
   if (get('dispatcherId') && shipment.createdById !== get('dispatcherId')) return false;
+  // `q`: order number, external reference, or a cargo's street / place / postal code (the client name is in the db).
+  const q = get('q')?.trim().toLowerCase();
+  if (q) {
+    const texts = [
+      shipment.orderNumber,
+      shipment.externalOrderReference,
+      ...shipment.cargo.flatMap((item) =>
+        [item.loadingAddress, item.unloadingAddress].flatMap((address) =>
+          address ? [address.streetName, address.placeName, address.postalCode] : []
+        )
+      ),
+    ];
+    if (!texts.some((text) => text?.toLowerCase().includes(q))) return false;
+  }
   // „Utovar ili istovar”: a cargo's ready OR due date in the range.
   if (
     (get('activityDateFrom') || get('activityDateTo')) &&

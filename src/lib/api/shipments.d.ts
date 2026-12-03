@@ -66,6 +66,8 @@ export type GetShipmentParams = {
   unloadingDueDateFrom?: string;
   unloadingDueDateTo?: string;
   isActive?: boolean;
+  /** Free text: order number, external reference, client, contractor, or a cargo's street / place / postal code. */
+  q?: string;
   /** Unset returns all shipments; true only agency, false only regular. */
   isAgency?: boolean;
   // Pagination parameters

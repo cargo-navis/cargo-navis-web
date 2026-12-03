@@ -1,7 +1,7 @@
 import type { Db } from '../fake-api';
 import { fail } from '../fake-api';
 import { DRIVER } from '../fake-api/areas/employees';
-import { CARGO } from '../fake-api/areas/shipments';
+import { CARGO, SHIPMENT } from '../fake-api/areas/shipments';
 import { insertStop, STOP, stopAddress } from '../fake-api/areas/vehicle-stops';
 import { VEHICLE } from '../fake-api/areas/vehicles';
 import { uuid } from '../fake-api/ids';
@@ -111,5 +111,66 @@ test.describe('Vehicle route', () => {
   test('unknown vehicle', async ({ page }) => {
     await page.goto('/dashboard/vehicle-stops/00000000-0000-4000-a000-000000000499');
     await expect(page.getByText('Vozilo nije pronađeno')).toBeVisible();
+  });
+});
+
+/** `count` more active shipments like 2026/0101 (Koprivnica → Split), newer than the seed, so they fill „newest 100”. */
+function manyActiveShipments(db: Db, count: number) {
+  const template = db.shipments.find((item) => item.id === SHIPMENT.podravka)!;
+  for (let index = 0; index < count; index++) {
+    const copy = structuredClone(template);
+    copy.id = uuid(9000 + index);
+    copy.orderNumber = `2026/${String(1000 + index)}`;
+    copy.createdAt = day(1);
+    copy.cargo = copy.cargo.map((item) => ({ ...item, id: uuid(9500 + index) }));
+    db.shipments.push(copy);
+  }
+}
+
+test.describe('Stop sheet „Adresa”', () => {
+  async function openNewStop(page: import('@playwright/test').Page) {
+    await page.goto(ROUTE_PAGE);
+    await page.getByRole('button', { name: /^Akcije: utovar Koprivnica/ }).click();
+    await page.getByRole('menuitem', { name: 'Dodaj poslije' }).click();
+    await expect(page.getByRole('heading', { name: 'Novi utovar / istovar' })).toBeVisible();
+    return page.getByRole('combobox', { name: 'Adresa' });
+  }
+
+  test('few active shipments: the whole list at once, filtered while typing', async ({ page, fakeApi }) => {
+    const input = await openNewStop(page);
+    await input.click();
+    await expect(page.getByRole('option', { name: /Miramarska 23/ })).toBeVisible();
+    await expect(page.getByText(/najnovijih aktivnih naloga/)).toHaveCount(0);
+
+    await input.fill('Miramar');
+    await expect(page.getByRole('option', { name: /Miramarska 23/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /Ante Starčevića/ })).toHaveCount(0);
+    expect(fakeApi.calls('GET', '/api/shipments').filter((call) => call.query.get('q'))).toHaveLength(0);
+  });
+
+  test('editing a stop shows its address in the field', async ({ page }) => {
+    await page.goto(ROUTE_PAGE);
+    await page.getByRole('button', { name: /^Akcije: utovar Koprivnica/ }).click();
+    await page.getByRole('menuitem', { name: 'Uredi' }).click();
+    const input = page.getByRole('combobox', { name: 'Adresa' });
+    await expect(input).toHaveValue(/Ante Starčevića 32/);
+  });
+
+  test('over 100 active shipments: the newest 100, then a server search', async ({ page, fakeApi }) => {
+    manyActiveShipments(fakeApi.db, 100);
+    const input = await openNewStop(page);
+    await input.click();
+    await expect(page.getByText('Prikazano 100 najnovijih aktivnih naloga.', { exact: false })).toBeVisible();
+    // 2026/0102 (Miramarska, Zagreb) is older than the 100 copies: not in the first list.
+    await expect(page.getByRole('option', { name: /Miramarska 23/ })).toHaveCount(0);
+
+    await input.fill('Miramar');
+    await expect(page.getByRole('option', { name: /Miramarska 23/ })).toBeVisible();
+    await expect.poll(() => fakeApi.calls('GET', '/api/shipments').at(-1)?.query.get('q')).toBe('Miramar');
+    expect(fakeApi.calls('GET', '/api/shipments').at(-1)?.query.get('size')).toBe('20');
+
+    await page.getByRole('option', { name: /Miramarska 23/ }).click();
+    await expect(input).toHaveValue(/Miramarska 23/);
+    await expect(page.getByText(/2026\/0102/).first()).toBeVisible();
   });
 });
