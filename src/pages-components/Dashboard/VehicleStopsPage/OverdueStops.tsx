@@ -46,7 +46,7 @@ export function overdueStopsLabel(count: number) {
 
 /**
  * How many of the vehicle's loadings and unloadings are dated before today and still unconfirmed (nothing when none):
- * they are left out of the route, which starts from today. With `vehicle`, „Potvrdi prošle utovare i istovare”
+ * they stay on the timeline and are also counted here. With `vehicle`, „Potvrdi prošle utovare i istovare”
  * confirms them all at once (after a confirm dialog), without notifying the client or the driver.
  */
 export function OverdueStops({

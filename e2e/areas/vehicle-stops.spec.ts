@@ -46,10 +46,7 @@ test.describe('Vehicle stops „Kao danas”', () => {
     await expect(page.getByText('Nema rezultata za „Nitko”')).toBeVisible();
   });
 
-  test('past unconfirmed loadings / unloadings: left out of the timeline, counted under it', async ({
-    page,
-    fakeApi,
-  }) => {
+  test('past unconfirmed loadings / unloadings: kept on the timeline, counted under it', async ({ page, fakeApi }) => {
     // ZG-1234-AB has an unloading 20 days ago nobody confirmed, before today's Koprivnica loading.
     insertStop(
       fakeApi.db,
