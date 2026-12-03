@@ -30,20 +30,24 @@ export async function getVehicleStop(id: string) {
   return backend.get<VehicleStop>(`/api/vehicle-stops/${id}`);
 }
 
-/**
- * The vehicle stops list: per vehicle its last finished stop, the `next` ones from today on (as many as the timeline
- * shows, at most 10) and counts of the rest.
- */
-export async function getVehicleStopsOverview(next: number) {
-  return backend.get<VehicleStopsOverview[]>('/api/vehicle-stops/overview', { params: { next } });
+/** The vehicle stops list: per vehicle its timeline (`size` points, at most 10) and counts of the rest. */
+export async function getVehicleStopsOverview(size: number) {
+  return backend.get<VehicleStopsOverview[]>('/api/vehicle-stops/overview', { params: { size } });
 }
 
 /**
- * Per vehicle the stops around the days `from`–`to` ('YYYY-MM-DD') of a shipment being assigned: `before` ones
- * before, every one within, `after` ones after (as many as the page shows, at most 10 each).
+ * Per vehicle the stops the assign page shows: with the shipment's days `from`–`to` ('YYYY-MM-DD') `before` ones
+ * before, every one within and `after` ones after; without days the last `before` finished and the next `after`
+ * unfinished ones (at most 10 each).
  */
-export async function getVehicleStopsPlan(from: string, to: string, window: { before: number; after: number }) {
-  return backend.get<VehicleStopsPlan[]>('/api/vehicle-stops/plan', { params: { from, to, ...window } });
+export async function getVehicleStopsPlan(window: {
+  from?: string;
+  to?: string;
+  loadDay?: string;
+  before: number;
+  after: number;
+}) {
+  return backend.get<VehicleStopsPlan[]>('/api/vehicle-stops/plan', { params: window });
 }
 
 export async function getVehicleStops(params: GetVehicleStopsParams): Promise<PaginatedResponse<VehicleStop>> {

@@ -1,9 +1,9 @@
 /**
  * What a vehicle looks like against the shipment being assigned (lab /assign `fitOf`, `timelineOf`): where it will be
  * on the loading day, what it already has on the new stops' days, and its route with the new stops slotted in by date.
- * Vehicle stops come from getVehicleStopsPlan (2 before the new days, every one on them, 1 after, a count of the later
- * ones) or, before the new stops have dates, getVehicleStopsOverview (last finished + next from today). Unfinished
- * stops dated before today are left out: nobody confirmed them, so they say nothing about where the vehicle is.
+ * Vehicle stops come from getVehicleStopsPlan: the window this file used to pick from every unfinished stop + the last
+ * 5 finished ones per vehicle (2 before the new days, every one on them, 1 after; without new dates the last finished
+ * + the next 3 unfinished), picked by the API the same way, with counts of the rest and `where`.
  */
 
 import dayjs from 'dayjs';
@@ -23,6 +23,9 @@ export interface NewStop {
 /** Stops shown before the first and after the last new day; the plan call asks for as many (`plan?before=&after=`). */
 export const WINDOW_BEFORE = 2;
 export const WINDOW_AFTER = 1;
+/** Without new dates: the last finished stops and the next unfinished ones shown (same call, other numbers). */
+export const NO_DATES_BEFORE = 1;
+export const NO_DATES_AFTER = 3;
 
 export const dayOf = (date: string | null | undefined) => (date ? dayjs(date).format('YYYY-MM-DD') : null);
 
@@ -81,7 +84,9 @@ export function timelineOf(
   today: string,
   showAllLater = false,
   /** Later stops the API only counted (not in `stops`). */
-  laterNotLoaded = 0
+  laterNotLoaded = 0,
+  /** Earlier stops the API only counted (not in `stops`): the line still fades out. */
+  earlierNotLoaded = 0
 ): TimelineItem[] {
   const ordered = chronological(stops);
   const clashDays = new Set(fitOf(stops, newStops, today).conflicts.map((stop) => dayOf(stop.date)));
@@ -103,7 +108,7 @@ export function timelineOf(
     before = ordered.filter(isStopCompleted);
     within = [];
     after = ordered.filter((stop) => !isStopCompleted(stop));
-    [keepBefore, keepAfter] = [1, 3];
+    [keepBefore, keepAfter] = [NO_DATES_BEFORE, NO_DATES_AFTER];
   }
   const shownBefore = before.slice(-keepBefore);
   const shownAfter = showAllLater ? after : after.slice(0, keepAfter);
@@ -125,7 +130,7 @@ export function timelineOf(
   ];
   const later = after.length - shownAfter.length + laterNotLoaded;
   return [
-    ...(before.length > shownBefore.length ? [{ type: 'history' } as TimelineItem] : []),
+    ...(before.length > shownBefore.length || earlierNotLoaded > 0 ? [{ type: 'history' } as TimelineItem] : []),
     ...entries.sort((a, b) => a.day.localeCompare(b.day) || a.order - b.order).map((entry) => entry.item),
     ...(later > 0 ? [{ type: 'more', count: later } as TimelineItem] : []),
   ];
@@ -133,10 +138,9 @@ export function timelineOf(
 
 /**
  * Stops of the vehicle's own route (loaded when „+ N kasnijih” opens) that come after the window and are not shown
- * yet: after the last new day, or (without new dates) unfinished ones from today on; undated ones count as the latest.
- * Unfinished stops dated before today stay out, as in the API.
+ * yet: after the last new day (undated ones count as the latest), or without new dates the unfinished ones.
  */
-export function laterStops(route: VehicleStop[], shown: VehicleStop[], newStops: NewStop[], today: string) {
+export function laterStops(route: VehicleStop[], shown: VehicleStop[], newStops: NewStop[]) {
   const known = new Set(shown.map((stop) => stop.id));
   const lastNewDay = newStops
     .map((stop) => stop.date)
@@ -146,9 +150,7 @@ export function laterStops(route: VehicleStop[], shown: VehicleStop[], newStops:
   return route.filter((stop) => {
     if (known.has(stop.id)) return false;
     const day = dayOf(stop.date);
-    const done = isStopCompleted(stop);
-    if (!done && day && day < today) return false;
     if (lastNewDay) return !day || day > lastNewDay;
-    return !done;
+    return !isStopCompleted(stop);
   });
 }

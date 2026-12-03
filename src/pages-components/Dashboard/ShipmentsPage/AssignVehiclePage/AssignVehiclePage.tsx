@@ -29,19 +29,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { track } from '@/lib/analytics';
 import type { Employee, Shipment, Vehicle } from '@/lib/api';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
-import {
-  useAssignShipmentToVehicle,
-  useNotifyShipmentDrivers,
-  useShipment,
-  useVehicleStopsOverview,
-  useVehicleStopsPlan,
-} from '@/lib/hooks';
+import { useAssignShipmentToVehicle, useNotifyShipmentDrivers, useShipment, useVehicleStopsPlan } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/utils/date';
 import { plural } from '@/lib/utils/plural';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 
-import { TIMELINE_NEXT } from '../../VehicleStopsPage/routeFacts';
 import { getDriversNotifiedToast, getStopDriverIds } from '../driverNotifications';
 import {
   type AssignStop,
@@ -56,11 +49,8 @@ import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
 import { type ShipmentLookups, useShipmentLookups } from '../shared/lookups';
 import { DriverCombobox, VehicleCombobox, type VehicleRow } from './pickers';
-import { type NewStop, WINDOW_AFTER, WINDOW_BEFORE } from './route';
+import { type NewStop, NO_DATES_AFTER, NO_DATES_BEFORE, WINDOW_AFTER, WINDOW_BEFORE } from './route';
 import { RoutePanel } from './RoutePanel';
-
-/** The plan call takes at most this many days between the first and the last new stop (backend limit). */
-const MAX_PLAN_DAYS = 62;
 
 export const AssignVehiclePage = () => {
   const router = useRouter();
@@ -151,10 +141,12 @@ function assignStatusOf(shipment: Shipment): AssignStatus {
   return 'ready';
 }
 
-/** Driver of a vehicle: the driver of its latest stop (new stops inherit it, DECISIONS §6); a deleted one doesn't count. */
-function vehicleDriverId(stops: VehicleStop[], employeesById: Map<string, Employee>) {
-  const latest = stops[0];
-  const driver = latest?.driverId ? employeesById.get(latest.driverId) : undefined;
+/**
+ * Driver of a vehicle: the driver of its latest stop (new stops inherit it, DECISIONS §6), which the API reads from the
+ * whole route; a deleted one doesn't count.
+ */
+function vehicleDriverId(driverId: string | null | undefined, employeesById: Map<string, Employee>) {
+  const driver = driverId ? employeesById.get(driverId) : undefined;
   return driver && !driver.deleted ? driver.id : undefined;
 }
 
@@ -197,38 +189,23 @@ function AssignContent({
     date: dates[stop.key] ?? null,
   }));
 
-  // Each vehicle's stops around the new days; before they have dates (or for an unusually long span), what comes next
-  // from today. Only a few per vehicle either way, so it stays fast however many old stops a vehicle has.
+  // Each vehicle's stops around the new days (before they have dates: the last finished + the next unfinished ones),
+  // picked by the API as this page used to from the whole route; only those load, however long the route.
   const newDays = newStops
     .map((stop) => stop.date)
     .filter((date): date is string => !!date)
     .sort();
-  const span = newDays.length ? dayjs(newDays.at(-1)).diff(dayjs(newDays[0]), 'day') : -1;
-  const usePlan = span >= 0 && span <= MAX_PLAN_DAYS;
-  const plan = useVehicleStopsPlan(usePlan ? newDays[0] : undefined, usePlan ? newDays.at(-1) : undefined, {
-    before: WINDOW_BEFORE,
-    after: WINDOW_AFTER,
-  });
-  // The same call as the vehicle stops list (shared cache); its next stops cover the 3 shown without new dates.
-  const overview = useVehicleStopsOverview(TIMELINE_NEXT, { enabled: !usePlan });
-  const isGroupsLoading = usePlan ? plan.isLoading : overview.isLoading;
-  const groups = React.useMemo(
-    () =>
-      usePlan
-        ? (plan.data ?? []).map((item) => ({
-            vehicleId: item.vehicleId,
-            stops: [...item.before, ...item.within, ...item.after].reverse(),
-            later: item.laterCount,
-            overdue: item.overdueCount,
-          }))
-        : (overview.data ?? []).map((item) => ({
-            vehicleId: item.vehicleId,
-            stops: [...item.next].reverse().concat(item.lastDone ? [item.lastDone] : []),
-            later: item.laterCount,
-            overdue: item.overdueCount,
-          })),
-    [usePlan, plan.data, overview.data]
+  const loadDay = newStops
+    .filter((stop) => stop.kinds.includes('loading') && stop.date)
+    .map((stop) => stop.date!)
+    .sort()[0];
+  const plan = useVehicleStopsPlan(
+    newDays.length
+      ? { from: newDays[0], to: newDays.at(-1), loadDay, before: WINDOW_BEFORE, after: WINDOW_AFTER }
+      : { loadDay, before: NO_DATES_BEFORE, after: NO_DATES_AFTER }
   );
+  const isGroupsLoading = plan.isLoading;
+  const groups = plan.data ?? [];
 
   // Every vehicle that can drive a shipment (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
@@ -240,12 +217,13 @@ function AssignContent({
     return motorVehicles.map((vehicle: Vehicle) => {
       const group = groupByVehicle.get(vehicle.id);
       const stops = (group?.stops ?? []).filter((stop) => !isOwn(stop));
-      const driverOfVehicle = vehicleDriverId(stops, employeesById);
+      const driverOfVehicle = vehicleDriverId(group?.driverId, employeesById);
       return {
         vehicle,
         stops,
-        later: group?.later ?? 0,
-        overdue: group?.overdue ?? 0,
+        earlier: group?.earlierCount ?? 0,
+        later: group?.laterCount ?? 0,
+        where: group?.where && !isOwn(group.where) ? group.where : null,
         driverId: driverOfVehicle,
         driverName: driverOfVehicle ? employeesById.get(driverOfVehicle)?.fullName : undefined,
       };

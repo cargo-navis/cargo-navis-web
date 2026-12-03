@@ -121,7 +121,13 @@ describe('Assign vehicle · route', () => {
     expect(ids(timelineOf(planned, NEW, TODAY, false, 6)).at(-1)).toBe('more-6');
   });
 
-  it('later stops of the loaded route: after the new days, not shown yet, no overdue unfinished ones', () => {
+  it('earlier stops the API only counted fade the line out', () => {
+    const shown = [stop('s5', '2026-11-12', 'loading')];
+    expect(timelineOf(shown, NEW, TODAY, false, 0, 3)[0]).toEqual({ type: 'history' });
+    expect(timelineOf(shown, NEW, TODAY)[0]).not.toEqual({ type: 'history' });
+  });
+
+  it('later stops of the loaded route: after the new days (or unfinished without them), not shown yet', () => {
     const shown = [stop('p1', '2026-11-14', 'loading'), ...STOPS];
     const route = [
       stop('u', null, 'loading'),
@@ -130,9 +136,9 @@ describe('Assign vehicle · route', () => {
       stop('old', '2026-11-01', 'loading'),
       ...STOPS,
     ];
-    expect(laterStops(route, shown, NEW, TODAY).map((item) => item.id)).toEqual(['u', 'p2']);
+    expect(laterStops(route, shown, NEW).map((item) => item.id)).toEqual(['u', 'p2']);
     const undated: NewStop[] = [{ key: 'a', kinds: ['loading'], date: null }];
-    expect(laterStops(route, [], undated, TODAY).map((item) => item.id)).toEqual(['u', 'p2', 'p1', 's5', 's4']);
+    expect(laterStops(route, [], undated).map((item) => item.id)).toEqual(['u', 'p2', 'p1', 'old', 's5', 's4']);
   });
 });
 

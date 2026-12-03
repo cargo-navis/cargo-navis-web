@@ -89,7 +89,7 @@ export function RoutePanel({
   // „+ N kasnijih” opened for this vehicle (another vehicle starts folded again).
   const [laterOpenFor, setLaterOpenFor] = React.useState<string>();
   const laterOpen = !!row && laterOpenFor === row.vehicle.id;
-  // The plan has only 1 stop after the new days; „+ N kasnijih” loads the vehicle's route (newest first) for the rest.
+  // The plan has only the window's stops; „+ N kasnijih” loads the vehicle's route (newest first) for the rest.
   const { data: routePages } = useVehicleStops(laterOpen ? row.vehicle.id : '');
 
   if (!row) {
@@ -106,7 +106,7 @@ export function RoutePanel({
   const isOwn = (stop: VehicleStop) =>
     [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.orderNumber === orderNumber);
   const extra = laterOpen
-    ? laterStops(routePages?.pages.flatMap((page) => page.data) ?? [], row.stops, newStops, today).filter(
+    ? laterStops(routePages?.pages.flatMap((page) => page.data) ?? [], row.stops, newStops).filter(
         (stop) => !isOwn(stop)
       )
     : [];
@@ -115,7 +115,8 @@ export function RoutePanel({
     newStops,
     today,
     laterOpen,
-    Math.max(0, row.later - extra.length)
+    Math.max(0, row.later - extra.length),
+    row.earlier
   ).reverse();
 
   return (

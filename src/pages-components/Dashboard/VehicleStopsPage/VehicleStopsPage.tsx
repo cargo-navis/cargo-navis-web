@@ -17,7 +17,7 @@ import { useVehicleStopsOverview } from '@/lib/hooks/api/vehicleStops';
 import { Icon } from '@/ui';
 
 import { useVehicleStopsFiltersLocalStorage } from './hooks/useVehicleStopsFiltersLocalStorage';
-import { TIMELINE_NEXT } from './routeFacts';
+import { TIMELINE_SIZE } from './routeFacts';
 import { buildRoutes, matchesSearch } from './routes';
 import { StatusTable } from './StatusTable';
 import { useEmployeeNames } from './StopLine';
@@ -47,7 +47,7 @@ export const VehicleStopsPage = () => {
     isFetching,
     isError,
     refetch,
-  } = useVehicleStopsOverview(TIMELINE_NEXT);
+  } = useVehicleStopsOverview(TIMELINE_SIZE);
   const { data: vehicles, isLoading: isLoadingVehicles } = useVehicles();
   const { data: dispatchers } = useDispatchers();
   const employeeNames = useEmployeeNames();
@@ -64,7 +64,7 @@ export const VehicleStopsPage = () => {
   const filtered = useMemo(
     () =>
       routes
-        .filter((route) => !dispatcherId || route.stops.some((stop) => stop.disponentId === dispatcherId))
+        .filter((route) => !dispatcherId || route.disponentIds.includes(dispatcherId))
         .filter((route) => matchesSearch(route, search, (id) => employeeNames.get(id))),
     [routes, dispatcherId, search, employeeNames]
   );

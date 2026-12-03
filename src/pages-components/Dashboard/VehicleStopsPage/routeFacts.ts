@@ -26,16 +26,14 @@ export function routeFacts(stops: VehicleStop[]) {
 
 export type RouteFacts = ReturnType<typeof routeFacts>;
 
-/**
- * „Kao danas”: up to 5 stops — the last finished one and what comes next, filled up with earlier ones — and how many
- * unfinished ones come after them („+N”). `stops` = oldest first.
- */
-/** Points on a vehicle's „Kao danas” timeline. */
+/** Points on a vehicle's „Kao danas” timeline (the list asks the API for as many: `overview?size=`). */
 export const TIMELINE_SIZE = 5;
 
-/** Next stops the list asks the API for (`overview?next=`): the timeline without its last finished stop. */
-export const TIMELINE_NEXT = TIMELINE_SIZE - 1;
-
+/**
+ * „Kao danas”: up to 5 stops — the last finished one and what comes next, filled up with earlier ones — and how many
+ * unfinished ones come after them („+N”). `stops` = oldest first. The API picks the same ones (overview); here it
+ * keeps them in order.
+ */
 export function pickTimeline(stops: VehicleStop[], size = TIMELINE_SIZE) {
   const lastDone = stops.findLastIndex(isDone);
   const shown = lastDone >= 0 ? [stops[lastDone]] : [];

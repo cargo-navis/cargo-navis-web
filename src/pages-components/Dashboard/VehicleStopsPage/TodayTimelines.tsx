@@ -13,8 +13,8 @@ import { chronological, isDone, placeOnly } from './stops';
 
 /**
  * „Kao danas” (lab /transports `TodayTimelines`): today's horizontal timeline per vehicle, restyled — up to 5 points
- * (the last finished one + what's next from today on), place and date under each point, „+N” for the rest, and how
- * many past loadings / unloadings nobody confirmed.
+ * (the last finished one + what's next), place and date under each point, „+N” for the rest, and how many past
+ * loadings / unloadings nobody confirmed.
  */
 export function TodayTimelines({
   routes,
@@ -33,8 +33,8 @@ export function TodayTimelines({
       {routes.map((route) => {
         const timeline = pickTimeline(chronological(route.stops));
         const { shown } = timeline;
-        // The list has only the next few stops; the rest of today's plan comes as a count.
-        const more = timeline.more + route.later;
+        // The API sends only the timeline's stops; the unfinished ones after it come as a count.
+        const more = timeline.more + route.more;
         const driver = driverName(route.facts.driverId);
         return (
           <div className="flex items-start gap-6 px-4 py-5" key={route.vehicleId}>
