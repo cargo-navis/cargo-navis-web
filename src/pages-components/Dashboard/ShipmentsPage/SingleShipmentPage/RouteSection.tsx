@@ -13,7 +13,7 @@
  *   dokument”, „Otvori rutu vozila”.
  * - Own shipment without a vehicle: the plan from the cargos (buildRouteStops), nothing to confirm yet.
  * - Agency shipment: „Relacija” + „Planirano s naloga.”, the dispatcher's hand marks exactly as the quick look's agency
- *   mode (useAgencyRoute): marked = green ✓ + green line, „Označeno ručno”; date passed and not marked = amber ring and
+ *   mode (useAgencyRoute): marked = green ✓ + green line; date passed and not marked = amber ring and
  *   tint, „Rok prošao · označi status”, the mark button amber; otherwise grey. „Označi utovareno / istovareno” on every
  *   unmarked stop, undo in ⋯. No truck, no red „Kasni”, no „Sljedeće”, no driver notices.
  */
@@ -672,12 +672,6 @@ function AgencyRoute({ shipment }: { shipment: Shipment }) {
                 {overdue && <span className={cn('text-xs', STATUS_TEXT.warning)}>Rok prošao · označi status</span>}
               </span>
               <StopDetails cargoNumber={cargoNumber} done={marked} place={stop.place} sides={sides} street={street} />
-              {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
-              {marked && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Icon icon="IconCheck" size="xs" /> Označeno ručno
-                </span>
-              )}
             </RouteRow>
           );
         })}

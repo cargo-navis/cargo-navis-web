@@ -8,7 +8,7 @@
  * status colours never for kind, kind colours never for status.
  * Agency shipments (AgencyRouteStops, lab /quick-look „Nalog: Agencijski”): the same stops, but nobody reports — only
  * the dispatcher's hand marks (routeData buildAgencyRouteStops). Marked = green ✓ + green line up to it, grey
- * „UTOVARENO” / „ISTOVARENO”, „Označeno ručno”; date passed and not marked = amber ring, amber tint, „Rok prošao ·
+ * „UTOVARENO” / „ISTOVARENO”, undo in the „…” menu; date passed and not marked = amber ring, amber tint, „Rok prošao ·
  * označi status” and the mark button highlighted; otherwise a grey ring. No truck, no blue, no red „Kasni”, no
  * „Sljedeće”.
  */
@@ -411,29 +411,17 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                     </span>
                     {!stop.date && <span className="text-xs text-muted-foreground">Bez datuma</span>}
                     {overdue && <span className={cn('text-xs', STATUS_TEXT.warning)}>Rok prošao · označi status</span>}
-                  </span>
-                  <StopPlace stop={stop} />
-                  {(marked || shipment.cargo.length > 1) && (
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <CargoPills cargos={shipment.cargo} stop={stop} />
-                      {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
-                      {marked && (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Icon icon="IconCheck" size="xs" /> Označeno ručno
-                        </span>
-                      )}
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1 pt-0.5">
-                    {marked ? (
+                    {/* Undo hides in the row's menu, at the end of the kind line so it costs no height. */}
+                    {marked && (
                       <DropdownMenu>
                         <DropdownMenuTrigger
+                          className="ml-auto"
                           disabled={isPending}
                           render={<Button aria-label="Više akcija" size="icon-xs" variant="ghost" />}
                         >
                           <Icon icon="IconDots" size="xs" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="w-60">
+                        <DropdownMenuContent align="end" className="w-60">
                           <DropdownMenuItem disabled={blocked} onClick={() => void mark(stop, true)}>
                             <Icon icon="IconArrowBackUp" size="s" /> {UNDO_LABEL[stop.kind]}
                           </DropdownMenuItem>
@@ -444,7 +432,12 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    ) : (
+                    )}
+                  </span>
+                  <StopPlace stop={stop} />
+                  <CargoPills cargos={shipment.cargo} stop={stop} />
+                  {!marked && (
+                    <span className="pt-0.5">
                       <Button
                         className={cn(overdue && OVERDUE_BUTTON)}
                         disabled={isPending}
@@ -456,8 +449,8 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                         <Icon data-icon="inline-start" icon="IconCheck" size="xs" />
                         {MARK_LABEL[stop.kind]}
                       </Button>
-                    )}
-                  </span>
+                    </span>
+                  )}
                 </div>
               </div>
             </li>
