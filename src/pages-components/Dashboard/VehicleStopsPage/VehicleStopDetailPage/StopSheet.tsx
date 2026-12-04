@@ -206,8 +206,17 @@ function StopSheetBody({
         showSuccessToast({ title: addedTitle(values) });
       }
       onSaved();
-    } catch {
-      showErrorToast({ title: 'Spremanje nije uspjelo', description: 'Pokušaj ponovno.' });
+    } catch (error) {
+      const code = (error as { response?: { data?: { errorCode?: string } } })?.response?.data?.errorCode;
+      if (code === 'CARGO_ON_BOTH_SIDES_OF_STOP') {
+        // Such a stop could never be confirmed: the cargo isn't loaded yet when it's unloaded.
+        showErrorToast({
+          title: 'Isti teret ne može biti i utovar i istovar',
+          description: 'Makni ga s utovara ili s istovara ove stanice.',
+        });
+      } else {
+        showErrorToast({ title: 'Spremanje nije uspjelo', description: 'Pokušaj ponovno.' });
+      }
     }
   }
 
