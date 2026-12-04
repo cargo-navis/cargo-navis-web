@@ -28,6 +28,7 @@ import {
   type UpdateVehicleStopParams,
   uploadVehicleStopFile,
   type VehicleStop,
+  type VehicleStopsPlanWindow,
 } from '@/lib/api/vehicleStops';
 
 const QUERY_KEY = 'vehicleStops';
@@ -45,23 +46,9 @@ export function useVehicleStopsOverview(size: number) {
  * Per vehicle the stops the assign page shows: around a shipment's days ('YYYY-MM-DD', both or neither). Keeps the
  * previous vehicles while the dates change.
  */
-export function useVehicleStopsPlan(window: {
-  from?: string;
-  to?: string;
-  loadDay?: string;
-  before: number;
-  after: number;
-}) {
+export function useVehicleStopsPlan(window: VehicleStopsPlanWindow) {
   return useQuery({
-    queryKey: [
-      QUERY_KEY,
-      'plan',
-      window.from ?? null,
-      window.to ?? null,
-      window.loadDay ?? null,
-      window.before,
-      window.after,
-    ],
+    queryKey: [QUERY_KEY, 'plan', window],
     queryFn: () => getVehicleStopsPlan(window),
     placeholderData: keepPreviousData,
   });

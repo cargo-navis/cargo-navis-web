@@ -17,7 +17,7 @@ import { Icon } from '@/ui';
 
 import { CLASH_ROW, TODAY_LINE } from '../shared/tones';
 import type { VehicleRow } from './pickers';
-import { laterStops, type NewStop, stopKinds, timelineOf } from './route';
+import { isStopOfShipment, laterStops, type NewStop, stopKinds, timelineOf } from './route';
 
 /** „+ 1 kasniji / 3 kasnija / 7 kasnijih” (planned stops after the window). */
 const LATER = ['kasniji', 'kasnija', 'kasnijih'] as const;
@@ -73,6 +73,7 @@ export function RoutePanel({
   driverName,
   newStops,
   orderNumber,
+  shipmentId,
   today,
   loading,
   stopLabel,
@@ -82,6 +83,7 @@ export function RoutePanel({
   driverName?: string;
   newStops: NewStop[];
   orderNumber: string;
+  shipmentId: string;
   today: string;
   loading: boolean;
   stopLabel(key: string): { address: LoadingAddress; companyName?: string } | undefined;
@@ -103,11 +105,9 @@ export function RoutePanel({
 
   // Latest first (2026-11-26): the planned and new stops on top, the done ones at the bottom. Only the window around
   // the new stops; „+ N kasnijih” opens the rest of the planned ones (per vehicle).
-  const isOwn = (stop: VehicleStop) =>
-    [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.orderNumber === orderNumber);
   const extra = laterOpen
     ? laterStops(routePages?.pages.flatMap((page) => page.data) ?? [], row.stops, newStops).filter(
-        (stop) => !isOwn(stop)
+        (stop) => !isStopOfShipment(stop, shipmentId)
       )
     : [];
   const items = timelineOf(

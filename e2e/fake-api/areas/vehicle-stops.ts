@@ -223,8 +223,7 @@ function overviewOf(db: Db, vehicleId: string, today: string, size: number): Veh
 function planOf(
   db: Db,
   vehicleId: string,
-  range: { from: string | null; to: string | null; loadDay: string; before: number; after: number },
-  today: string
+  range: { from: string | null; to: string | null; loadDay: string; before: number; after: number }
 ): VehicleStopsPlan {
   const { from, to, loadDay, before, after: afterCount } = range;
   const all = pickSet(db, vehicleId);
@@ -246,7 +245,6 @@ function planOf(
     laterCount: Math.max(0, later.length - afterCount),
     driverId: all[0]?.driverId ?? null,
     where: ordered.filter((item) => day(item) && day(item)! <= loadDay).at(-1) ?? null,
-    overdueCount: newestFirst(db, vehicleId).filter((item) => isOverdue(item, today)).length,
   };
 }
 
@@ -306,7 +304,7 @@ export const vehicleStopsRoutes = [
       before: Number(query.get('before') ?? 2),
       after: Number(query.get('after') ?? 1),
     };
-    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, range, today)));
+    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, range)));
   }),
   route('POST', '/api/vehicle-stops/confirm-past', ({ body }, db) => {
     const today = serverToday();

@@ -47,10 +47,9 @@ describe('Assign vehicle · route', () => {
     ]);
   });
 
-  it('says where the vehicle is on the loading day and what it already has then', () => {
-    const { loadDay, where, conflicts } = fitOf(STOPS, NEW, TODAY);
+  it('finds the loading day and what the vehicle already has on the new days', () => {
+    const { loadDay, conflicts } = fitOf(STOPS, NEW, TODAY);
     expect(loadDay).toBe('2026-11-11');
-    expect(where?.id).toBe('s4');
     expect(conflicts.map((item) => item.id)).toEqual(['s4']);
   });
 

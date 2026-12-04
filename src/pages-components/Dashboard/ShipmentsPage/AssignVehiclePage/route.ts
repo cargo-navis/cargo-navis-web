@@ -3,7 +3,7 @@
  * on the loading day, what it already has on the new stops' days, and its route with the new stops slotted in by date.
  * Vehicle stops come from getVehicleStopsPlan: the window this file used to pick from every unfinished stop + the last
  * 5 finished ones per vehicle (2 before the new days, every one on them, 1 after; without new dates the last finished
- * + the next 3 unfinished), picked by the API the same way, with counts of the rest and `where`.
+ * + the next 3 unfinished), picked by the API the same way, with counts of the rest and `where` (where it will be).
  */
 
 import dayjs from 'dayjs';
@@ -29,6 +29,23 @@ export const NO_DATES_AFTER = 3;
 
 export const dayOf = (date: string | null | undefined) => (date ? dayjs(date).format('YYYY-MM-DD') : null);
 
+/** The new stops' days, sorted ('YYYY-MM-DD'), and the first loading day (undefined while undated). */
+export function newDaysOf(newStops: NewStop[]) {
+  const days = newStops
+    .map((stop) => stop.date)
+    .filter((date): date is string => !!date)
+    .sort();
+  const loadDay = newStops
+    .filter((stop) => stop.kinds.includes('loading') && stop.date)
+    .map((stop) => stop.date!)
+    .sort()[0];
+  return { days, first: days[0], last: days.at(-1), loadDay };
+}
+
+/** A stop that carries cargo of this shipment. */
+export const isStopOfShipment = (stop: VehicleStop, shipmentId: string) =>
+  [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipmentId);
+
 /** Loading and / or unloading at this stop (a stop can be both). */
 export function stopKinds(stop: Pick<VehicleStop, 'loadingCargos' | 'unloadingCargos'>): StopKind[] {
   const kinds: StopKind[] = [];
@@ -49,18 +66,14 @@ export function chronological(stops: VehicleStop[]): VehicleStop[] {
   });
 }
 
+/** The loading day (else today) and the vehicle's unfinished stops on the new stops' days. Where it will be: the API. */
 export function fitOf(stops: VehicleStop[], newStops: NewStop[], today: string) {
-  const loadingDays = newStops
-    .filter((stop) => stop.kinds.includes('loading') && stop.date)
-    .map((stop) => stop.date!)
-    .sort();
-  const loadDay = loadingDays[0] ?? today;
-  const newDays = new Set(newStops.map((stop) => stop.date).filter(Boolean));
-  const dated = chronological(stops).filter((stop) => dayOf(stop.date));
-  // Its last stop on or before the loading day: where it will (roughly) be.
-  const where = dated.filter((stop) => dayOf(stop.date)! <= loadDay).at(-1);
-  const conflicts = dated.filter((stop) => !isStopCompleted(stop) && newDays.has(dayOf(stop.date)));
-  return { loadDay, where, conflicts };
+  const { days, loadDay } = newDaysOf(newStops);
+  const newDays = new Set<string | null>(days);
+  const conflicts = chronological(stops).filter(
+    (stop) => !isStopCompleted(stop) && dayOf(stop.date) && newDays.has(dayOf(stop.date))
+  );
+  return { loadDay: loadDay ?? today, conflicts };
 }
 
 export type TimelineItem =
@@ -90,15 +103,11 @@ export function timelineOf(
 ): TimelineItem[] {
   const ordered = chronological(stops);
   const clashDays = new Set(fitOf(stops, newStops, today).conflicts.map((stop) => dayOf(stop.date)));
-  const newDays = newStops
-    .map((stop) => stop.date)
-    .filter((date): date is string => !!date)
-    .sort();
+  const { days: newDays, first, last } = newDaysOf(newStops);
 
   let before: VehicleStop[], within: VehicleStop[], after: VehicleStop[];
   let keepBefore: number, keepAfter: number;
-  if (newDays.length) {
-    const [first, last] = [newDays[0], newDays[newDays.length - 1]];
+  if (first && last) {
     const day = (stop: VehicleStop) => dayOf(stop.date);
     before = ordered.filter((stop) => day(stop) && day(stop)! < first);
     within = ordered.filter((stop) => day(stop) && day(stop)! >= first && day(stop)! <= last);
@@ -142,11 +151,7 @@ export function timelineOf(
  */
 export function laterStops(route: VehicleStop[], shown: VehicleStop[], newStops: NewStop[]) {
   const known = new Set(shown.map((stop) => stop.id));
-  const lastNewDay = newStops
-    .map((stop) => stop.date)
-    .filter((date): date is string => !!date)
-    .sort()
-    .at(-1);
+  const lastNewDay = newDaysOf(newStops).last;
   return route.filter((stop) => {
     if (known.has(stop.id)) return false;
     const day = dayOf(stop.date);

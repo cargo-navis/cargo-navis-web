@@ -110,7 +110,15 @@ export interface VehicleStopsPlan {
   driverId: string | null;
   /** The last dated stop on or before the loading day (`loadDay`, else today): where the vehicle will be. */
   where: VehicleStop | null;
-  overdueCount: number;
+}
+
+/** The window GET /api/vehicle-stops/plan picks ('YYYY-MM-DD' days; `from` and `to` both or neither). */
+export interface VehicleStopsPlanWindow {
+  from?: string;
+  to?: string;
+  loadDay?: string;
+  before: number;
+  after: number;
 }
 
 export type GetVehicleStopsParams = {

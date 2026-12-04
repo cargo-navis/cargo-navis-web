@@ -49,7 +49,15 @@ import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
 import { type ShipmentLookups, useShipmentLookups } from '../shared/lookups';
 import { DriverCombobox, VehicleCombobox, type VehicleRow } from './pickers';
-import { type NewStop, NO_DATES_AFTER, NO_DATES_BEFORE, WINDOW_AFTER, WINDOW_BEFORE } from './route';
+import {
+  isStopOfShipment,
+  newDaysOf,
+  type NewStop,
+  NO_DATES_AFTER,
+  NO_DATES_BEFORE,
+  WINDOW_AFTER,
+  WINDOW_BEFORE,
+} from './route';
 import { RoutePanel } from './RoutePanel';
 
 export const AssignVehiclePage = () => {
@@ -189,31 +197,21 @@ function AssignContent({
     date: dates[stop.key] ?? null,
   }));
 
-  // Each vehicle's stops around the new days (before they have dates: the last finished + the next unfinished ones),
+  // Each vehicle stops around the new days (before they have dates: the last finished + the next unfinished ones),
   // picked by the API as this page used to from the whole route; only those load, however long the route.
-  const newDays = newStops
-    .map((stop) => stop.date)
-    .filter((date): date is string => !!date)
-    .sort();
-  const loadDay = newStops
-    .filter((stop) => stop.kinds.includes('loading') && stop.date)
-    .map((stop) => stop.date!)
-    .sort()[0];
-  const plan = useVehicleStopsPlan(
-    newDays.length
-      ? { from: newDays[0], to: newDays.at(-1), loadDay, before: WINDOW_BEFORE, after: WINDOW_AFTER }
+  const { first, last, loadDay } = newDaysOf(newStops);
+  const { data: groups, isLoading: isGroupsLoading } = useVehicleStopsPlan(
+    first && last
+      ? { from: first, to: last, loadDay, before: WINDOW_BEFORE, after: WINDOW_AFTER }
       : { loadDay, before: NO_DATES_BEFORE, after: NO_DATES_AFTER }
   );
-  const isGroupsLoading = plan.isLoading;
-  const groups = plan.data ?? [];
 
   // Every vehicle that can drive a shipment (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
     // Without this shipment's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
     // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
-    const isOwn = (stop: VehicleStop) =>
-      [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
-    const groupByVehicle = new Map(groups.map((group) => [group.vehicleId, group]));
+    const isOwn = (stop: VehicleStop) => isStopOfShipment(stop, shipment.id);
+    const groupByVehicle = new Map((groups ?? []).map((group) => [group.vehicleId, group]));
     return motorVehicles.map((vehicle: Vehicle) => {
       const group = groupByVehicle.get(vehicle.id);
       const stops = (group?.stops ?? []).filter((stop) => !isOwn(stop));
@@ -390,6 +388,7 @@ function AssignContent({
             newStops={newStops}
             orderNumber={shipment.orderNumber}
             row={row}
+            shipmentId={shipment.id}
             stopLabel={(key) => {
               const stop = assignStops.find((item) => item.key === key);
               return stop ? { address: stop.address, companyName: stop.companyName } : undefined;

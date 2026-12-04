@@ -9,6 +9,7 @@ import type {
   VehicleStopDocument,
   VehicleStopsOverview,
   VehicleStopsPlan,
+  VehicleStopsPlanWindow,
 } from './vehicleStops.d';
 
 export type {
@@ -24,6 +25,7 @@ export type {
   VehicleStopDocument,
   VehicleStopsOverview,
   VehicleStopsPlan,
+  VehicleStopsPlanWindow,
 } from './vehicleStops.d';
 
 export async function getVehicleStop(id: string) {
@@ -40,13 +42,7 @@ export async function getVehicleStopsOverview(size: number) {
  * before, every one within and `after` ones after; without days the last `before` finished and the next `after`
  * unfinished ones (at most 10 each).
  */
-export async function getVehicleStopsPlan(window: {
-  from?: string;
-  to?: string;
-  loadDay?: string;
-  before: number;
-  after: number;
-}) {
+export async function getVehicleStopsPlan(window: VehicleStopsPlanWindow) {
   return backend.get<VehicleStopsPlan[]>('/api/vehicle-stops/plan', { params: window });
 }
 

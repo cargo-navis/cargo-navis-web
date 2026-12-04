@@ -31,10 +31,9 @@ export function TodayTimelines({
     <div className={cn('flex flex-col divide-y rounded-xl border bg-card', className)}>
       {routes.length === 0 && empty}
       {routes.map((route) => {
-        const timeline = pickTimeline(chronological(route.stops));
-        const { shown } = timeline;
+        const { shown } = pickTimeline(chronological(route.stops));
         // The API sends only the timeline's stops; the unfinished ones after it come as a count.
-        const more = timeline.more + route.more;
+        const more = route.more;
         const driver = driverName(route.facts.driverId);
         return (
           <div className="flex items-start gap-6 px-4 py-5" key={route.vehicleId}>

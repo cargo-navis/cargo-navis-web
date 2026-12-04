@@ -8,7 +8,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -96,9 +95,6 @@ export function OverdueStops({
           <AlertDialog open={open} onOpenChange={setOpen}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogMedia>
-                  <Icon icon="IconChecks" size="m" />
-                </AlertDialogMedia>
                 <AlertDialogTitle>Potvrditi {pluralCount(count, PAST)}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Svi utovari i istovari vozila {vehicle.registration} s datumom prije danas bit će potvrđeni, redom po
