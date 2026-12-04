@@ -1,17 +1,26 @@
-import { type InfiniteData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { Shipment } from '@/lib/api';
 import type { PaginatedResponse } from '@/lib/api/pagination.d';
 import {
   assignShipmentToVehicle,
   completeVehicleStop,
+  confirmPastVehicleStops,
   createVehicleStops,
   deleteVehicleStop,
   deleteVehicleStopFile,
   getVehicleStop,
   getVehicleStopFileUrl,
   getVehicleStops,
-  getVehicleStopsByVehicle,
+  getVehicleStopsOverview,
+  getVehicleStopsPlan,
   notifyVehicleStopDriver,
   rearrangeVehicleStop,
   uncompleteVehicleStop,
@@ -19,18 +28,36 @@ import {
   type UpdateVehicleStopParams,
   uploadVehicleStopFile,
   type VehicleStop,
-  type VehicleStopGroup,
+  type VehicleStopsPlanWindow,
 } from '@/lib/api/vehicleStops';
 
 const QUERY_KEY = 'vehicleStops';
 const VEHICLE_STOPS_PAGE_SIZE = 20;
 
-export function useVehicleStopsByVehicle(limit?: number, options?: { enabled?: boolean }) {
-  return useQuery<VehicleStopGroup[]>({
-    queryKey: [QUERY_KEY, 'byVehicle', limit],
-    queryFn: () => getVehicleStopsByVehicle(limit),
-    enabled: options?.enabled ?? true,
+/** The vehicle stops list: per vehicle its timeline (`size` points) and counts of the rest. */
+export function useVehicleStopsOverview(size: number) {
+  return useQuery({
+    queryKey: [QUERY_KEY, 'overview', size],
+    queryFn: () => getVehicleStopsOverview(size),
   });
+}
+
+/**
+ * Per vehicle the stops the assign page shows: around a shipment's days ('YYYY-MM-DD', both or neither). Keeps the
+ * previous vehicles while the dates change.
+ */
+export function useVehicleStopsPlan(window: VehicleStopsPlanWindow) {
+  return useQuery({
+    queryKey: [QUERY_KEY, 'plan', window],
+    queryFn: () => getVehicleStopsPlan(window),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** The list and the assign page hold only a few stops per vehicle: refetch them instead of patching. */
+function refetchVehicleSummaries(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'overview'] });
+  void queryClient.invalidateQueries({ queryKey: [QUERY_KEY, 'plan'] });
 }
 
 export function useVehicleStops(vehicleId: string) {
@@ -133,21 +160,7 @@ export function useRearrangeVehicleStop(vehicleId: string) {
             })),
           }
       );
-      queryClient.setQueriesData<VehicleStopGroup[]>({ queryKey: [QUERY_KEY, 'byVehicle'] }, (old) =>
-        old?.map((group) => {
-          if (group.vehicleId !== vehicleId) return group;
-          const without = group.stops.filter((s) => s.id !== updatedStop.id);
-          const anchorIndex = updatedStop.previousStopId
-            ? without.findIndex((s) => s.id === updatedStop.previousStopId)
-            : -1;
-          const insertAt = updatedStop.previousStopId
-            ? anchorIndex === -1
-              ? without.length
-              : anchorIndex
-            : without.length;
-          return { ...group, stops: [...without.slice(0, insertAt), updatedStop, ...without.slice(insertAt)] };
-        })
-      );
+      refetchVehicleSummaries(queryClient);
     },
   });
 }
@@ -179,13 +192,7 @@ export function useNotifyVehicleStopDriver(id: string) {
             })),
           }
       );
-      queryClient.setQueriesData<VehicleStopGroup[]>({ queryKey: [QUERY_KEY, 'byVehicle'] }, (old) =>
-        old?.map((group) =>
-          group.vehicleId === updatedStop.vehicleId
-            ? { ...group, stops: group.stops.map((s) => (s.id === updatedStop.id ? updatedStop : s)) }
-            : group
-        )
-      );
+      refetchVehicleSummaries(queryClient);
     },
   });
 }
@@ -203,13 +210,7 @@ function applyStopUpdateToCache(queryClient: ReturnType<typeof useQueryClient>, 
       }
   );
 
-  queryClient.setQueriesData<VehicleStopGroup[]>({ queryKey: [QUERY_KEY, 'byVehicle'] }, (old) =>
-    old?.map((group) =>
-      group.vehicleId === updatedStop.vehicleId
-        ? { ...group, stops: group.stops.map((s) => (s.id === updatedStop.id ? updatedStop : s)) }
-        : group
-    )
-  );
+  refetchVehicleSummaries(queryClient);
 
   queryClient.setQueriesData<VehicleStop>({ queryKey: [QUERY_KEY, updatedStop.id], exact: true }, updatedStop);
 
@@ -223,6 +224,19 @@ function applyStopUpdateToCache(queryClient: ReturnType<typeof useQueryClient>, 
   // shipments list displays and filters on, so patching the stop isn't enough.
   void queryClient.invalidateQueries({ queryKey: ['shipment'] });
   void queryClient.invalidateQueries({ queryKey: ['shipments'], refetchType: 'all' });
+}
+
+/** Confirms a vehicle's past unconfirmed stops; their cargo changes too, so shipments refetch as well. */
+export function useConfirmPastVehicleStops() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vehicleId: string) => confirmPastVehicleStops(vehicleId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [QUERY_KEY], type: 'all' });
+      void queryClient.invalidateQueries({ queryKey: ['shipment'], type: 'all' });
+      void queryClient.invalidateQueries({ queryKey: ['shipments'], type: 'all' });
+    },
+  });
 }
 
 export function useCompleteVehicleStop(id: string) {

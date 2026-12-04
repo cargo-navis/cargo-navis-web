@@ -39,6 +39,17 @@ export function cargoQuantity(cargo: Cargo) {
   return cargoDimensions(cargo) ?? 'Izvanredni teret';
 }
 
+/** A cargo's pill on a route stop: „T1 · 0,9 t · 4 pal”, „T2 · 3 t · izvanredni”. */
+export function cargoChip(cargo: Cargo, number: number) {
+  return [
+    `T${number}`,
+    cargo.weight ? `${formatNumber(cargo.weight / 1000)} t` : undefined,
+    isCustomCargo(cargo) ? 'izvanredni' : `${cargo.metadata?.palleteAmount ?? 0} pal`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function cargoTotals(cargos: Cargo[]) {
   return {
     ldm: cargos.reduce((sum, cargo) => sum + (cargo.ldm || 0), 0),

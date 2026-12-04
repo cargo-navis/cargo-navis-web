@@ -48,11 +48,10 @@ export function ShipmentFormFields({ onNewClient, onNewContractor }: { onNewClie
             onBlur={() => touch('clientId')}
             onChange={(clientId) => set({ clientId }, 'clientId')}
           />
-          {clientError ? (
+          <div className="flex items-start gap-2">
             <ErrorText>{clientError}</ErrorText>
-          ) : (
             <FieldLink onClick={onNewClient}>+ Novi klijent</FieldLink>
-          )}
+          </div>
         </Field>
         <Field data-invalid={priceError ? true : undefined}>
           <Label field="price" htmlFor={fieldDomId('price')}>
@@ -121,11 +120,10 @@ function AgencyFields({ onNewContractor }: { onNewContractor(): void }) {
               onBlur={() => touch('transportContractorId')}
               onChange={(transportContractorId) => set({ transportContractorId })}
             />
-            {contractorError ? (
+            <div className="flex items-start gap-2">
               <ErrorText>{contractorError}</ErrorText>
-            ) : (
               <FieldLink onClick={onNewContractor}>+ Novi podvozar</FieldLink>
-            )}
+            </div>
           </Field>
           <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field data-invalid={priceError ? true : undefined}>

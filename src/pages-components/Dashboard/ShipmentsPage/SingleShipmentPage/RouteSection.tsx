@@ -13,7 +13,7 @@
  *   dokument”, „Otvori rutu vozila”.
  * - Own shipment without a vehicle: the plan from the cargos (buildRouteStops), nothing to confirm yet.
  * - Agency shipment: „Relacija” + „Planirano s naloga.”, the dispatcher's hand marks exactly as the quick look's agency
- *   mode (useAgencyRoute): marked = green ✓ + green line, „Označeno ručno”; date passed and not marked = amber ring and
+ *   mode (useAgencyRoute): marked = green ✓ + green line; date passed and not marked = amber ring and
  *   tint, „Rok prošao · označi status”, the mark button amber; otherwise grey. „Označi utovareno / istovareno” on every
  *   unmarked stop, undo in ⋯. No truck, no red „Kasni”, no „Sljedeće”, no driver notices.
  */
@@ -70,8 +70,7 @@ import {
   UNDO_LABEL,
   useAgencyRoute,
 } from '../list/RouteStops';
-import { isCustomCargo } from '../shared/cargo';
-import { formatNumber } from '../shared/format';
+import { cargoChip } from '../shared/cargo';
 import { NEXT_STOP_CARD, OVERDUE_STOP_CARD, STATUS_BAR, STATUS_TEXT } from '../shared/tones';
 import { uploadFiles as uploadWithLimit } from '../shared/upload';
 import { UNDO_CONFIRM, useToggleStop, WithReason } from '../shared/vehicleStopConfirm';
@@ -98,16 +97,6 @@ const sideValues = (sides: Side[], field: keyof (typeof SIDE_FIELDS)['loading'])
   unique(sides.map(({ kind, cargo }) => cargo[SIDE_FIELDS[kind][field]]));
 
 /** „T1 · 5,2 t · 8 pal” (or „· izvanredni” for a cargo with its own dimensions). */
-function cargoChip(cargo: Cargo, number: number) {
-  return [
-    `T${number}`,
-    cargo.weight ? `${formatNumber(cargo.weight / 1000)} t` : undefined,
-    isCustomCargo(cargo) ? 'izvanredni' : `${cargo.metadata?.palleteAmount ?? 0} pal`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Pieces shared by the own and the agency rows
 // ---------------------------------------------------------------------------------------------------------------------
@@ -205,16 +194,21 @@ function StopDetails({
         </span>
       </span>
       {(companies.length > 0 || (street && !done)) && (
-        <span className="text-sm">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm">
           {companies.length > 0 && (
-            <span className={done ? 'text-muted-foreground' : 'font-medium'}>{companies.join(', ')}</span>
+            <Icon className={cn('shrink-0', done && 'text-muted-foreground')} icon="IconForklift" size="m" />
           )}
-          {street && !done && (
-            <span className="text-muted-foreground">
-              {companies.length > 0 && ' · '}
-              {street}
-            </span>
-          )}
+          <span className="min-w-0">
+            {companies.length > 0 && (
+              <span className={done ? 'text-muted-foreground' : 'font-medium'}>{companies.join(', ')}</span>
+            )}
+            {street && !done && (
+              <span className="text-muted-foreground">
+                {companies.length > 0 && ' · '}
+                {street}
+              </span>
+            )}
+          </span>
         </span>
       )}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
@@ -678,12 +672,6 @@ function AgencyRoute({ shipment }: { shipment: Shipment }) {
                 {overdue && <span className={cn('text-xs', STATUS_TEXT.warning)}>Rok prošao · označi status</span>}
               </span>
               <StopDetails cargoNumber={cargoNumber} done={marked} place={stop.place} sides={sides} street={street} />
-              {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
-              {marked && (
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Icon icon="IconCheck" size="xs" /> Označeno ručno
-                </span>
-              )}
             </RouteRow>
           );
         })}

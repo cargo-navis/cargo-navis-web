@@ -22,8 +22,13 @@ import { dayOf, fitOf, type NewStop, stopKinds } from './route';
 
 export interface VehicleRow {
   vehicle: Vehicle;
-  /** Newest first (API order). */
+  /** The stops around the new days (or without them the last finished + the next unfinished), newest first. */
   stops: VehicleStop[];
+  /** Earlier / later stops the API only counted. */
+  earlier: number;
+  later: number;
+  /** Where the vehicle will be on the loading day (its last dated stop up to then), from the whole route. */
+  where: VehicleStop | null;
   /** The vehicle's driver (driver of its latest stop). */
   driverId?: string;
   driverName?: string;
@@ -36,7 +41,8 @@ const placeOf = (stop: VehicleStop) => stop.address?.placeName || stop.address?.
 
 /** Where it will be on the loading day, and what it already has on the new stops' days (lab `FitLine`). */
 function FitLine({ row, newStops, today }: { row: VehicleRow; newStops: NewStop[]; today: string }) {
-  const { loadDay, where, conflicts } = fitOf(row.stops, newStops, today);
+  const { loadDay, conflicts } = fitOf(row.stops, newStops, today);
+  const { where } = row;
   return (
     <span className="flex min-w-0 flex-col gap-0.5 text-xs">
       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">

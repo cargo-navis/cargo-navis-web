@@ -84,6 +84,7 @@ export interface AnalyticsEvents {
   'vehicle assigned': { entry: 'page' | 'quick' };
   'drivers notified': { entry: 'detail' | 'quick_look' | 'row_menu' | 'assign'; again: boolean };
   'stop confirmed': { entry: 'detail' | 'quick_look' | 'route'; undo: boolean };
+  'past stops confirmed': { stop_count: number };
   'agency status set': { status: string };
   'invoice status changed': { status: string };
   'quick look opened': Record<string, never>;
@@ -150,6 +151,7 @@ const EVENT_NAMES: Record<keyof AnalyticsEvents, string> = {
   'vehicle assigned': 'Action: Vozilo dodijeljeno',
   'drivers notified': 'Action: Vozač obaviješten',
   'stop confirmed': 'Action: Utovar / istovar potvrđen',
+  'past stops confirmed': 'Action: Prošli utovari i istovari potvrđeni',
   'agency status set': 'Action: Status tereta promijenjen',
   'invoice status changed': 'Action: Status fakture promijenjen',
   'quick look opened': 'Action: Nalozi · Brzi pregled otvoren',

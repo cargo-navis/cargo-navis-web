@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LoadingAddress } from '@/lib/api';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
+import { useVehicleStops } from '@/lib/hooks/api/vehicleStops';
 import { cn } from '@/lib/utils';
 import { formatDateShort } from '@/lib/utils/date';
 import { pluralCount } from '@/lib/utils/plural';
@@ -16,7 +17,7 @@ import { Icon } from '@/ui';
 
 import { CLASH_ROW, TODAY_LINE } from '../shared/tones';
 import type { VehicleRow } from './pickers';
-import { type NewStop, stopKinds, timelineOf } from './route';
+import { isStopOfShipment, laterStops, type NewStop, stopKinds, timelineOf } from './route';
 
 /** „+ 1 kasniji / 3 kasnija / 7 kasnijih” (planned stops after the window). */
 const LATER = ['kasniji', 'kasnija', 'kasnijih'] as const;
@@ -72,6 +73,7 @@ export function RoutePanel({
   driverName,
   newStops,
   orderNumber,
+  shipmentId,
   today,
   loading,
   stopLabel,
@@ -81,12 +83,16 @@ export function RoutePanel({
   driverName?: string;
   newStops: NewStop[];
   orderNumber: string;
+  shipmentId: string;
   today: string;
   loading: boolean;
   stopLabel(key: string): { address: LoadingAddress; companyName?: string } | undefined;
 }) {
   // „+ N kasnijih” opened for this vehicle (another vehicle starts folded again).
   const [laterOpenFor, setLaterOpenFor] = React.useState<string>();
+  const laterOpen = !!row && laterOpenFor === row.vehicle.id;
+  // The plan has only the window's stops; „+ N kasnijih” loads the vehicle's route (newest first) for the rest.
+  const { data: routePages } = useVehicleStops(laterOpen ? row.vehicle.id : '');
 
   if (!row) {
     return (
@@ -99,7 +105,19 @@ export function RoutePanel({
 
   // Latest first (2026-11-26): the planned and new stops on top, the done ones at the bottom. Only the window around
   // the new stops; „+ N kasnijih” opens the rest of the planned ones (per vehicle).
-  const items = timelineOf(row.stops, newStops, today, laterOpenFor === row.vehicle.id).reverse();
+  const extra = laterOpen
+    ? laterStops(routePages?.pages.flatMap((page) => page.data) ?? [], row.stops, newStops).filter(
+        (stop) => !isStopOfShipment(stop, shipmentId)
+      )
+    : [];
+  const items = timelineOf(
+    [...row.stops, ...extra],
+    newStops,
+    today,
+    laterOpen,
+    Math.max(0, row.later - extra.length),
+    row.earlier
+  ).reverse();
 
   return (
     <Panel
