@@ -31,7 +31,7 @@ import { formatDateShort, formatLate } from '@/lib/utils/date';
 import { pluralCount } from '@/lib/utils/plural';
 import { Icon, type IconType } from '@/ui';
 
-import { AGENCY_STATUS_LABEL } from '../shared/cargo';
+import { AGENCY_STATUS_LABEL, cargoChip } from '../shared/cargo';
 import { useSetCargoStatus } from '../shared/cargoStatus';
 import { STATUS_BAR, STATUS_TEXT } from '../shared/tones';
 import { ConfirmStopButton } from '../shared/vehicleStopConfirm';
@@ -152,6 +152,26 @@ function StopPlace({ stop }: { stop: Pick<RouteStop, 'place' | 'done' | 'kind' |
   );
 }
 
+/**
+ * The cargos a stop handles, in full („T1 · 0,9 t · 4 pal”). Left out when the order has a single cargo: every stop
+ * carries it and „Teret” above already says what it is.
+ */
+function CargoPills({ stop, cargos }: { stop: Pick<RouteStop, 'cargos' | 'done'>; cargos: Cargo[] }) {
+  if (cargos.length < 2) return null;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {stop.cargos.map((track) => {
+        const index = cargos.findIndex((cargo) => cargo.id === track.id);
+        return (
+          <Badge className={cn('tabular-nums', stop.done && 'opacity-70')} key={track.id} look="outline" size="sm">
+            {index < 0 ? '—' : cargoChip(cargos[index], index + 1)}
+          </Badge>
+        );
+      })}
+    </span>
+  );
+}
+
 /** A finished stop says what happened, not just what it was. */
 export const DONE_LABEL = { loading: 'Utovareno', unloading: 'Istovareno' } as const;
 
@@ -169,7 +189,6 @@ export function RouteStops({
     () => buildRouteStops(cargos.map((cargo) => toTrackCargo(cargo, vehicleStops))),
     [cargos, vehicleStops]
   );
-  const cargoNumber = React.useMemo(() => new Map(cargos.map((cargo, index) => [cargo.id, index + 1])), [cargos]);
   // The vehicle's next stop, shown on the first row (same kind) that carries one of its cargos. Rows here are per
   // loading / unloading of the cargos, the vehicle's stops can group them differently.
   const nextVehicleStop = React.useMemo(() => {
@@ -249,13 +268,7 @@ export function RouteStops({
                   )}
                 </span>
                 <StopPlace stop={stop} />
-                <span className="flex flex-wrap gap-1">
-                  {stop.cargos.map((cargo) => (
-                    <Badge className={cn(stop.done && 'opacity-70')} key={cargo.id} look="outline" size="sm">
-                      T{cargoNumber.get(cargo.id)}
-                    </Badge>
-                  ))}
-                </span>
+                <CargoPills cargos={cargos} stop={stop} />
                 {nextVehicleStop && stop.key === confirmKey && (
                   <span className="pt-1">
                     <ConfirmStopButton entry="quick_look" row={nextVehicleStop} size="xs" />
@@ -331,7 +344,7 @@ export function useAgencyRoute(shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicl
 }
 
 export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicleStops'> }) {
-  const { stops, cargoNumber, mark, isPending, busyKey } = useAgencyRoute(shipment);
+  const { stops, mark, isPending, busyKey } = useAgencyRoute(shipment);
   if (!stops.length) return <span className="text-muted-foreground">—</span>;
 
   const loadings = stops.filter((stop) => stop.kind === 'loading').length;
@@ -400,21 +413,17 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                     {overdue && <span className={cn('text-xs', STATUS_TEXT.warning)}>Rok prošao · označi status</span>}
                   </span>
                   <StopPlace stop={stop} />
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="flex flex-wrap gap-1">
-                      {stop.cargos.map((cargo) => (
-                        <Badge className={cn(marked && 'opacity-70')} key={cargo.id} look="outline" size="sm">
-                          T{cargoNumber.get(cargo.id)}
-                        </Badge>
-                      ))}
+                  {(marked || shipment.cargo.length > 1) && (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <CargoPills cargos={shipment.cargo} stop={stop} />
+                      {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
+                      {marked && (
+                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                          <Icon icon="IconCheck" size="xs" /> Označeno ručno
+                        </span>
+                      )}
                     </span>
-                    {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
-                    {marked && (
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Icon icon="IconCheck" size="xs" /> Označeno ručno
-                      </span>
-                    )}
-                  </span>
+                  )}
                   <span className="flex items-center gap-1 pt-0.5">
                     {marked ? (
                       <DropdownMenu>

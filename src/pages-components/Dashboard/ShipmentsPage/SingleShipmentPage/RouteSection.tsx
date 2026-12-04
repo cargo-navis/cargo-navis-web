@@ -70,8 +70,7 @@ import {
   UNDO_LABEL,
   useAgencyRoute,
 } from '../list/RouteStops';
-import { isCustomCargo } from '../shared/cargo';
-import { formatNumber } from '../shared/format';
+import { cargoChip } from '../shared/cargo';
 import { NEXT_STOP_CARD, OVERDUE_STOP_CARD, STATUS_BAR, STATUS_TEXT } from '../shared/tones';
 import { uploadFiles as uploadWithLimit } from '../shared/upload';
 import { UNDO_CONFIRM, useToggleStop, WithReason } from '../shared/vehicleStopConfirm';
@@ -98,16 +97,6 @@ const sideValues = (sides: Side[], field: keyof (typeof SIDE_FIELDS)['loading'])
   unique(sides.map(({ kind, cargo }) => cargo[SIDE_FIELDS[kind][field]]));
 
 /** „T1 · 5,2 t · 8 pal” (or „· izvanredni” for a cargo with its own dimensions). */
-function cargoChip(cargo: Cargo, number: number) {
-  return [
-    `T${number}`,
-    cargo.weight ? `${formatNumber(cargo.weight / 1000)} t` : undefined,
-    isCustomCargo(cargo) ? 'izvanredni' : `${cargo.metadata?.palleteAmount ?? 0} pal`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Pieces shared by the own and the agency rows
 // ---------------------------------------------------------------------------------------------------------------------
