@@ -29,12 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { track } from '@/lib/analytics';
 import type { Employee, Shipment, Vehicle } from '@/lib/api';
 import type { VehicleStop } from '@/lib/api/vehicleStops';
-import {
-  useAssignShipmentToVehicle,
-  useNotifyShipmentDrivers,
-  useShipment,
-  useVehicleStopsByVehicle,
-} from '@/lib/hooks';
+import { useAssignShipmentToVehicle, useNotifyShipmentDrivers, useShipment, useVehicleStopsPlan } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/utils/date';
 import { plural } from '@/lib/utils/plural';
@@ -54,14 +49,16 @@ import { shipmentHref } from '../shared/actions';
 import { formatKg, formatNumber } from '../shared/format';
 import { type ShipmentLookups, useShipmentLookups } from '../shared/lookups';
 import { DriverCombobox, VehicleCombobox, type VehicleRow } from './pickers';
-import type { NewStop } from './route';
+import {
+  isStopOfShipment,
+  newDaysOf,
+  type NewStop,
+  NO_DATES_AFTER,
+  NO_DATES_BEFORE,
+  WINDOW_AFTER,
+  WINDOW_BEFORE,
+} from './route';
 import { RoutePanel } from './RoutePanel';
-
-/**
- * The backend ignores the limit (every unfinished stop + the last 5 finished ones per vehicle); 20 = the same query as
- * Vehicle stops, so the two pages share one cached call.
- */
-const STOPS_PER_VEHICLE = 20;
 
 export const AssignVehiclePage = () => {
   const router = useRouter();
@@ -152,10 +149,12 @@ function assignStatusOf(shipment: Shipment): AssignStatus {
   return 'ready';
 }
 
-/** Driver of a vehicle: the driver of its latest stop (new stops inherit it, DECISIONS §6); a deleted one doesn't count. */
-function vehicleDriverId(stops: VehicleStop[], employeesById: Map<string, Employee>) {
-  const latest = stops[0];
-  const driver = latest?.driverId ? employeesById.get(latest.driverId) : undefined;
+/**
+ * Driver of a vehicle: the driver of its latest stop (new stops inherit it, DECISIONS §6), which the API reads from the
+ * whole route; a deleted one doesn't count.
+ */
+function vehicleDriverId(driverId: string | null | undefined, employeesById: Map<string, Employee>) {
+  const driver = driverId ? employeesById.get(driverId) : undefined;
   return driver && !driver.deleted ? driver.id : undefined;
 }
 
@@ -170,7 +169,6 @@ function AssignContent({
 }) {
   const router = useRouter();
   const { clientsById, employeesById, motorVehicles, drivers } = lookups;
-  const { data: groups, isLoading: isGroupsLoading } = useVehicleStopsByVehicle(STOPS_PER_VEHICLE);
   const { mutateAsync: assignShipment, isPending: isAssigning } = useAssignShipmentToVehicle();
   const { mutateAsync: notifyDrivers, isPending: isNotifying } = useNotifyShipmentDrivers(shipment.id);
   const [isLeaving, setIsLeaving] = React.useState(false);
@@ -199,21 +197,31 @@ function AssignContent({
     date: dates[stop.key] ?? null,
   }));
 
+  // Each vehicle stops around the new days (before they have dates: the last finished + the next unfinished ones),
+  // picked by the API as this page used to from the whole route; only those load, however long the route.
+  const { first, last, loadDay } = newDaysOf(newStops);
+  const { data: groups, isLoading: isGroupsLoading } = useVehicleStopsPlan(
+    first && last
+      ? { from: first, to: last, loadDay, before: WINDOW_BEFORE, after: WINDOW_AFTER }
+      : { loadDay, before: NO_DATES_BEFORE, after: NO_DATES_AFTER }
+  );
+
   // Every vehicle that can drive a shipment (today's modal listed only those the stops call returned).
   const rows: VehicleRow[] = React.useMemo(() => {
     // Without this shipment's own stops: right after „Dodijeli” the stops refetch with them while the page still shows
     // (notifying, navigating away), and they'd sit next to their own „Novo” rows as „Isti dan”.
-    const isOwn = (stop: VehicleStop) =>
-      [...stop.loadingCargos, ...stop.unloadingCargos].some((cargo) => cargo.shipment?.id === shipment.id);
-    const stopsByVehicle = new Map(
-      (groups ?? []).map((group) => [group.vehicleId, group.stops.filter((stop) => !isOwn(stop))])
-    );
+    const isOwn = (stop: VehicleStop) => isStopOfShipment(stop, shipment.id);
+    const groupByVehicle = new Map((groups ?? []).map((group) => [group.vehicleId, group]));
     return motorVehicles.map((vehicle: Vehicle) => {
-      const stops = stopsByVehicle.get(vehicle.id) ?? [];
-      const driverOfVehicle = vehicleDriverId(stops, employeesById);
+      const group = groupByVehicle.get(vehicle.id);
+      const stops = (group?.stops ?? []).filter((stop) => !isOwn(stop));
+      const driverOfVehicle = vehicleDriverId(group?.driverId, employeesById);
       return {
         vehicle,
         stops,
+        earlier: group?.earlierCount ?? 0,
+        later: group?.laterCount ?? 0,
+        where: group?.where && !isOwn(group.where) ? group.where : null,
         driverId: driverOfVehicle,
         driverName: driverOfVehicle ? employeesById.get(driverOfVehicle)?.fullName : undefined,
       };
@@ -380,6 +388,7 @@ function AssignContent({
             newStops={newStops}
             orderNumber={shipment.orderNumber}
             row={row}
+            shipmentId={shipment.id}
             stopLabel={(key) => {
               const stop = assignStops.find((item) => item.key === key);
               return stop ? { address: stop.address, companyName: stop.companyName } : undefined;

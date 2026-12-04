@@ -1,4 +1,4 @@
-import type { VehicleStop, VehicleStopCargo, VehicleStopGroup } from '@/lib/api/vehicleStops.d';
+import type { VehicleStop, VehicleStopCargo, VehicleStopsOverview, VehicleStopsPlan } from '@/lib/api/vehicleStops.d';
 
 import { at, day, serverNow } from '../../support/time';
 import type { Db } from '../db';
@@ -174,6 +174,80 @@ export function stopsOfShipment(db: Db, shipment: StoredShipment): VehicleStop[]
     .map((item) => toStop(db, item));
 }
 
+/** The Zagreb day of the fake server's clock (summer, UTC+2), as the backend computes „today”. */
+const serverToday = () => new Date(Date.parse(serverNow()) + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/** Unfinished and dated before today: nobody confirmed it. */
+const isOverdue = (stop: VehicleStop, today: string) => !stop.completedAt && !!stop.date && stop.date < today;
+
+const vehicleIdsWithStops = (db: Db) => [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
+
+/** What the backend picks from (as `groupBy=vehicle`): every unfinished stop + the last 5 finished ones, newest first. */
+function pickSet(db: Db, vehicleId: string): VehicleStop[] {
+  const stops = newestFirst(db, vehicleId);
+  const lastDone = new Set(
+    stops
+      .filter((item) => item.completedAt)
+      .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+      .slice(0, 5)
+      .map((item) => item.id)
+  );
+  return stops.filter((item) => !item.completedAt || lastDone.has(item.id));
+}
+
+/** The backend's overview: the list's `pickTimeline` over the pick set. */
+function overviewOf(db: Db, vehicleId: string, today: string, size: number): VehicleStopsOverview {
+  const all = pickSet(db, vehicleId);
+  const ordered = all.toReversed();
+  const lastDone = ordered.findLastIndex((item) => !!item.completedAt);
+  const shown = lastDone >= 0 ? [ordered[lastDone]] : [];
+  for (let i = lastDone + 1; i < ordered.length && shown.length < size; i++) shown.push(ordered[i]);
+  for (let i = lastDone - 1; i >= 0 && shown.length < size; i--) shown.unshift(ordered[i]);
+  const shownLast = shown.length ? ordered.indexOf(shown[shown.length - 1]) : -1;
+  const next = ordered.find((item) => !item.completedAt);
+  const people = (key: 'driverId' | 'disponentId') => [
+    ...new Set(all.map((item) => item[key]).filter((id): id is string => !!id)),
+  ];
+  return {
+    vehicleId,
+    stops: shown.toReversed(),
+    moreCount: ordered.slice(shownLast + 1).filter((item) => !item.completedAt).length,
+    driverId: next?.driverId ?? ordered.findLast((item) => !!item.completedAt)?.driverId ?? null,
+    driverIds: people('driverId'),
+    disponentIds: people('disponentId'),
+    overdueCount: newestFirst(db, vehicleId).filter((item) => isOverdue(item, today)).length,
+  };
+}
+
+/** The backend's plan: the assign page's `timelineOf` window over the pick set. */
+function planOf(
+  db: Db,
+  vehicleId: string,
+  range: { from: string | null; to: string | null; loadDay: string; before: number; after: number }
+): VehicleStopsPlan {
+  const { from, to, loadDay, before, after: afterCount } = range;
+  const all = pickSet(db, vehicleId);
+  const ordered = all.toReversed().sort((a, b) => (a.date ?? '9999-12-31').localeCompare(b.date ?? '9999-12-31'));
+  const day = (item: VehicleStop) => item.date?.slice(0, 10) ?? null;
+  const [earlier, within, later] =
+    from && to
+      ? [
+          ordered.filter((item) => day(item) && day(item)! < from),
+          ordered.filter((item) => day(item) && day(item)! >= from && day(item)! <= to),
+          ordered.filter((item) => !day(item) || day(item)! > to),
+        ]
+      : [ordered.filter((item) => item.completedAt), [], ordered.filter((item) => !item.completedAt)];
+  const shown = new Set([...earlier.slice(-before), ...within, ...later.slice(0, afterCount)].map((item) => item.id));
+  return {
+    vehicleId,
+    stops: all.filter((item) => shown.has(item.id)),
+    earlierCount: Math.max(0, earlier.length - before),
+    laterCount: Math.max(0, later.length - afterCount),
+    driverId: all[0]?.driverId ?? null,
+    where: ordered.filter((item) => day(item) && day(item)! <= loadDay).at(-1) ?? null,
+  };
+}
+
 const findStop = (db: Db, id: string) => db.vehicleStops.stops.find((item) => item.id === id);
 
 /** Appends a stop at the end of its vehicle's route. */
@@ -212,19 +286,41 @@ export const vehicleStopsRoutes = [
       unloadingCargos: all.filter((cargo) => !assignedUnloading.has(cargo.id)),
     });
   }),
+  route('GET', '/api/vehicle-stops/overview', ({ query }, db) => {
+    const today = serverToday();
+    const size = Number(query.get('size') ?? 5);
+    return ok(vehicleIdsWithStops(db).map((id) => overviewOf(db, id, today, size)));
+  }),
+  route('GET', '/api/vehicle-stops/plan', ({ query }, db) => {
+    const from = query.get('from');
+    const to = query.get('to');
+    if (!from !== !to || (from && to && to < from))
+      return fail(400, "'from' and 'to' go together, 'to' not before 'from'");
+    const today = serverToday();
+    const range = {
+      from,
+      to,
+      loadDay: query.get('loadDay') ?? today,
+      before: Number(query.get('before') ?? 2),
+      after: Number(query.get('after') ?? 1),
+    };
+    return ok(vehicleIdsWithStops(db).map((id) => planOf(db, id, range)));
+  }),
+  route('POST', '/api/vehicle-stops/confirm-past', ({ body }, db) => {
+    const today = serverToday();
+    const past = db.vehicleStops.stops.filter(
+      (item) => item.vehicleId === body.vehicleId && !item.completedAt && !!item.date && item.date < today
+    );
+    const now = serverNow();
+    for (const item of past) item.completedAt = now;
+    return ok({ confirmedCount: past.length });
+  }),
   route('GET', '/api/vehicle-stops', ({ query }, db) => {
     const vehicleId = query.get('vehicleId');
     if (vehicleId) {
       return paginated(newestFirst(db, vehicleId), query);
     }
-    // groupBy=vehicle: every vehicle with stops, newest first, optionally only the newest n.
-    const limit = Number(query.get('limitPerVehicle') ?? 0);
-    const vehicleIds = [...new Set(db.vehicleStops.stops.map((item) => item.vehicleId))];
-    const groups: VehicleStopGroup[] = vehicleIds.map((id) => {
-      const stops = newestFirst(db, id);
-      return { vehicleId: id, stops: limit ? stops.slice(0, limit) : stops };
-    });
-    return ok(groups);
+    return fail(400, 'vehicleId is required');
   }),
   route('POST', '/api/vehicle-stops/assign-shipment', ({ body }, db) => {
     const shipment = db.shipments.find((item) => item.id === body.shipmentId);

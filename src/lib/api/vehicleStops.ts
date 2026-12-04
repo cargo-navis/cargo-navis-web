@@ -7,7 +7,9 @@ import type {
   UpdateVehicleStopParams,
   VehicleStop,
   VehicleStopDocument,
-  VehicleStopGroup,
+  VehicleStopsOverview,
+  VehicleStopsPlan,
+  VehicleStopsPlanWindow,
 } from './vehicleStops.d';
 
 export type {
@@ -21,20 +23,27 @@ export type {
   VehicleStopCargoMetadata,
   VehicleStopCargoShipment,
   VehicleStopDocument,
-  VehicleStopGroup,
+  VehicleStopsOverview,
+  VehicleStopsPlan,
+  VehicleStopsPlanWindow,
 } from './vehicleStops.d';
 
 export async function getVehicleStop(id: string) {
   return backend.get<VehicleStop>(`/api/vehicle-stops/${id}`);
 }
 
-export async function getVehicleStopsByVehicle(limitPerVehicle?: number, groupBy = 'vehicle') {
-  const params = {};
+/** The vehicle stops list: per vehicle its timeline (`size` points, at most 10) and counts of the rest. */
+export async function getVehicleStopsOverview(size: number) {
+  return backend.get<VehicleStopsOverview[]>('/api/vehicle-stops/overview', { params: { size } });
+}
 
-  if (limitPerVehicle) params['limitPerVehicle'] = limitPerVehicle;
-  if (groupBy) params['groupBy'] = groupBy;
-
-  return backend.get<VehicleStopGroup[]>('/api/vehicle-stops', { params });
+/**
+ * Per vehicle the stops the assign page shows: with the shipment's days `from`–`to` ('YYYY-MM-DD') `before` ones
+ * before, every one within and `after` ones after; without days the last `before` finished and the next `after`
+ * unfinished ones (at most 10 each).
+ */
+export async function getVehicleStopsPlan(window: VehicleStopsPlanWindow) {
+  return backend.get<VehicleStopsPlan[]>('/api/vehicle-stops/plan', { params: window });
 }
 
 export async function getVehicleStops(params: GetVehicleStopsParams): Promise<PaginatedResponse<VehicleStop>> {
@@ -79,6 +88,14 @@ export async function deleteVehicleStop(id: string) {
 
 export async function notifyVehicleStopDriver(id: string) {
   return backend.post<VehicleStop>(`/api/vehicle-stops/${id}/notify-driver`);
+}
+
+/**
+ * „Potvrdi prošle utovare i istovare”: confirms every unfinished stop of the vehicle dated before today, without
+ * notifying the client or the driver.
+ */
+export async function confirmPastVehicleStops(vehicleId: string) {
+  return backend.post<{ confirmedCount: number }>('/api/vehicle-stops/confirm-past', { vehicleId });
 }
 
 export async function completeVehicleStop(id: string) {
