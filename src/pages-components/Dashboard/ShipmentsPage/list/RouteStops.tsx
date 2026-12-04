@@ -1,11 +1,11 @@
 /**
  * Loadings and unloadings in the quick look (lab /quick-look, variant „A · status”): the shipment's stops as a vertical
  * timeline by date. Date column (a date equal to the row above is left out) · marker on a line · „UTOVAR” / „ISTOVAR”,
- * place, cargos as T1 · T2 chips. The line and markers carry PROGRESS in the table's route track colours and rules
- * (routeData): green ✓ done, blue truck = vehicle on its way to the next stop, red clock = the next stop late
- * („Kasni 2 dana”, its date red), hollow grey ring = not started. Each segment takes the colour of the stop it leads
- * to. Orange / teal only on the „UTOVAR” / „ISTOVAR” word (grey once done): status colours never for kind, kind colours
- * never for status.
+ * place and under it the loading / unloading company, cargos as T1 · T2 chips. The line and markers carry PROGRESS in
+ * the table's route track colours and rules (routeData): green ✓ done, blue truck = vehicle on its way to the next
+ * stop, red clock = the next stop late („Kasni 2 dana”, its date red), hollow grey ring = not started. Each segment
+ * takes the colour of the stop it leads to. Orange / teal only on the „UTOVAR” / „ISTOVAR” word (grey once done):
+ * status colours never for kind, kind colours never for status.
  * Agency shipments (AgencyRouteStops, lab /quick-look „Nalog: Agencijski”): the same stops, but nobody reports — only
  * the dispatcher's hand marks (routeData buildAgencyRouteStops). Marked = green ✓ + green line up to it, grey
  * „UTOVARENO” / „ISTOVARENO”, „Označeno ručno”; date passed and not marked = amber ring, amber tint, „Rok prošao ·
@@ -45,6 +45,7 @@ import {
   buildVehicleRouteStops,
   type RouteStop,
   type RouteStopState,
+  stopCompanies,
   toTrackCargo,
 } from './routeData';
 
@@ -128,15 +129,25 @@ export function Segment({ to, kind }: { to: RouteStopState; kind: RouteStop['kin
   );
 }
 
-function StopPlace({ stop }: { stop: Pick<RouteStop, 'place' | 'done'> }) {
+/** Flag · postal code · place, and under it the loading / unloading company when the order names one. */
+function StopPlace({ stop }: { stop: Pick<RouteStop, 'place' | 'done' | 'kind' | 'cargos'> }) {
   const { place } = stop;
+  const companies = stopCompanies(stop);
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      {place?.countryCode && <CountryFlag code={place.countryCode} size="xs" />}
-      {place?.postalCode && <span className="shrink-0 text-muted-foreground tabular-nums">{place.postalCode}</span>}
-      <span className={cn('truncate font-medium', stop.done && 'text-muted-foreground')}>
-        {place?.placeName ?? '—'}
+    <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {place?.countryCode && <CountryFlag code={place.countryCode} size="xs" />}
+        {place?.postalCode && <span className="shrink-0 text-muted-foreground tabular-nums">{place.postalCode}</span>}
+        <span className={cn('truncate font-medium', stop.done && 'text-muted-foreground')}>
+          {place?.placeName ?? '—'}
+        </span>
       </span>
+      {companies.length > 0 && (
+        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <Icon className="shrink-0" icon="IconForklift" size="s" />
+          <span className="min-w-0">{companies.join(' · ')}</span>
+        </span>
+      )}
     </span>
   );
 }

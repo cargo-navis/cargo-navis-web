@@ -205,16 +205,21 @@ function StopDetails({
         </span>
       </span>
       {(companies.length > 0 || (street && !done)) && (
-        <span className="text-sm">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm">
           {companies.length > 0 && (
-            <span className={done ? 'text-muted-foreground' : 'font-medium'}>{companies.join(', ')}</span>
+            <Icon className={cn('shrink-0', done && 'text-muted-foreground')} icon="IconForklift" size="m" />
           )}
-          {street && !done && (
-            <span className="text-muted-foreground">
-              {companies.length > 0 && ' · '}
-              {street}
-            </span>
-          )}
+          <span className="min-w-0">
+            {companies.length > 0 && (
+              <span className={done ? 'text-muted-foreground' : 'font-medium'}>{companies.join(', ')}</span>
+            )}
+            {street && !done && (
+              <span className="text-muted-foreground">
+                {companies.length > 0 && ' · '}
+                {street}
+              </span>
+            )}
+          </span>
         </span>
       )}
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">

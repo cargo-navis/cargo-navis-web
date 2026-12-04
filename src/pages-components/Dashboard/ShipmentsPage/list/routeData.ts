@@ -22,6 +22,9 @@ export interface TrackCargo {
   to: Place | null;
   dueDate: string | null;
   status: LoadStatus;
+  /** The company loading / unloading it („Bosch Logistik GmbH”), when the order names one. */
+  fromCompany?: string | null;
+  toCompany?: string | null;
 }
 
 /** Same place = same country + postal code (the name can be spelled differently per cargo). */
@@ -50,6 +53,8 @@ export function toTrackCargo(cargo: Cargo, vehicleStops: VehicleStop[] = []): Tr
     to: place(cargo.unloadingAddress),
     dueDate: cargo.unloadingDueDate ?? plannedDate('unloadingCargos'),
     status: cargo.loadStatus ?? LoadStatus.NotYetLoaded,
+    fromCompany: cargo.loadingCompanyName?.trim() || null,
+    toCompany: cargo.unloadingCompanyName?.trim() || null,
   };
 }
 
@@ -103,6 +108,15 @@ export interface RouteStop {
   /** Days past the latest missed ready date when `late`, else 0. */
   daysLate: number;
 }
+
+/** The companies at a stop, in cargo order, each once (cargos of several orders can share a stop). */
+export const stopCompanies = (stop: Pick<RouteStop, 'kind' | 'cargos'>) => [
+  ...new Set(
+    stop.cargos
+      .map((cargo) => (stop.kind === 'loading' ? cargo.fromCompany : cargo.toCompany))
+      .filter((name): name is string => !!name)
+  ),
+];
 
 const dayOf = (date: string | null) => (date ? formatDateString(date, DateTimeFormat.IsoShort) : null);
 
