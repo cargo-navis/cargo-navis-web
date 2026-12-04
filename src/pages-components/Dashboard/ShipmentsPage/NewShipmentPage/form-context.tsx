@@ -193,11 +193,11 @@ export function Section({
   );
 }
 
-/** Small text button under a field („+ Novi klijent”). */
+/** Text button under a field („+ Novi klijent”), pushed right; sits in a row beside the field error. */
 export function FieldLink({ children, onClick }: { children: React.ReactNode; onClick(): void }) {
   return (
     <button
-      className="w-fit text-xs text-muted-foreground hover:text-foreground focus-visible:text-foreground"
+      className="ml-auto shrink-0 text-sm text-muted-foreground hover:text-foreground focus-visible:text-foreground"
       type="button"
       onClick={onClick}
     >
