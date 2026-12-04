@@ -13,6 +13,7 @@ import {
   buildVehicleRouteStops,
   type Place,
   routeState,
+  stopCompanies,
   toTrackCargo,
   type TrackCargo,
 } from './routeData';
@@ -202,6 +203,31 @@ describe('toTrackCargo', () => {
   it('keeps the cargo’s own dates when it has them', () => {
     const dated = { ...base, loadingReadyDate: '2026-11-28', unloadingDueDate: '2026-12-04' } as Cargo;
     expect(toTrackCargo(dated, stops)).toMatchObject({ readyDate: '2026-11-28', dueDate: '2026-12-04' });
+  });
+
+  it('carries the loading / unloading company, blank as none', () => {
+    const named = { ...base, loadingCompanyName: ' Bosch Logistik GmbH ', unloadingCompanyName: '  ' } as Cargo;
+    expect(toTrackCargo(named, stops)).toMatchObject({ fromCompany: 'Bosch Logistik GmbH', toCompany: null });
+  });
+});
+
+describe('stopCompanies', () => {
+  const named = (id: string, fromCompany: string | null, toCompany: string | null): TrackCargo => ({
+    ...cargo(id, HORSCHING, '2026-11-05', LONGVIC, '2026-11-08'),
+    fromCompany,
+    toCompany,
+  });
+
+  it('lists each company at the stop once, in cargo order, for the stop’s side', () => {
+    const cargos = [named('t1', 'Magna', 'Spar'), named('t2', 'Bosch', 'Spar'), named('t3', 'Magna', null)];
+    const [loading, unloading] = buildRouteStops(cargos, NOW);
+    expect(stopCompanies(loading)).toEqual(['Magna', 'Bosch']);
+    expect(stopCompanies(unloading)).toEqual(['Spar']);
+  });
+
+  it('is empty when no cargo names a company', () => {
+    const [loading] = buildRouteStops([cargo('t1', HORSCHING, '2026-11-05', LONGVIC, '2026-11-08')], NOW);
+    expect(stopCompanies(loading)).toEqual([]);
   });
 });
 

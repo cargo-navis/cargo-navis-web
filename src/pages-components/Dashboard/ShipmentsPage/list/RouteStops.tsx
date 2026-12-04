@@ -1,14 +1,14 @@
 /**
  * Loadings and unloadings in the quick look (lab /quick-look, variant „A · status”): the shipment's stops as a vertical
  * timeline by date. Date column (a date equal to the row above is left out) · marker on a line · „UTOVAR” / „ISTOVAR”,
- * place, cargos as T1 · T2 chips. The line and markers carry PROGRESS in the table's route track colours and rules
- * (routeData): green ✓ done, blue truck = vehicle on its way to the next stop, red clock = the next stop late
- * („Kasni 2 dana”, its date red), hollow grey ring = not started. Each segment takes the colour of the stop it leads
- * to. Orange / teal only on the „UTOVAR” / „ISTOVAR” word (grey once done): status colours never for kind, kind colours
- * never for status.
+ * place and under it the loading / unloading company, cargos as T1 · T2 chips. The line and markers carry PROGRESS in
+ * the table's route track colours and rules (routeData): green ✓ done, blue truck = vehicle on its way to the next
+ * stop, red clock = the next stop late („Kasni 2 dana”, its date red), hollow grey ring = not started. Each segment
+ * takes the colour of the stop it leads to. Orange / teal only on the „UTOVAR” / „ISTOVAR” word (grey once done):
+ * status colours never for kind, kind colours never for status.
  * Agency shipments (AgencyRouteStops, lab /quick-look „Nalog: Agencijski”): the same stops, but nobody reports — only
  * the dispatcher's hand marks (routeData buildAgencyRouteStops). Marked = green ✓ + green line up to it, grey
- * „UTOVARENO” / „ISTOVARENO”, „Označeno ručno”; date passed and not marked = amber ring, amber tint, „Rok prošao ·
+ * „UTOVARENO” / „ISTOVARENO”, undo in the „…” menu; date passed and not marked = amber ring, amber tint, „Rok prošao ·
  * označi status” and the mark button highlighted; otherwise a grey ring. No truck, no blue, no red „Kasni”, no
  * „Sljedeće”.
  */
@@ -31,7 +31,7 @@ import { formatDateShort, formatLate } from '@/lib/utils/date';
 import { pluralCount } from '@/lib/utils/plural';
 import { Icon, type IconType } from '@/ui';
 
-import { AGENCY_STATUS_LABEL } from '../shared/cargo';
+import { AGENCY_STATUS_LABEL, cargoChip } from '../shared/cargo';
 import { useSetCargoStatus } from '../shared/cargoStatus';
 import { STATUS_BAR, STATUS_TEXT } from '../shared/tones';
 import { ConfirmStopButton } from '../shared/vehicleStopConfirm';
@@ -45,6 +45,7 @@ import {
   buildVehicleRouteStops,
   type RouteStop,
   type RouteStopState,
+  stopCompanies,
   toTrackCargo,
 } from './routeData';
 
@@ -128,15 +129,45 @@ export function Segment({ to, kind }: { to: RouteStopState; kind: RouteStop['kin
   );
 }
 
-function StopPlace({ stop }: { stop: Pick<RouteStop, 'place' | 'done'> }) {
+/** Flag · postal code · place, and under it the loading / unloading company when the order names one. */
+function StopPlace({ stop }: { stop: Pick<RouteStop, 'place' | 'done' | 'kind' | 'cargos'> }) {
   const { place } = stop;
+  const companies = stopCompanies(stop);
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      {place?.countryCode && <CountryFlag code={place.countryCode} size="xs" />}
-      {place?.postalCode && <span className="shrink-0 text-muted-foreground tabular-nums">{place.postalCode}</span>}
-      <span className={cn('truncate font-medium', stop.done && 'text-muted-foreground')}>
-        {place?.placeName ?? '—'}
+    <span className="flex min-w-0 flex-col">
+      <span className="flex min-w-0 items-center gap-1.5">
+        {place?.countryCode && <CountryFlag code={place.countryCode} size="xs" />}
+        {place?.postalCode && <span className="shrink-0 text-muted-foreground tabular-nums">{place.postalCode}</span>}
+        <span className={cn('truncate font-medium', stop.done && 'text-muted-foreground')}>
+          {place?.placeName ?? '—'}
+        </span>
       </span>
+      {companies.length > 0 && (
+        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <Icon className="shrink-0" icon="IconForklift" size="s" />
+          <span className="min-w-0">{companies.join(' · ')}</span>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * The cargos a stop handles, in full („T1 · 0,9 t · 4 pal”). Left out when the order has a single cargo: every stop
+ * carries it and „Teret” above already says what it is.
+ */
+function CargoPills({ stop, cargos }: { stop: Pick<RouteStop, 'cargos' | 'done'>; cargos: Cargo[] }) {
+  if (cargos.length < 2) return null;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {stop.cargos.map((track) => {
+        const index = cargos.findIndex((cargo) => cargo.id === track.id);
+        return (
+          <Badge className={cn('tabular-nums', stop.done && 'opacity-70')} key={track.id} look="outline" size="sm">
+            {index < 0 ? '—' : cargoChip(cargos[index], index + 1)}
+          </Badge>
+        );
+      })}
     </span>
   );
 }
@@ -158,7 +189,6 @@ export function RouteStops({
     () => buildRouteStops(cargos.map((cargo) => toTrackCargo(cargo, vehicleStops))),
     [cargos, vehicleStops]
   );
-  const cargoNumber = React.useMemo(() => new Map(cargos.map((cargo, index) => [cargo.id, index + 1])), [cargos]);
   // The vehicle's next stop, shown on the first row (same kind) that carries one of its cargos. Rows here are per
   // loading / unloading of the cargos, the vehicle's stops can group them differently.
   const nextVehicleStop = React.useMemo(() => {
@@ -238,13 +268,7 @@ export function RouteStops({
                   )}
                 </span>
                 <StopPlace stop={stop} />
-                <span className="flex flex-wrap gap-1">
-                  {stop.cargos.map((cargo) => (
-                    <Badge className={cn(stop.done && 'opacity-70')} key={cargo.id} look="outline" size="sm">
-                      T{cargoNumber.get(cargo.id)}
-                    </Badge>
-                  ))}
-                </span>
+                <CargoPills cargos={cargos} stop={stop} />
                 {nextVehicleStop && stop.key === confirmKey && (
                   <span className="pt-1">
                     <ConfirmStopButton entry="quick_look" row={nextVehicleStop} size="xs" />
@@ -320,7 +344,7 @@ export function useAgencyRoute(shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicl
 }
 
 export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' | 'cargo' | 'vehicleStops'> }) {
-  const { stops, cargoNumber, mark, isPending, busyKey } = useAgencyRoute(shipment);
+  const { stops, mark, isPending, busyKey } = useAgencyRoute(shipment);
   if (!stops.length) return <span className="text-muted-foreground">—</span>;
 
   const loadings = stops.filter((stop) => stop.kind === 'loading').length;
@@ -387,33 +411,17 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                     </span>
                     {!stop.date && <span className="text-xs text-muted-foreground">Bez datuma</span>}
                     {overdue && <span className={cn('text-xs', STATUS_TEXT.warning)}>Rok prošao · označi status</span>}
-                  </span>
-                  <StopPlace stop={stop} />
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="flex flex-wrap gap-1">
-                      {stop.cargos.map((cargo) => (
-                        <Badge className={cn(marked && 'opacity-70')} key={cargo.id} look="outline" size="sm">
-                          T{cargoNumber.get(cargo.id)}
-                        </Badge>
-                      ))}
-                    </span>
-                    {/* The API keeps no who / when for a hand mark: say only that it was set by hand. */}
+                    {/* Undo hides in the row's menu, at the end of the kind line so it costs no height. */}
                     {marked && (
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <Icon icon="IconCheck" size="xs" /> Označeno ručno
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex items-center gap-1 pt-0.5">
-                    {marked ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger
+                          className="ml-auto"
                           disabled={isPending}
                           render={<Button aria-label="Više akcija" size="icon-xs" variant="ghost" />}
                         >
                           <Icon icon="IconDots" size="xs" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" className="w-60">
+                        <DropdownMenuContent align="end" className="w-60">
                           <DropdownMenuItem disabled={blocked} onClick={() => void mark(stop, true)}>
                             <Icon icon="IconArrowBackUp" size="s" /> {UNDO_LABEL[stop.kind]}
                           </DropdownMenuItem>
@@ -424,7 +432,12 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                           )}
                         </DropdownMenuContent>
                       </DropdownMenu>
-                    ) : (
+                    )}
+                  </span>
+                  <StopPlace stop={stop} />
+                  <CargoPills cargos={shipment.cargo} stop={stop} />
+                  {!marked && (
+                    <span className="pt-0.5">
                       <Button
                         className={cn(overdue && OVERDUE_BUTTON)}
                         disabled={isPending}
@@ -436,8 +449,8 @@ export function AgencyRouteStops({ shipment }: { shipment: Pick<Shipment, 'id' |
                         <Icon data-icon="inline-start" icon="IconCheck" size="xs" />
                         {MARK_LABEL[stop.kind]}
                       </Button>
-                    )}
-                  </span>
+                    </span>
+                  )}
                 </div>
               </div>
             </li>
