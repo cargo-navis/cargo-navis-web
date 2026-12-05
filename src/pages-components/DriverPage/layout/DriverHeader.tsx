@@ -7,7 +7,7 @@ export const DriverHeader: React.FC<{ driverName: string | undefined }> = ({ dri
     <header className="fixed inset-x-0 top-0 z-20 h-[52px] bg-muted">
       <div className="mx-auto flex h-full max-w-[480px] items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-2">
-          <img alt="" className="size-7" src="/logomark.png" />
+          <img alt="" className="size-7" src="/logomark.svg" />
           <span className="font-medium">Cargo Navis</span>
         </div>
         {driverName && <span className="truncate text-sm text-muted-foreground">{driverName}</span>}

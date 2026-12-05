@@ -80,7 +80,8 @@ function getShipmentDraftsUrl(draftId) {
 function dispatchNotification(title, message, targetUrl) {
   return self.registration.showNotification(title, {
     body: message,
-    icon: '/logomark.png',
+    // Same tile as the driver app and the installed app icon.
+    icon: '/android-chrome-192x192.png',
     data: { url: `${targetUrl}` },
   });
 }
