@@ -171,7 +171,7 @@ function TenantButton({ isActive }: { isActive: boolean }) {
       tooltip={tenant ? `${tenant.name} · Podaci tvrtke` : 'Podaci tvrtke'}
     >
       <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-white">
-        <img alt="" className="size-6" src="/logomark.png" />
+        <img alt="" className="h-auto w-[62%]" src="/logomark.svg" />
       </div>
       <div className="grid flex-1 text-left leading-tight">
         <span className="truncate font-heading text-base font-bold tracking-tight">Cargo Navis</span>
