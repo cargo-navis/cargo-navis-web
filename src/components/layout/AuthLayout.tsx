@@ -257,8 +257,11 @@ function TipRotator() {
 export function Logo({ inverted = false }: { inverted?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-white">
-        <img alt="" className="size-6" src="/logomark.png" />
+      {/* Cube = 62% of the tile on tiles up to 32px (brand kit). On light backgrounds the tile gets a border. */}
+      <div
+        className={`flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-white ${inverted ? '' : 'border border-border'}`}
+      >
+        <img alt="" className="h-auto w-[62%]" src="/logomark.svg" />
       </div>
       <span className={`font-heading text-base font-bold tracking-tight ${inverted ? 'text-primary-foreground' : ''}`}>
         Cargo Navis
