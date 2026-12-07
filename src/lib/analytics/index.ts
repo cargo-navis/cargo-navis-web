@@ -1,7 +1,8 @@
 /**
- * Product analytics (KAN-134): PostHog, EU Cloud, dashboard only (not the driver portal), identified users grouped by
- * company, no session replay. Off without NEXT_PUBLIC_POSTHOG_KEY (local, or any deploy without the key), so nothing
- * here may be required for the app to work: every call is a no-op until `syncAnalyticsUser` ran with a key.
+ * Product analytics: PostHog, EU Cloud, the dashboard and the driver portal (`app` on every event),
+ * identified users grouped by company (the driver portal reads it from /api/account), no session replay.
+ * Off without NEXT_PUBLIC_POSTHOG_KEY (local, or any deploy without the key), so nothing here may be required for the
+ * app to work: every call is a no-op until `syncAnalyticsUser` ran with a key.
  *
  * Privacy: never send what users typed or customer data (client names, addresses, phones, notes) — events carry kinds
  * and counts only, and autocapture masks element text and attributes. The privacy policy has to mention PostHog.
@@ -17,20 +18,64 @@ import { pageNameOf } from './pageNames';
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 
 let started = false;
+/** Who the events belong to now: a dispatcher and a driver can take turns in one tab (/driver after the dashboard). */
+let currentUserId: string | null = null;
+
+/** Which part of the app the user is in; registered on every event as `app`. */
+export type AnalyticsApp = 'dashboard' | 'driver';
 
 /**
- * From the dashboard shell once the user and tenant loaded. The first call starts PostHog already as this user (memory
+ * The driver portal's link (`/driver/{token}`) signs a driver in: keep the token out of every URL sent (page views,
+ * clicks, referrers).
+ */
+const DRIVER_LINK = /\/driver\/[^/?#\s]+/g;
+
+export function scrubDriverLink(properties: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(properties)) {
+    if (typeof value === 'string' && value.includes('/driver/')) {
+      properties[key] = value.replace(DRIVER_LINK, '/driver/[token]');
+    }
+  }
+}
+
+/**
+ * Registered on every event: environment, app, and for the driver portal whether it runs as the installed app (as
+ * DriverPage's isInstalledApp: standalone display, or iOS's navigator.standalone).
+ */
+function superProperties(app: AnalyticsApp) {
+  if (app !== 'driver') return { env: process.env.PROJECT_ENV, app };
+  const installedApp =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return { env: process.env.PROJECT_ENV, app, installed_app: installedApp };
+}
+
+/**
+ * From the dashboard shell once the user and tenant loaded, and from the driver portal once the driver's account
+ * loaded (its company comes with the account: drivers can't read /api/tenant). The first call starts PostHog already as this user (memory
  * persistence forgets the ID on every load, so bootstrap rather than identify) and sets the company in `loaded`, which
  * runs before the first pageview, so that pageview carries both. Later calls only refresh person and company
  * properties. Requests go through /cn-relay on our domain (next.config rewrites; ad blockers).
+ *
+ * The company events are grouped by: the dashboard's tenant, or the driver's from /api/account.
  */
-export function syncAnalyticsUser(user: User, tenant: Tenant | undefined) {
+type AnalyticsCompany = Pick<Tenant, 'id' | 'name'>;
+
+export function syncAnalyticsUser(user: User, tenant: AnalyticsCompany | undefined, app: AnalyticsApp) {
   if (!KEY || typeof window === 'undefined') return;
   if (started) {
+    if (user.id !== currentUserId) {
+      // Someone else in this tab: start over as them (reset also drops the registered properties).
+      posthog.reset();
+      posthog.identify(user.id);
+      currentUserId = user.id;
+    }
+    posthog.register(superProperties(app));
     tagUser(user, tenant);
     return;
   }
   started = true;
+  currentUserId = user.id;
   posthog.init(KEY, {
     api_host: '/cn-relay',
     ui_host: 'https://eu.posthog.com',
@@ -51,6 +96,10 @@ export function syncAnalyticsUser(user: User, tenant: Tenant | undefined) {
     // breakdowns in insights (pageNames.ts).
     before_send: (event) => {
       if (event) {
+        // No location from the IP (2026-12-07): for drivers it would log where they were at every action, and the
+        // privacy policy (5.3) doesn't list it. On every event, so nothing slips through before `loaded`.
+        event.properties.$geoip_disable = true;
+        scrubDriverLink(event.properties);
         const url = event.properties.$current_url;
         const name = pageNameOf(typeof url === 'string' ? url : window.location.href);
         if (name) event.properties.page_name = name;
@@ -58,21 +107,23 @@ export function syncAnalyticsUser(user: User, tenant: Tenant | undefined) {
       return event;
     },
     loaded: () => {
-      posthog.register({ env: process.env.PROJECT_ENV });
+      posthog.register(superProperties(app));
       tagUser(user, tenant);
     },
   });
 }
 
 /** Person properties of the signed-in user, and the company every event belongs to (group analytics). */
-function tagUser(user: User, tenant: Tenant | undefined) {
+function tagUser(user: User, tenant: AnalyticsCompany | undefined) {
   posthog.setPersonProperties({ email: user.email, name: user.fullName, positions: user.positions });
   if (tenant) posthog.group('company', tenant.id, { name: tenant.name });
 }
 
 /** On logout: the next person on this browser starts anonymous. */
 export function resetAnalytics() {
-  if (started) posthog.reset();
+  if (!started) return;
+  posthog.reset();
+  currentUserId = null;
 }
 
 /** Every product event (code name → its properties; kinds and counts only). PostHog names: EVENT_NAMES. */
@@ -136,7 +187,22 @@ export interface AnalyticsEvents {
   // Analytics (2026-11-27).
   'analytics view changed': { view: string };
   'analytics filter changed': { filter: 'period' | 'granularity' | 'client' | 'driver' | 'vehicle'; value?: string };
+  // Driver portal (2026-12-07). stop_kind: what the stop is (loading, unloading or both).
+  'driver tab opened': { tab: 'stops' | 'shipments' };
+  'driver stop opened': { stop_kind: DriverStopKind; next: boolean };
+  'driver stop confirmed': { stop_kind: DriverStopKind; undo: boolean };
+  'driver shipment opened': { entry: 'list' | 'notification' };
+  'driver document added': { file_count: number; added_count: number; too_big_count: number };
+  'driver document opened': Record<string, never>;
+  'driver document deleted': Record<string, never>;
+  'driver navigation opened': Record<string, never>;
+  'driver dispatcher called': Record<string, never>;
+  'driver push enabled': { permission: NotificationPermission };
+  'driver install tapped': { entry: 'gate' | 'card' };
+  'driver continued in browser': Record<string, never>;
 }
+
+export type DriverStopKind = 'loading' | 'unloading' | 'both';
 
 /**
  * The name each event has in PostHog (2026-11-27: „Action: …” in Croatian, readable next to the page names); events
@@ -187,6 +253,18 @@ const EVENT_NAMES: Record<keyof AnalyticsEvents, string> = {
   'entity document added': 'Action: Dokument dodan (vozilo / zaposlenik)',
   'analytics view changed': 'Action: Analitika · Kartica promijenjena',
   'analytics filter changed': 'Action: Analitika · Filter promijenjen',
+  'driver tab opened': 'Action: Vozač · Kartica otvorena',
+  'driver stop opened': 'Action: Vozač · Utovar / istovar otvoren',
+  'driver stop confirmed': 'Action: Vozač · Utovar / istovar potvrđen',
+  'driver shipment opened': 'Action: Vozač · Nalog otvoren',
+  'driver document added': 'Action: Vozač · Dokument dodan',
+  'driver document opened': 'Action: Vozač · Dokument otvoren',
+  'driver document deleted': 'Action: Vozač · Dokument obrisan',
+  'driver navigation opened': 'Action: Vozač · Navigacija otvorena',
+  'driver dispatcher called': 'Action: Vozač · Disponent nazvan',
+  'driver push enabled': 'Action: Vozač · Obavijesti uključene',
+  'driver install tapped': 'Action: Vozač · Instaliraj aplikaciju',
+  'driver continued in browser': 'Action: Vozač · Nastavak u pregledniku',
 };
 
 export function track<E extends keyof AnalyticsEvents>(

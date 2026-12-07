@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 
+import { track } from '@/lib/analytics';
 import type { DriverStop } from '@/lib/api/driver';
 import { cn } from '@/lib/utils';
 
 import { InfiniteListFooter, type InfinitePagination } from '../layout/InfiniteListFooter';
 import { DriverEmpty } from '../ui';
-import { getNextStopId } from '../utils';
+import { getNextStopId, getStopKind } from '../utils';
 import { StopCard, type StopTone } from './StopCard';
 import { StopDrawer } from './StopDrawer';
 
@@ -66,8 +67,9 @@ export const StopsTab: React.FC<StopsTabProps> = ({ stops, focusedStopId, pagina
     if (openDrawerStopIdRef.current === stopId) setIsDrawerOpen(false);
   }
 
-  function openStop(stopId: string) {
-    setDrawerStopId(stopId);
+  function openStop(stop: DriverStop) {
+    track('driver stop opened', { stop_kind: getStopKind(stop), next: stop.id === nextStopId });
+    setDrawerStopId(stop.id);
     setIsDrawerOpen(true);
   }
 
@@ -86,7 +88,7 @@ export const StopsTab: React.FC<StopsTabProps> = ({ stops, focusedStopId, pagina
                 isHighlighted={stop.id === highlightedStopId}
                 stop={stop}
                 tone={tone}
-                onOpen={() => openStop(stop.id)}
+                onOpen={() => openStop(stop)}
               />
             </div>
           </Fragment>

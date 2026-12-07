@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 import type { DriverStopDisponent } from '@/lib/api/driver.d';
 import { Icon } from '@/ui';
 
@@ -28,6 +29,7 @@ export const DisponentContact: React.FC<{ disponent: DriverStopDisponent | null 
           render={<a href={`tel:${phoneNumber.replaceAll(' ', '')}`} />}
           size="xl"
           variant="destructive"
+          onClick={() => track('driver dispatcher called')}
         >
           <Icon data-icon="inline-start" icon="IconPhone" size="m" />
           Nazovi {phoneNumber}

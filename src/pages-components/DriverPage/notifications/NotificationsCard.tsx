@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { track } from '@/lib/analytics';
 import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
 import { Icon } from '@/ui';
 
@@ -36,6 +37,7 @@ export const NotificationsCard: React.FC<NotificationsCardProps> = ({ status, on
     setIsEnabling(true);
     try {
       const permission = await onEnable();
+      track('driver push enabled', { permission });
       if (permission === 'granted') {
         showSuccessToast({
           title: 'Obavijesti su uključene',

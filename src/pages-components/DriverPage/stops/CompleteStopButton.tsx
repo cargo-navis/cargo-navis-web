@@ -1,6 +1,7 @@
 import type { AxiosError } from 'axios';
 
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 import type { DriverStop } from '@/lib/api/driver';
 import { useCompleteDriverStop, useDriverStops, useUncompleteDriverStop } from '@/lib/hooks/api/driver';
 import { closeToast, showErrorToast, showSuccessToast } from '@/lib/utils/toast';
@@ -9,6 +10,7 @@ import { Icon } from '@/ui';
 import {
   getNotYetLoadedCargos,
   getPendingLoadingStops,
+  getStopKind,
   getStopKindLabels,
   getStopShortName,
   getStopToastDescription,
@@ -46,6 +48,7 @@ export const CompleteStopButton: React.FC<CompleteStopButtonProps> = ({ stop, on
     if (confirmToastKey) closeToast(confirmToastKey);
     try {
       await uncompleteStop({ stopId: stop.id });
+      track('driver stop confirmed', { stop_kind: getStopKind(stop), undo: true });
       showSuccessToast({ title: 'Potvrda poništena', description: getStopToastDescription(stop) });
     } catch (error) {
       if (getErrorCode(error) === 'CARGO_STATUS_CHANGED_BY_LATER_STOP') {
@@ -71,6 +74,7 @@ export const CompleteStopButton: React.FC<CompleteStopButtonProps> = ({ stop, on
       return;
     }
 
+    track('driver stop confirmed', { stop_kind: getStopKind(stop), undo: false });
     onCompleted?.();
     const confirmToastKey = showSuccessToast({
       title: labels.confirmed,

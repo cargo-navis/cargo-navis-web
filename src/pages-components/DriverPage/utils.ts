@@ -2,6 +2,7 @@ import 'dayjs/locale/hr';
 
 import dayjs, { type Dayjs } from 'dayjs';
 
+import type { DriverStopKind } from '@/lib/analytics';
 import type {
   DriverCargoShipment,
   DriverShipmentSummary,
@@ -55,6 +56,14 @@ export function getStopWhen(stop: Pick<DriverStop, 'date' | 'completedAt'>, now:
   if (day.isSame(now, 'day')) return { primary: 'Danas', secondary: null, isLate: false };
   if (day.isSame(now.add(1, 'day'), 'day')) return { primary: 'Sutra', secondary: null, isLate: false };
   return { primary: formatDay(day, now), secondary: null, isLate: false };
+}
+
+/** What happens at the stop, for analytics: loading, unloading or both. */
+export function getStopKind(stop: DriverStop): DriverStopKind {
+  const hasLoading = stop.loadingCargos.length > 0;
+  const hasUnloading = stop.unloadingCargos.length > 0;
+  if (hasLoading && hasUnloading) return 'both';
+  return hasUnloading ? 'unloading' : 'loading';
 }
 
 export function getStopKindLabels(stop: DriverStop): { title: string; action: string; confirmed: string } {

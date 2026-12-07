@@ -11,6 +11,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
+import { track } from '@/lib/analytics';
 import { type DriverStop, type DriverStopDocument, getDriverStopFileUrl } from '@/lib/api/driver';
 import { useDeleteDriverStopFile, useDriverAccount, useUploadDriverStopFile } from '@/lib/hooks/api/driver';
 import { formatDate } from '@/lib/utils/date';
@@ -67,6 +68,7 @@ export const StopDocuments: React.FC<StopDocumentsProps> = ({ stop, isReadOnly =
     }
 
     setUploadProgress(null);
+    track('driver document added', { file_count: list.length, added_count: successCount, too_big_count: skippedCount });
 
     if (skippedCount > 0) {
       showErrorToast({ title: `${pluralCount(skippedCount, SKIPPED)} (maks. ${FILE_SIZE_LIMIT_IN_MB} MB)` });
@@ -85,6 +87,7 @@ export const StopDocuments: React.FC<StopDocumentsProps> = ({ stop, isReadOnly =
   }
 
   async function handlePreview(document: DriverStopDocument) {
+    track('driver document opened');
     // Open the tab synchronously, inside the tap; iOS Safari blocks window.open after an await.
     const previewWindow = window.open('', '_blank');
     if (previewWindow) previewWindow.opener = null;
@@ -108,7 +111,10 @@ export const StopDocuments: React.FC<StopDocumentsProps> = ({ stop, isReadOnly =
     deleteFile(
       { stopId: stop.id, documentId: documentToDelete.id },
       {
-        onSuccess: () => setIsDeleteDrawerOpen(false),
+        onSuccess: () => {
+          track('driver document deleted');
+          setIsDeleteDrawerOpen(false);
+        },
         onError: (error) => {
           const isForbidden = (error as AxiosError).response?.status === 403;
           showErrorToast({

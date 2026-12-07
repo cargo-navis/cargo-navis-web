@@ -1,7 +1,7 @@
 /**
- * A readable Croatian name for every dashboard page (KAN-134, 2026-11-27): sent as `page_name` on every event (page
+ * A readable Croatian name for every dashboard page and the driver portal (KAN-134, 2026-11-27): sent as `page_name` on every event (page
  * views, actions, clicks), so PostHog insights can break down by „Nalozi” instead of `/dashboard/shipments`, and every
- * shipment counts as one „Nalog” instead of one URL per id. Keep in step with src/pages/dashboard (a missing route
+ * shipment counts as one „Nalog” instead of one URL per id. Keep in step with src/pages/dashboard and src/pages/driver (a missing route
  * sends no name; the URL still is).
  */
 
@@ -38,6 +38,10 @@ const PAGES: [pattern: string, name: string][] = [
   ['/dashboard/search', 'Pretraga'],
   ['/dashboard/settings/account', 'Postavke · Moj račun'],
   ['/dashboard/settings/company', 'Postavke · Tvrtka'],
+  // Driver portal: one page (the tabs aren't routes; „Vozač · Kartica otvorena” says which one). `/driver/[token]` is
+  // the link a driver gets, `/driver` the installed app.
+  ['/driver', 'Vozač'],
+  ['/driver/[token]', 'Vozač'],
 ];
 
 const segments = (path: string) => path.split('/').filter(Boolean);
