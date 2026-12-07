@@ -133,7 +133,7 @@ export interface AnalyticsEvents {
   'shipment deleted': Record<string, never>;
   'draft uploaded': { entry: 'header' | 'sidebar' | 'search' | 'dropzone'; file_count: number };
   'vehicle assigned': { entry: 'page' | 'quick' };
-  'drivers notified': { entry: 'detail' | 'quick_look' | 'row_menu' | 'assign'; again: boolean };
+  'drivers notified': { entry: 'detail' | 'quick_look' | 'row_menu' | 'assign' | 'saved'; again: boolean };
   'stop confirmed': { entry: 'detail' | 'quick_look' | 'route'; undo: boolean };
   'past stops confirmed': { stop_count: number };
   'agency status set': { status: string };
