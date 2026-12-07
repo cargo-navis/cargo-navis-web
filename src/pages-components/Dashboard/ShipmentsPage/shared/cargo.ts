@@ -8,13 +8,6 @@ import { formatNumber } from './format';
 /** Cargo with custom dimensions (Cargo.metadata type "nonstandard"); otherwise pallets. */
 export const isCustomCargo = (cargo: Cargo) => cargo.metadata?.type === 'nonstandard';
 
-/** Over the usual road limits (EU: 2,55 m wide, ~3 m of cargo height on a trailer, 13,6 m long). */
-export function isOversize(cargo: Cargo) {
-  if (!isCustomCargo(cargo)) return false;
-  const { width = 0, height = 0, length = 0 } = cargo.metadata ?? {};
-  return width > 2.55 || height > 3 || length > 13.6;
-}
-
 const PALLET_LABEL: Record<PalleteType, string> = {
   [PalleteType.Small]: 'mala paleta 80×60',
   [PalleteType.Euro]: 'EUR paleta 120×80',

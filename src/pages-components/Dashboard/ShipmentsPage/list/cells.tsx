@@ -12,16 +12,9 @@ import { fileDisplayName } from '@/lib/utils/file';
 import { Icon } from '@/ui';
 
 import { shipmentHref } from '../shared/actions';
-import {
-  cargoContentsLabel,
-  cargoDimensions,
-  cargoTotals,
-  isCustomCargo,
-  isOversize,
-  palletLabel,
-} from '../shared/cargo';
+import { cargoContentsLabel, cargoDimensions, cargoTotals, isCustomCargo, palletLabel } from '../shared/cargo';
 import { formatEuro, formatNumber, getMargin } from '../shared/format';
-import { MARGIN_PILL, STATUS_TEXT } from '../shared/tones';
+import { MARGIN_PILL } from '../shared/tones';
 
 /**
  * „Nalog” (lab /nalog B + /tables): client a bit larger (15px), below it the number, violet „Agencijski” + 💼, 📎 count
@@ -205,25 +198,17 @@ function NoteLine({ label, note }: { label: string; note: string }) {
 
 /**
  * „Teret” (lab /tables cargo-cell.tsx, picked B2): LDM on top (EU groupage convention), weight in tonnes + contents
- * below; ⚠ when a piece is oversize; hover lists every cargo.
+ * below; hover lists every cargo.
  */
 export function CargoCell({ shipment }: { shipment: Shipment }) {
   const { cargo } = shipment;
   if (!cargo.length) return <span className="text-muted-foreground">—</span>;
   const totals = cargoTotals(cargo);
-  const oversize = cargo.some(isOversize);
 
   return (
     <Tooltip>
       <TooltipTrigger render={<div className="flex cursor-default flex-col tabular-nums" />}>
-        <span className="flex items-center gap-1.5 font-medium">
-          {totals.ldm ? `${formatNumber(totals.ldm)} LDM` : '— LDM'}
-          {oversize && (
-            <span aria-label="Izvanredne dimenzije" className={STATUS_TEXT.oversize}>
-              <Icon className="size-3.5! [&_svg]:size-full!" icon="IconAlertTriangle" size="xs" />
-            </span>
-          )}
-        </span>
+        <span className="font-medium">{totals.ldm ? `${formatNumber(totals.ldm)} LDM` : '— LDM'}</span>
         <span className="truncate text-xs text-muted-foreground">
           {formatNumber(totals.weightKg / 1000)} t · {cargoContentsLabel(cargo)}
         </span>
@@ -237,10 +222,7 @@ export function CargoCell({ shipment }: { shipment: Shipment }) {
             isCustomCargo(item) ? (
               <span className="flex justify-between gap-3" key={item.id}>
                 <span className="truncate opacity-80">{item.description || 'Izvanredni teret'}</span>
-                <span className="flex shrink-0 items-center gap-1">
-                  {isOversize(item) && <Icon className="text-orange-400" icon="IconAlertTriangle" size="xs" />}
-                  {cargoDimensions(item) ?? '—'}
-                </span>
+                <span className="shrink-0">{cargoDimensions(item) ?? '—'}</span>
               </span>
             ) : (
               <span className="flex justify-between gap-3" key={item.id}>
@@ -248,7 +230,6 @@ export function CargoCell({ shipment }: { shipment: Shipment }) {
               </span>
             )
           )}
-          {oversize && <span className="mt-1 text-orange-300">Izvanredne dimenzije: potrebna dozvola / pratnja.</span>}
         </div>
       </TooltipContent>
     </Tooltip>

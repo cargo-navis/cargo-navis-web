@@ -11,7 +11,6 @@ import {
   cargoState,
   cargoTotals,
   isCustomCargo,
-  isOversize,
   isPast,
   palletLabel,
 } from './cargo';
@@ -37,25 +36,11 @@ const custom = (
     ...overrides,
   }) as unknown as Cargo;
 
-describe('isCustomCargo / isOversize', () => {
+describe('isCustomCargo', () => {
   it('custom = nonstandard', () => {
     expect(isCustomCargo(custom())).toBe(true);
     expect(isCustomCargo(pallets(1))).toBe(false);
     expect(isCustomCargo({ id: 'x' } as Cargo)).toBe(false);
-  });
-
-  it.each([
-    [{ width: 2.55, height: 3, length: 13.6 }, false],
-    [{ width: 2.56 }, true],
-    [{ height: 3.01 }, true],
-    [{ length: 13.61 }, true],
-    [{}, false],
-  ])('oversize %j → %s', (dimensions, expected) => {
-    expect(isOversize(custom(dimensions))).toBe(expected);
-  });
-
-  it('pallets are never oversize', () => {
-    expect(isOversize({ ...pallets(1), metadata: { ...pallets(1).metadata, width: 5 } })).toBe(false);
   });
 });
 

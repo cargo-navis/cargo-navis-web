@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import { formatDateShort } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
-import { CARGO_STATUS_LABEL, cargoQuantity, cargoState, isOversize } from '../shared/cargo';
+import { CARGO_STATUS_LABEL, cargoQuantity, cargoState } from '../shared/cargo';
 import { AgencyStatusBadge, AgencyStatusMenu } from '../shared/cargoStatus';
 import { formatKg, formatNumber } from '../shared/format';
 
@@ -96,14 +96,7 @@ export function CargoCards({ shipment }: { shipment: Shipment }) {
         <section className="rounded-xl border bg-card" key={cargo.id}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3">
             <h3 className="font-heading text-base font-bold tracking-tight">Teret {index + 1}</h3>
-            <span className="flex items-center gap-1.5 text-sm">
-              {cargoQuantity(cargo)}
-              {isOversize(cargo) && (
-                <Badge size="sm" tone="warning">
-                  <Icon icon="IconAlertTriangle" size="xs" /> Izvanredne dimenzije
-                </Badge>
-              )}
-            </span>
+            <span className="text-sm">{cargoQuantity(cargo)}</span>
             <span className="text-sm text-muted-foreground tabular-nums">
               {cargo.ldm ? `${formatNumber(cargo.ldm, 2)} LDM` : '— LDM'} ·{' '}
               {cargo.weight ? formatKg(cargo.weight) : '— kg'}
