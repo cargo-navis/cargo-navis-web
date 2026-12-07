@@ -172,7 +172,7 @@ export const DriverPage = () => {
       <div className="min-h-dvh bg-muted text-foreground">
         {/* Padding keeps content clear of the fixed header (top) and tab bar (bottom). */}
         <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pt-[52px] pb-[calc(76px+env(safe-area-inset-bottom))]">
-          <DriverHeader driverName={account && getShortName(account)} />
+          <DriverHeader driverFullName={account?.fullName} driverName={account && getShortName(account)} />
           {renderContent()}
         </div>
       </div>

@@ -35,6 +35,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { resetAnalytics, track } from '@/lib/analytics';
 import { logout } from '@/lib/api';
 import { useCurrentTenant, useCurrentUser } from '@/lib/hooks';
+import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { accessTokenStore } from '@/lib/services/accessTokenStore';
 import { initials } from '@/lib/utils/initials';
 import { clearServiceWorkerOnLogout, unsubscribePushOnLogout } from '@/lib/utils/session';
@@ -198,7 +199,7 @@ async function handleLogout() {
   window.location.pathname = '/login';
 }
 
-/** Footer: who is signed in; menu = email, „Moj račun”, „Izgled”, „Odjava” (no confirm, DECISIONS §2). */
+/** Footer: who is signed in; menu = email, „Moj račun”, „Politika privatnosti”, „Izgled”, „Odjava” (no confirm, DECISIONS §2). */
 function UserMenu() {
   const { data: user } = useCurrentUser();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
@@ -225,6 +226,10 @@ function UserMenu() {
           <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
           <DropdownMenuItem render={<Link href={SETTINGS_ACCOUNT_HREF} />}>
             <Icon icon="IconUser" size="s" /> Moj račun
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<a href={PRIVACY_POLICY_URL} rel="noopener" target="_blank" />}>
+            <Icon icon="IconShieldLock" size="s" /> Politika privatnosti
+            <Icon className="ml-auto" icon="IconArrowUpRight" size="s" />
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
