@@ -2,9 +2,11 @@ import NextHead from 'next/head';
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 
+import { track } from '@/lib/analytics';
 import { useDriverAccount, useDriverShipments, useDriverStops, useRefreshDriverStops } from '@/lib/hooks/api/driver';
 
 import { getDriverPageState } from './getDriverPageState';
+import { useDriverAnalytics } from './hooks/useDriverAnalytics';
 import { useDriverSession } from './hooks/useDriverSession';
 import { InstallGate } from './install/InstallGate';
 import { isIos } from './install/installHint';
@@ -36,6 +38,8 @@ export const DriverPage = () => {
   const { status, retry } = useDriverSession(linkToken);
   const isSessionReady = status === 'ready';
   const { data: account, error: accountError } = useDriverAccount({ enabled: isSessionReady });
+  // Before any effect that tracks, so PostHog is started by then.
+  useDriverAnalytics(account);
   const stopsQuery = useDriverStops({ enabled: isSessionReady });
   const { data: stops, error: stopsError, refetch: refetchStops } = stopsQuery;
   // Loaded with the route, so the shipments („Nalozi”) tab is ready when the driver switches to it.
@@ -54,6 +58,17 @@ export const DriverPage = () => {
     if (linkedShipmentId) showShipment(linkedShipmentId);
   }, [linkedShipmentId]);
 
+  // Counted once the account loaded (analytics starts with it), not when the link is read.
+  const hasAccount = !!account;
+  useEffect(() => {
+    if (linkedShipmentId && hasAccount) track('driver shipment opened', { entry: 'notification' });
+  }, [linkedShipmentId, hasAccount]);
+
+  function changeTab(tab: DriverTab) {
+    if (tab !== activeTab) track('driver tab opened', { tab });
+    setActiveTab(tab);
+  }
+
   const pushNotifications = useDriverPushNotifications({ enabled: isSessionReady });
 
   // The app is open while a push arrives or its notification is tapped; reload what shows stops once there's a session.
@@ -63,6 +78,7 @@ export const DriverPage = () => {
     },
     onOpenShipment: (shipmentId) => {
       if (isSessionReady) void refreshStops();
+      track('driver shipment opened', { entry: 'notification' });
       showShipment(shipmentId);
     },
   });
@@ -92,8 +108,14 @@ export const DriverPage = () => {
       return (
         <InstallGate
           platform={installPrompt.platform}
-          onContinueInBrowser={installPrompt.continueInBrowser}
-          onInstall={() => void installPrompt.install()}
+          onContinueInBrowser={() => {
+            track('driver continued in browser');
+            installPrompt.continueInBrowser();
+          }}
+          onInstall={() => {
+            track('driver install tapped', { entry: 'gate' });
+            void installPrompt.install();
+          }}
         />
       );
     }
@@ -101,7 +123,13 @@ export const DriverPage = () => {
     return (
       <>
         {installPrompt.mode === 'card' && (
-          <InstallHintCard platform={installPrompt.platform} onInstall={() => void installPrompt.install()} />
+          <InstallHintCard
+            platform={installPrompt.platform}
+            onInstall={() => {
+              track('driver install tapped', { entry: 'card' });
+              void installPrompt.install();
+            }}
+          />
         )}
         {activeTab === 'stops' && (
           <NotificationsCard status={pushNotifications.status} onEnable={pushNotifications.enable} />
@@ -114,11 +142,14 @@ export const DriverPage = () => {
             openShipmentId={openShipmentId}
             pagination={shipmentsQuery}
             shipments={shipmentsQuery.data}
-            onOpenShipmentChange={setOpenShipmentId}
+            onOpenShipmentChange={(shipmentId) => {
+              if (shipmentId) track('driver shipment opened', { entry: 'list' });
+              setOpenShipmentId(shipmentId);
+            }}
             onRetry={() => void shipmentsQuery.refetch()}
           />
         )}
-        <DriverTabs activeTab={activeTab} onChange={setActiveTab} />
+        <DriverTabs activeTab={activeTab} onChange={changeTab} />
       </>
     );
   }

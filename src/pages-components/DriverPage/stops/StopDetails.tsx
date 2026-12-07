@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import type { StopKind } from '@/components/shared/stop-kind';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { track } from '@/lib/analytics';
 import type { DriverStop, DriverStopCargo } from '@/lib/api/driver';
 import { cn } from '@/lib/utils';
 import { getCargoLabel } from '@/lib/utils/cargo';
@@ -55,6 +56,7 @@ const AddressRow: React.FC<{ stop: DriverStop }> = ({ stop }) => {
           render={<a href={navigationUrl} rel="noopener noreferrer" target="_blank" title="Navigacija" />}
           size="icon-xl"
           variant="outline"
+          onClick={() => track('driver navigation opened')}
         >
           <Icon icon="IconMap2" size="m" />
         </Button>

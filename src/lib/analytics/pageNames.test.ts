@@ -23,6 +23,12 @@ describe('pageNameOf', () => {
     expect(pageNameOf('/dashboard/shipments?tab=drafts')).toBe('Nalozi u pripremi');
   });
 
+  it('the driver portal, from its link or as the installed app', () => {
+    expect(pageNameOf('/driver/1d4c7f0e-link-token')).toBe('Vozač');
+    expect(pageNameOf('/driver/[token]?vehicleStopId=s1')).toBe('Vozač');
+    expect(pageNameOf('/driver?shipmentId=s1')).toBe('Vozač');
+  });
+
   it('unknown pages get no name', () => {
     expect(pageNameOf('/dashboard/unknown')).toBeUndefined();
     expect(pageNameOf('/login')).toBeUndefined();

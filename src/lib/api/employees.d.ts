@@ -28,6 +28,7 @@ export interface Employee {
   driverTachographCardExpiryDate?: string;
   messageChannel?: MessageChannelEnum | null;
   hasSetPassword: boolean;
+  tenant?: { id: string; name: string };
   deleted: boolean;
   documents?: {
     id: string;

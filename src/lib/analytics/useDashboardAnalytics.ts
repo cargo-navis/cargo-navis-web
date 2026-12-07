@@ -11,6 +11,6 @@ export function useDashboardAnalytics() {
 
   React.useEffect(() => {
     // Wait for the tenant to settle (not necessarily load: a failed tenant fetch still starts analytics, companyless).
-    if (user && !tenantPending) syncAnalyticsUser(user, tenant);
+    if (user && !tenantPending) syncAnalyticsUser(user, tenant, 'dashboard');
   }, [user, tenant, tenantPending]);
 }
