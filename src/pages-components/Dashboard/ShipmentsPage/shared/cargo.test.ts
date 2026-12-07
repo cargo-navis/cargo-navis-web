@@ -10,6 +10,7 @@ import {
   cargoQuantity,
   cargoState,
   cargoTotals,
+  isCargoBlank,
   isCustomCargo,
   isPast,
   palletLabel,
@@ -56,9 +57,11 @@ describe('cargo labels', () => {
     expect(palletLabel(pallets(1, type))).toBe(label);
   });
 
-  it('dimensions in Croatian numbers, dash for a missing one', () => {
+  it('dimensions in Croatian numbers; only the known ones, named, when some are missing', () => {
     expect(cargoDimensions(custom({ length: 4, width: 2.5, height: 3.2 }))).toBe('4 × 2,5 × 3,2 m');
-    expect(cargoDimensions(custom({ length: 13.555, width: 2.55 }))).toBe('13,56 × 2,55 × — m');
+    expect(cargoDimensions(custom({ length: 13.555, width: 2.55 }))).toBe('dužina 13,56 m · širina 2,55 m');
+    expect(cargoDimensions(custom({ length: 250 }))).toBe('dužina 250 m');
+    expect(cargoDimensions(custom({ height: 3 }))).toBe('visina 3 m');
     expect(cargoDimensions(custom())).toBeNull();
     expect(cargoDimensions(custom({ length: 0, width: 0, height: 0 }))).toBeNull();
   });
@@ -68,6 +71,20 @@ describe('cargo labels', () => {
     expect(cargoQuantity(pallets(undefined))).toBe('0 × EUR paleta 120×80');
     expect(cargoQuantity(custom({ length: 4, width: 2.5, height: 3.2 }))).toBe('4 × 2,5 × 3,2 m');
     expect(cargoQuantity(custom())).toBe('Izvanredni teret');
+  });
+});
+
+describe('isCargoBlank', () => {
+  it.each([
+    ['0 pallets, nothing else', pallets(0, 'euro', { ldm: 0, weight: 0 }), true],
+    ['no pallet amount, nothing else', pallets(undefined, 'euro', { ldm: 0, weight: 0 }), true],
+    ['a piece without dimensions, nothing else', custom({}, { ldm: 0, weight: 0 }), true],
+    ['pallets, no LDM or weight', pallets(7, 'euro', { ldm: 0, weight: 0 }), false],
+    ['a piece with a length only', custom({ length: 2 }, { ldm: 0, weight: 0 }), false],
+    ['0 pallets with a weight', pallets(0, 'euro', { ldm: 0, weight: 500 }), false],
+    ['0 pallets with LDM', pallets(0, 'euro', { ldm: 1.2, weight: 0 }), false],
+  ])('%s → %s', (_, cargo, expected) => {
+    expect(isCargoBlank(cargo)).toBe(expected);
   });
 });
 

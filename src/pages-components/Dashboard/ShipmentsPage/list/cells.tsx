@@ -12,8 +12,15 @@ import { fileDisplayName } from '@/lib/utils/file';
 import { Icon } from '@/ui';
 
 import { shipmentHref } from '../shared/actions';
-import { cargoContentsLabel, cargoDimensions, cargoTotals, isCustomCargo, palletLabel } from '../shared/cargo';
-import { formatEuro, formatNumber, getMargin } from '../shared/format';
+import {
+  cargoContentsLabel,
+  cargoDimensions,
+  cargoTotals,
+  isCargoBlank,
+  isCustomCargo,
+  palletLabel,
+} from '../shared/cargo';
+import { formatEuro, formatKg, formatNumber, getMargin } from '../shared/format';
 import { MARGIN_PILL } from '../shared/tones';
 
 /**
@@ -198,25 +205,35 @@ function NoteLine({ label, note }: { label: string; note: string }) {
 
 /**
  * „Teret” (lab /tables cargo-cell.tsx, picked B2): LDM on top (EU groupage convention), weight in tonnes + contents
- * below; hover lists every cargo.
+ * below; hover lists every cargo. A missing LDM or weight is left out, not dashed: the next one moves up. Nothing
+ * entered at all (isCargoBlank) shows just „—”, as no cargo does, to be noticed.
  */
 export function CargoCell({ shipment }: { shipment: Shipment }) {
   const { cargo } = shipment;
-  if (!cargo.length) return <span className="text-muted-foreground">—</span>;
+  if (cargo.every(isCargoBlank)) return <span className="text-muted-foreground">—</span>;
   const totals = cargoTotals(cargo);
+  const [headline, ...details] = [
+    totals.ldm ? `${formatNumber(totals.ldm)} LDM` : null,
+    totals.weightKg ? `${formatNumber(totals.weightKg / 1000)} t` : null,
+    cargoContentsLabel(cargo),
+  ].filter(Boolean);
 
   return (
     <Tooltip>
       <TooltipTrigger render={<div className="flex cursor-default flex-col tabular-nums" />}>
-        <span className="font-medium">{totals.ldm ? `${formatNumber(totals.ldm)} LDM` : '— LDM'}</span>
-        <span className="truncate text-xs text-muted-foreground">
-          {formatNumber(totals.weightKg / 1000)} t · {cargoContentsLabel(cargo)}
-        </span>
+        <span className="font-medium">{headline}</span>
+        {details.length > 0 && <span className="truncate text-xs text-muted-foreground">{details.join(' · ')}</span>}
       </TooltipTrigger>
       <TooltipContent className="w-72 p-3" side="left">
         <div className="flex flex-col gap-1.5 text-xs tabular-nums">
           <span className="font-medium">
-            Teret · {formatNumber(totals.ldm)} LDM · {totals.weightKg.toLocaleString('hr-HR')} kg
+            {[
+              'Teret',
+              totals.ldm ? `${formatNumber(totals.ldm)} LDM` : null,
+              totals.weightKg ? formatKg(totals.weightKg) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
           {cargo.map((item) =>
             isCustomCargo(item) ? (

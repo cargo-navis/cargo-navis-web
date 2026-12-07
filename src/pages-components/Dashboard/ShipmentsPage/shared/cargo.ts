@@ -19,11 +19,33 @@ const PALLET_LABEL: Record<PalleteType, string> = {
 /** „EUR paleta 120×80” */
 export const palletLabel = (cargo: Cargo) => PALLET_LABEL[cargo.metadata?.palleteType as PalleteType] ?? 'paleta';
 
-/** „4 × 2,5 × 3,2 m”, or null without dimensions. */
+/**
+ * „4 × 2,5 × 3,2 m” (length × width × height) when all three are known; otherwise only the known ones, named:
+ * „dužina 4 m”, „dužina 4 m · širina 2,5 m”. Null without dimensions.
+ */
 export function cargoDimensions(cargo: Cargo) {
   const { length, width, height } = cargo.metadata ?? {};
-  if (!length && !width && !height) return null;
-  return `${[length, width, height].map((value) => (value ? formatNumber(value, 2) : '—')).join(' × ')} m`;
+  if (length && width && height)
+    return `${[length, width, height].map((value) => formatNumber(value, 2)).join(' × ')} m`;
+  const label = (
+    [
+      ['dužina', length],
+      ['širina', width],
+      ['visina', height],
+    ] as const
+  )
+    .flatMap(([name, value]) => (value ? [`${name} ${formatNumber(value, 2)} m`] : []))
+    .join(' · ');
+  return label || null;
+}
+
+/**
+ * Nothing entered: no LDM, no weight and no amount (0 pallets, or a piece without dimensions). Shown as just „—” so
+ * the dispatcher notices it, where a single missing value is quietly left out.
+ */
+export function isCargoBlank(cargo: Cargo) {
+  if (cargo.ldm || cargo.weight) return false;
+  return isCustomCargo(cargo) ? !cargoDimensions(cargo) : !cargo.metadata?.palleteAmount;
 }
 
 /** What one cargo is: „14 × EUR paleta 120×80”, „4 × 2,5 × 3,2 m” or „Izvanredni teret”. */
