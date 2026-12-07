@@ -21,7 +21,6 @@ import { useDriverPushNotifications } from './notifications/useDriverPushNotific
 import { useServiceWorkerMessages } from './notifications/useServiceWorkerMessages';
 import { ShipmentsTab } from './shipments/ShipmentsTab';
 import { StopsTab } from './stops/StopsTab';
-import { getShortName } from './utils';
 
 function getQueryValue(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -172,7 +171,7 @@ export const DriverPage = () => {
       <div className="min-h-dvh bg-muted text-foreground">
         {/* Padding keeps content clear of the fixed header (top) and tab bar (bottom). */}
         <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col pt-[52px] pb-[calc(76px+env(safe-area-inset-bottom))]">
-          <DriverHeader driverName={account && getShortName(account)} />
+          <DriverHeader account={account} />
           {renderContent()}
         </div>
       </div>

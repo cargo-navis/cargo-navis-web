@@ -565,10 +565,9 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<'div'> & {
   showIcon?: boolean;
 }) {
-  // Random width between 50 to 90%.
-  const [width] = React.useState(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`;
-  });
+  // A fixed width: a random one (shadcn's default) differs between the server and the browser render and breaks
+  // hydration (the user menu is always a skeleton on the server).
+  const width = '70%';
 
   return (
     <div

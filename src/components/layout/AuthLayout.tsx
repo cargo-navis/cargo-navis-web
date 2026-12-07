@@ -2,6 +2,7 @@ import { useOs } from '@mantine/hooks';
 import * as React from 'react';
 
 import { PageTitle } from '@/components/PageTitle';
+import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { Icon, type IconType } from '@/ui';
 
 /** How long leaving takes: the fades, then the white side growing over the brand panel (lab /login, 2026-11-24). */
@@ -56,6 +57,14 @@ export function AuthLayout({
             <Logo />
           </div>
           {children}
+          <a
+            className="mt-8 block text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            href={PRIVACY_POLICY_URL}
+            rel="noopener"
+            target="_blank"
+          >
+            Politika privatnosti
+          </a>
         </div>
       </div>
     </main>
