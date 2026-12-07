@@ -1,23 +1,21 @@
+import { Logo } from '@/components/layout/AuthLayout';
+import { Button } from '@/components/ui/button';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from '@/components/ui/drawer';
+import type { User } from '@/lib/api/user.d';
 import { PRIVACY_POLICY_URL } from '@/lib/links';
 import { Icon } from '@/ui';
 
-interface DriverHeaderProps {
-  /** Short name on the bar („I. Horvat”). */
-  driverName: string | undefined;
-  /** Full name at the top of the menu. */
-  driverFullName: string | undefined;
-}
+import { getShortName } from '../utils';
 
-export const DriverHeader: React.FC<DriverHeaderProps> = ({ driverName, driverFullName }) => {
+export const DriverHeader: React.FC<{ account: User | undefined }> = ({ account }) => {
+  const shortName = account && getShortName(account);
   return (
     // Fixed, full-width and solid: iOS Safari samples such a bar at the top edge for the installed app's status
     // bar area instead of blurring the content under it. Fixed rather than sticky, which iOS drops while scrolling.
@@ -25,38 +23,44 @@ export const DriverHeader: React.FC<DriverHeaderProps> = ({ driverName, driverFu
     // the pinned next stop sticks right below it (see StopsTab).
     <header className="fixed inset-x-0 top-0 z-20 h-[52px] bg-muted">
       <div className="mx-auto flex h-full max-w-[480px] items-center justify-between gap-3 px-4">
-        <div className="flex items-center gap-2">
-          <img alt="" className="size-7" src="/logomark.svg" />
-          <span className="font-medium">Cargo Navis</span>
-        </div>
-        {driverName && <DriverMenu driverFullName={driverFullName} driverName={driverName} />}
+        {/* The primary logo (brand kit: cube on a white tile + Sora 700), as on the login page. */}
+        <Logo />
+        {account && shortName && <AccountDrawer account={account} shortName={shortName} />}
       </div>
     </header>
   );
 };
 
-/** Tapping the name: the full name and the privacy policy (drivers reach the app by link, never the login page). */
-function DriverMenu({ driverName, driverFullName }: { driverName: string; driverFullName: string | undefined }) {
+/**
+ * Tapping the name: a sheet like the stop and order ones, with who is signed in and the privacy policy (drivers reach
+ * the app by link and never see the login page, so this is where they find it).
+ */
+function AccountDrawer({ account, shortName }: { account: User; shortName: string }) {
+  const description = ['Vozač', account.tenant?.name].filter(Boolean).join(' · ');
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger className="-mr-2 flex h-10 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground data-popup-open:bg-background">
-        <span className="truncate">{driverName}</span>
+    <Drawer>
+      <DrawerTrigger className="-mr-2 flex h-10 min-w-0 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground active:bg-background">
+        <span className="truncate">{shortName}</span>
         <Icon icon="IconChevronDown" size="s" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        {driverFullName && (
-          <>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="truncate">{driverFullName}</DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        <DropdownMenuItem render={<a href={PRIVACY_POLICY_URL} rel="noopener" target="_blank" />}>
-          <Icon icon="IconShieldLock" size="s" /> Politika privatnosti
-          <Icon className="ml-auto" icon="IconArrowUpRight" size="s" />
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </DrawerTrigger>
+      <DrawerContent>
+        <DrawerHeader className="gap-1 p-4 not-last:border-b-0">
+          <DrawerTitle className="text-2xl [overflow-wrap:anywhere]">{account.fullName}</DrawerTitle>
+          <DrawerDescription>{description}</DrawerDescription>
+        </DrawerHeader>
+        <div className="flex flex-col px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+          <Button
+            nativeButton={false}
+            render={<a href={PRIVACY_POLICY_URL} rel="noopener" target="_blank" />}
+            size="xl"
+            variant="outline"
+          >
+            <Icon data-icon="inline-start" icon="IconShieldLock" size="m" />
+            Politika privatnosti
+            <Icon className="ml-auto" data-icon="inline-end" icon="IconArrowUpRight" size="m" />
+          </Button>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
