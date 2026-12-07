@@ -26,13 +26,12 @@ import { copyValue } from '@/pages-components/Dashboard/Partners/parts';
 import { Icon, type IconType } from '@/ui';
 
 import { editShipmentHref, shipmentHref } from '../shared/actions';
-import { cargoQuantity, isOversize } from '../shared/cargo';
+import { cargoQuantity } from '../shared/cargo';
 import { AgencyStatusBadge, AgencyStatusMenu } from '../shared/cargoStatus';
 import { formatEuroExact, getMargin } from '../shared/format';
 import { getInvoiceInfo } from '../shared/invoice';
 import { InvoiceCell, InvoiceStatusMenu } from '../shared/InvoiceCell';
 import { useLookups } from '../shared/lookups';
-import { STATUS_TEXT } from '../shared/tones';
 import { NotifyDriversButton } from '../SingleShipmentPage/OrderHeader';
 import { useAssignment } from './AssignmentCell';
 import { CargoCell, MarginPill } from './cells';
@@ -198,13 +197,6 @@ function QuickLook({ shipment }: { shipment: Shipment }) {
           )}
           <DetailRow icon="IconPackage" label="Teret">
             <CargoCell shipment={shipment} />
-            {shipment.cargo.some(isOversize) && (
-              // The ⚠ next to LDM; in the table it's explained in the cell's tooltip, here there's room to say it.
-              <span className={`mt-1.5 flex items-start gap-1.5 text-xs ${STATUS_TEXT.oversize}`}>
-                <Icon className="mt-px" icon="IconAlertTriangle" size="xs" />
-                <span>Izvanredne dimenzije (više od 2,55 × 3 × 13,6 m): potrebna dozvola / pratnja.</span>
-              </span>
-            )}
             {shipment.isAgency && <AgencyCargoStatuses shipment={shipment} />}
           </DetailRow>
           {assignment.kind === 'contractor' ? (
