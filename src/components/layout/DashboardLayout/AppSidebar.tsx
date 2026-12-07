@@ -205,7 +205,7 @@ function UserMenu() {
 
   if (!user) return <SidebarMenuSkeleton className="h-12" showIcon />;
 
-  const name = user.fullName || `${user.firstName} ${user.lastName}`;
+  const name = user.fullName;
   const role = user.positions.map((position) => POSITION_LABELS[position]).join(', ');
 
   return (

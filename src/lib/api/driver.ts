@@ -1,6 +1,7 @@
 import type { AxiosResponse } from 'axios';
 
 import { driverBackend } from '@/lib/services/driverBackendService';
+import { decorateFullName } from '@/lib/utils/employees';
 
 import type { DriverShipment, DriverShipmentSummary, DriverStop, DriverStopDocument } from './driver.d';
 import type { PaginatedResponse } from './pagination.d';
@@ -20,8 +21,9 @@ export type {
 
 export const DRIVER_PAGE_SIZE = 20;
 
-export async function getDriverAccount() {
-  return driverBackend.get<User>('/api/account');
+export async function getDriverAccount(): Promise<User> {
+  const driver = await driverBackend.get<User>('/api/account');
+  return decorateFullName(driver);
 }
 
 async function getDriverPage<T>(url: string, page: number): Promise<PaginatedResponse<T>> {
