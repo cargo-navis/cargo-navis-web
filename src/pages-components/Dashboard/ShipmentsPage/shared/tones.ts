@@ -8,7 +8,6 @@ export const STATUS_TEXT = {
   success: 'text-success',
   warning: 'font-medium text-warning',
   danger: 'font-medium text-destructive',
-  oversize: 'text-orange-500',
 } as const;
 
 /** Progress lines of the route track. */
