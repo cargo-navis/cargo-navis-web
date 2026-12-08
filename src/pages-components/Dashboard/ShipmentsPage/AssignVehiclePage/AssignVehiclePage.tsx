@@ -170,7 +170,7 @@ function AssignContent({
   const router = useRouter();
   const { clientsById, employeesById, motorVehicles, drivers } = lookups;
   const { mutateAsync: assignShipment, isPending: isAssigning } = useAssignShipmentToVehicle();
-  const { mutateAsync: notifyDrivers, isPending: isNotifying } = useNotifyShipmentDrivers(shipment.id);
+  const { mutateAsync: notifyDrivers, isPending: isNotifying } = useNotifyShipmentDrivers();
   const [isLeaving, setIsLeaving] = React.useState(false);
   const busy = isAssigning || isNotifying || isLeaving;
 
@@ -286,7 +286,7 @@ function AssignContent({
 
     if (notify && getStopDriverIds(assigned).length > 0) {
       try {
-        const notified = await notifyDrivers();
+        const notified = await notifyDrivers(shipment.id);
         if (notified.length === 0) {
           showErrorToast({
             title: 'Obavijest nije poslana',

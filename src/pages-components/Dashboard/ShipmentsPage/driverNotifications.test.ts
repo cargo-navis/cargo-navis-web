@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Employee } from '@/lib/api/employees.d';
-import type { VehicleStop } from '@/lib/api/vehicleStops';
+import type { VehicleStop, VehicleStopCargo } from '@/lib/api/vehicleStops';
 
 import { getAddedStops, getAddedStopsToast } from './driverNotifications';
 
+const cargo = [{}] as VehicleStopCargo[];
+
+/** An unloading in Verden, unless overridden. */
 const stop = (id: string, overrides: Partial<VehicleStop> = {}) =>
   ({
     id,
+    loadingCargos: [],
+    unloadingCargos: cargo,
     address: {
       streetName: 'Großer Barneschenweg',
       postalCodeId: 'pc',
@@ -34,7 +39,7 @@ describe('getAddedStops', () => {
 });
 
 describe('getAddedStopsToast', () => {
-  it('names the place, the date and the driver of one new stop', () => {
+  it('names the kind, the place, the date and the driver of one new stop', () => {
     const toast = getAddedStopsToast({
       orderNumber: '12',
       addedStops: [stop('s2', { date: '2026-12-05', driverId: 'd1' })],
@@ -43,20 +48,30 @@ describe('getAddedStopsToast', () => {
     });
     expect(toast).toEqual({
       title: 'Nalog #12 ažuriran',
-      description: 'Na rutu dodan stop 27283 Verden · 5.12. · Ivan Horvat',
+      description: 'Na rutu dodan istovar 27283 Verden · 5.12. · Ivan Horvat',
     });
   });
 
   it('says when the new stop has no date or driver', () => {
     const toast = getAddedStopsToast({ orderNumber: '12', addedStops: [stop('s2')], employees, now });
-    expect(toast.description).toBe('Na rutu dodan stop 27283 Verden · bez datuma · bez vozača');
+    expect(toast.description).toBe('Na rutu dodan istovar 27283 Verden · bez datuma · bez vozača');
   });
 
-  it('counts several new stops', () => {
+  it('agrees with a stop that both loads and unloads', () => {
+    const toast = getAddedStopsToast({
+      orderNumber: '12',
+      addedStops: [stop('s2', { loadingCargos: cargo })],
+      employees,
+      now,
+    });
+    expect(toast.description).toBe('Na rutu dodani utovar i istovar 27283 Verden · bez datuma · bez vozača');
+  });
+
+  it('lists several new stops with their kinds', () => {
     const toast = getAddedStopsToast({
       orderNumber: '12',
       addedStops: [
-        stop('s2', { driverId: 'd1' }),
+        stop('s2', { driverId: 'd1', loadingCargos: cargo, unloadingCargos: [] }),
         stop('s3', {
           driverId: 'd1',
           address: {
@@ -71,6 +86,6 @@ describe('getAddedStopsToast', () => {
       employees,
       now,
     });
-    expect(toast.description).toBe('Na rutu dodano 2 stopa: 27283 Verden, 65719 Hofheim · Ivan Horvat');
+    expect(toast.description).toBe('Na rutu dodani: utovar 27283 Verden, istovar 65719 Hofheim · Ivan Horvat');
   });
 });

@@ -19,7 +19,7 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { track } from '@/lib/analytics';
-import { getShipmentDraftDocumentUrl, notifyShipmentDrivers, type Shipment, type ShipmentDraft } from '@/lib/api';
+import { getShipmentDraftDocumentUrl, type Shipment, type ShipmentDraft } from '@/lib/api';
 import type { Tenant } from '@/lib/api/tenant.d';
 import {
   useClients,
@@ -29,6 +29,7 @@ import {
   useCreateAgencyShipment,
   useCreateShipment,
   useEmployees,
+  useNotifyShipmentDrivers,
   useUpdateAgencyShipment,
   useUpdateShipment,
 } from '@/lib/hooks';
@@ -36,6 +37,7 @@ import { cn } from '@/lib/utils';
 import { NOTIFICATION_EMAIL_LIMIT } from '@/lib/utils/notificationEmails';
 import { plural } from '@/lib/utils/plural';
 import { closeToast, showErrorToast, showSuccessToast } from '@/lib/utils/toast';
+import { isStopCompleted } from '@/lib/utils/vehicleStops';
 import { Icon } from '@/ui';
 
 import type { SavedPartner } from '../../Partners/hooks';
@@ -106,6 +108,7 @@ export function ShipmentForm({
   const { mutateAsync: updateShipment } = useUpdateShipment();
   const { mutateAsync: createAgencyShipment } = useCreateAgencyShipment();
   const { mutateAsync: updateAgencyShipment } = useUpdateAgencyShipment();
+  const { mutateAsync: notifyShipmentDrivers } = useNotifyShipmentDrivers();
   const { mutateAsync: convertToAgency } = useConvertShipmentToAgency();
   const { mutateAsync: convertToRegular } = useConvertShipmentToRegular();
 
@@ -270,13 +273,15 @@ export function ShipmentForm({
   }
 
   async function notifyDriversOf(saved: Shipment) {
+    // Same rule as the detail button: an unfinished stop already has a message.
+    const again = (saved.vehicleStops ?? []).some((stop) => !isStopCompleted(stop) && !!stop.messageSentAt);
     try {
       const notifiedStops = await notifyShipmentDrivers(saved.id);
       if (notifiedStops.length === 0) {
         showErrorToast({ title: 'Obavijest nije poslana', description: 'Nijedan vozač nije primio poruku.' });
         return;
       }
-      track('drivers notified', { entry: 'saved', again: false });
+      track('drivers notified', { entry: 'saved', again });
       const clientName = clients.find((client) => client.id.toString() === saved.clientId)?.name;
       showSuccessToast(
         getDriversNotifiedToast({ notifiedStops, employees, clientName, orderNumber: saved.orderNumber })
