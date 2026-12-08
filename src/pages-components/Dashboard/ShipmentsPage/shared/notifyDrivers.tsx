@@ -33,7 +33,7 @@ export function useNotifyDrivers(
   entry: AnalyticsEvents['drivers notified']['entry']
 ) {
   const { employeesById } = useLookups();
-  const { mutateAsync: notifyDrivers, isPending } = useNotifyShipmentDrivers(shipment.id);
+  const { mutateAsync: notifyDrivers, isPending } = useNotifyShipmentDrivers();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
 
   const activeStops = (shipment.vehicleStops ?? []).filter((stop) => !isStopCompleted(stop));
@@ -49,7 +49,7 @@ export function useNotifyDrivers(
   async function notify() {
     setConfirmOpen(false);
     try {
-      const notifiedStops = await notifyDrivers();
+      const notifiedStops = await notifyDrivers(shipment.id);
       if (notifiedStops.length === 0) {
         showErrorToast({ title: 'Obavijest nije poslana', description: 'Nijedan vozač nije primio poruku.' });
         return;
