@@ -28,17 +28,21 @@ import {
   useConvertShipmentToRegular,
   useCreateAgencyShipment,
   useCreateShipment,
+  useEmployees,
+  useNotifyShipmentDrivers,
   useUpdateAgencyShipment,
   useUpdateShipment,
 } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { NOTIFICATION_EMAIL_LIMIT } from '@/lib/utils/notificationEmails';
 import { plural } from '@/lib/utils/plural';
-import { showErrorToast, showSuccessToast } from '@/lib/utils/toast';
+import { closeToast, showErrorToast, showSuccessToast } from '@/lib/utils/toast';
+import { isStopCompleted } from '@/lib/utils/vehicleStops';
 import { Icon } from '@/ui';
 
 import type { SavedPartner } from '../../Partners/hooks';
 import { PartnerForm } from '../../Partners/PartnerForm';
+import { getAddedStops, getAddedStopsToast, getDriversNotifiedToast, getStopDriverIds } from '../driverNotifications';
 import { assignVehicleHref } from '../shared/actions';
 import { formatEuro, formatKg, formatNumber } from '../shared/format';
 import { CargoList } from './CargoCard';
@@ -99,10 +103,12 @@ export function ShipmentForm({
   const isEdit = mode === 'edit';
   const { data: clients = [] } = useClients();
   const { data: contractors = [] } = useContractors();
+  const { data: employees } = useEmployees({ includeDeleted: true });
   const { mutateAsync: createShipment } = useCreateShipment();
   const { mutateAsync: updateShipment } = useUpdateShipment();
   const { mutateAsync: createAgencyShipment } = useCreateAgencyShipment();
   const { mutateAsync: updateAgencyShipment } = useUpdateAgencyShipment();
+  const { mutateAsync: notifyShipmentDrivers } = useNotifyShipmentDrivers();
   const { mutateAsync: convertToAgency } = useConvertShipmentToAgency();
   const { mutateAsync: convertToRegular } = useConvertShipmentToRegular();
 
@@ -199,13 +205,14 @@ export function ShipmentForm({
     setSaving(true);
     try {
       if (isEdit && shipment) {
+        let saved: Shipment | undefined;
         const wasAgency = shipment.isAgency;
         if (wasAgency && data.isAgency) {
           await updateAgencyShipment({ id: shipment.id, ...transformFormDataToAgencyPayload(data) });
         } else if (wasAgency && !data.isAgency) {
           // Conversion drops the outgoing order and keeps the cargo on the remaining one, then a plain patch.
           await convertToRegular({ id: shipment.id });
-          await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
+          saved = await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
         } else if (data.isAgency) {
           // Conversion only creates the outgoing order for the carrier; the rest goes through a patch afterwards.
           await convertToAgency({
@@ -215,10 +222,12 @@ export function ShipmentForm({
           });
           await updateAgencyShipment({ id: shipment.id, ...transformFormDataToAgencyPayload(data) });
         } else {
-          await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
+          saved = await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
         }
         track('shipment updated', { type: data.isAgency ? 'agency' : 'own' });
-        showSuccessToast({ title: `Nalog #${shipment.orderNumber} ažuriran` });
+        const addedStops = getAddedStops(shipment.vehicleStops, saved?.vehicleStops);
+        if (saved && addedStops.length > 0) showAddedStopsToast(saved, addedStops);
+        else showSuccessToast({ title: `Nalog #${shipment.orderNumber} ažuriran` });
         setBaseline(values);
         void router.push(cancelHref);
         return;
@@ -241,6 +250,45 @@ export function ShipmentForm({
       console.error(error);
       showErrorToast({ title: 'Dogodila se greška s unosom naloga', description: 'Pokušaj ponovno.' });
       setSaving(false);
+    }
+  }
+
+  // Cargo added on edit gets its stops from the backend without the Assign vehicle step, so the driver hears of
+  // them only from „Obavijesti vozača”.
+  function showAddedStopsToast(saved: Shipment, addedStops: NonNullable<Shipment['vehicleStops']>) {
+    const withDriver = getStopDriverIds(addedStops).length > 0;
+    const toastId = showSuccessToast({
+      ...getAddedStopsToast({ orderNumber: saved.orderNumber, addedStops, employees }),
+      timeout: 10_000,
+      ...(withDriver && {
+        action: {
+          label: 'Obavijesti vozača',
+          onClick: () => {
+            closeToast(toastId);
+            void notifyDriversOf(saved);
+          },
+        },
+      }),
+    });
+  }
+
+  async function notifyDriversOf(saved: Shipment) {
+    // Same rule as the detail button: an unfinished stop already has a message.
+    const again = (saved.vehicleStops ?? []).some((stop) => !isStopCompleted(stop) && !!stop.messageSentAt);
+    try {
+      const notifiedStops = await notifyShipmentDrivers(saved.id);
+      if (notifiedStops.length === 0) {
+        showErrorToast({ title: 'Obavijest nije poslana', description: 'Nijedan vozač nije primio poruku.' });
+        return;
+      }
+      track('drivers notified', { entry: 'saved', again });
+      const clientName = clients.find((client) => client.id.toString() === saved.clientId)?.name;
+      showSuccessToast(
+        getDriversNotifiedToast({ notifiedStops, employees, clientName, orderNumber: saved.orderNumber })
+      );
+    } catch (error) {
+      console.error(error);
+      showErrorToast({ title: 'Obavijest nije poslana', description: 'Pokušaj ponovno.' });
     }
   }
 

@@ -195,11 +195,11 @@ export function useDeleteShipmentFile(shipmentId: string, isAgency?: boolean) {
   });
 }
 
-export function useNotifyShipmentDrivers(shipmentId: string) {
+export function useNotifyShipmentDrivers() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => notifyShipmentDrivers(shipmentId),
-    onSuccess: () => {
+    mutationFn: (shipmentId: string) => notifyShipmentDrivers(shipmentId),
+    onSuccess: (_, shipmentId) => {
       void queryClient.invalidateQueries({ queryKey: ['vehicleStops'], type: 'all' });
       return queryClient.invalidateQueries({ queryKey: ['shipment', shipmentId] });
     },
