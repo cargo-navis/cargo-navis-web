@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { Shipment } from '@/lib/api';
+import type { CompanyAddress, Shipment } from '@/lib/api';
 import { formatDate, formatDateTime } from '@/lib/utils/date';
 import { Icon } from '@/ui';
 
@@ -135,6 +135,8 @@ export function OrderHeader({ shipment, onAssignClick }: { shipment: Shipment; o
       ? contractorsById.get(shipment.transportContractorId)
       : undefined;
   const createdBy = shipment.createdById ? employeesById.get(shipment.createdById)?.fullName : undefined;
+  const clientAddress = pickedAddress(client?.addresses, shipment.clientAddressId);
+  const contractorAddress = pickedAddress(contractor?.addresses, shipment.transportContractorAddressId);
   const isAssigned = (shipment.vehicleStops?.length ?? 0) > 0;
 
   return (
@@ -166,6 +168,7 @@ export function OrderHeader({ shipment, onAssignClick }: { shipment: Shipment; o
             ) : (
               <span>—</span>
             )}
+            {clientAddress && <AddressBit address={clientAddress} />}
             {shipment.externalOrderReference && <span>Ref. klijenta {shipment.externalOrderReference}</span>}
             {contractor && (
               <span className="flex items-center gap-1.5">
@@ -176,6 +179,7 @@ export function OrderHeader({ shipment, onAssignClick }: { shipment: Shipment; o
                 >
                   {contractor.name}
                 </Link>
+                {contractorAddress && <AddressBit address={contractorAddress} />}
               </span>
             )}
             <span>
@@ -222,5 +226,22 @@ export function OrderHeader({ shipment, onAssignClick }: { shipment: Shipment; o
         />
       )}
     </header>
+  );
+}
+
+/** The shipment's address of a partner, shown only when the partner has several (with one, it says nothing new). */
+function pickedAddress(addresses: CompanyAddress[] | undefined, id: string | null | undefined) {
+  if (!addresses || addresses.length < 2 || !id) return undefined;
+  return addresses.find((address) => address.id === id);
+}
+
+function AddressBit({ address }: { address: CompanyAddress }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {address.countryCode && <CountryFlag code={address.countryCode} size="xxs" />}
+      {[address.label, address.streetName, [address.postalCode, address.placeName].filter(Boolean).join(' ')]
+        .filter(Boolean)
+        .join(', ')}
+    </span>
   );
 }

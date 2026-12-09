@@ -55,6 +55,8 @@ function shipment(
 ): StoredShipment {
   return {
     createdById: USER_ID,
+    clientAddressId: null,
+    transportContractorAddressId: null,
     invoiceStatus: 'not_sent' as Shipment['invoiceStatus'],
     invoiceStatusUpdatedAt: null,
     isInvoiceOverdue: false,

@@ -10,6 +10,8 @@ import type { ShipmentCargoData } from './shipments.d';
 export interface CreateAgencyShipmentData {
   externalOrderReference: string;
   clientId: string;
+  /** Required for an external client (400 without); omit when the tenant is the client. */
+  clientAddressId?: string;
   price: number;
   internalNote?: string;
   externalNote?: string;
@@ -24,6 +26,8 @@ export interface CreateAgencyShipmentData {
   cargo: ShipmentCargoData[];
   /** External carrier the order is forwarded to. */
   transportContractorId: string;
+  /** Required for the external carrier; always present on an agency shipment. */
+  transportContractorAddressId?: string;
   contractorPrice: number;
   contractorExternalOrderReference?: string;
   /** Links the shipment back to the AI-extracted draft it was confirmed from. */
@@ -39,6 +43,8 @@ export type UpdateAgencyShipmentData = Partial<CreateAgencyShipmentData> & {
 /** Body for turning an existing regular shipment into an agency one. */
 export interface ConvertToAgencyData {
   transportContractorId: string;
+  /** Required for the external carrier; omit when the tenant drives. */
+  transportContractorAddressId?: string;
   contractorPrice: number;
   contractorExternalOrderReference?: string;
 }

@@ -1,7 +1,11 @@
 export interface ShipmentFields {
   externalOrderReference?: string;
   clientId: string;
+  /** Picked client address; '' when the client is the tenant. */
+  clientAddressId: string;
   transportContractorId: string;
+  /** Picked contractor address; '' when the tenant drives. */
+  transportContractorAddressId: string;
   price?: number;
   internalNote?: string;
   externalNote?: string;

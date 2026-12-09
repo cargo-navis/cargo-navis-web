@@ -16,10 +16,25 @@ export interface SuggestedNewClient {
   address?: Partial<ViesCompanyAddress> | null;
 }
 
+/**
+ * An address the AI recognised on the document that the existing client does
+ * not yet have. Offered as „Dodaj adresu” next to the shipment form.
+ */
+export interface SuggestedNewClientAddress {
+  streetName: string | null;
+  /** Missing when the AI could not match the place to a postal code; the address can't be added then. */
+  postalCodeId: string | null;
+  postalCode?: string | null;
+  placeName?: string | null;
+  countryCode?: string | null;
+}
+
 export type AiExtractedShipmentData = Partial<Shipment> & {
   /** Raw text extracted from the uploaded document by the AI pipeline. */
   extractedText?: string;
   suggestedNewClient?: SuggestedNewClient | null;
+  /** New address on an already recognised client. */
+  suggestedNewClientAddress?: SuggestedNewClientAddress | null;
 };
 
 export interface ShipmentDraftDocument {
@@ -45,6 +60,8 @@ export interface ShipmentDraft {
   document: ShipmentDraftDocument | null;
   /** Mirrors `aiExtractedData.suggestedNewClient`; the backend may send either. */
   suggestedNewClient?: SuggestedNewClient | null;
+  /** Mirrors `aiExtractedData.suggestedNewClientAddress`; the backend may send either. */
+  suggestedNewClientAddress?: SuggestedNewClientAddress | null;
 }
 
 export interface CreateShipmentDraftParams {

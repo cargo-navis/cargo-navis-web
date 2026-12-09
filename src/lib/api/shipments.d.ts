@@ -28,10 +28,14 @@ export interface Shipment extends AgencyShipmentFields {
   orderNumber: string;
   createdById: string;
   clientId?: string;
+  /** The client's address picked for this shipment; null when the tenant is the client. */
+  clientAddressId: string | null;
   invoiceStatus: InvoiceStatus;
   invoiceStatusUpdatedAt: string | null;
   isInvoiceOverdue: boolean | null; // todo - [added]
   transportContractorId?: string;
+  /** The transport contractor's address; null when the tenant drives. */
+  transportContractorAddressId: string | null;
   price: number;
   internalNote?: string;
   externalNote?: string;
@@ -107,9 +111,16 @@ export interface ShipmentCargoData {
   unloadingReference?: string;
 }
 
-export interface CreateShipmentData extends Omit<Shipment, 'id' | 'cargo' | keyof AgencyShipmentFields> {
+export interface CreateShipmentData extends Omit<
+  Shipment,
+  'id' | 'cargo' | 'clientAddressId' | 'transportContractorAddressId' | keyof AgencyShipmentFields
+> {
   cargo: ShipmentCargoData[];
   draftId?: string;
+  /** Required for an external client (400 without); omit when the tenant is the client. */
+  clientAddressId?: string;
+  /** Required for an external contractor (400 without); omit when the tenant drives. */
+  transportContractorAddressId?: string;
 }
 
 // TODO - this should be for Create shipment

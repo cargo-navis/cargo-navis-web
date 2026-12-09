@@ -31,7 +31,9 @@ const cargo = (overrides: Partial<Cargo> = {}): Cargo => ({
 
 const fields = (overrides: Partial<ShipmentFields> = {}): ShipmentFields => ({
   clientId: 'cl1',
+  clientAddressId: '',
   transportContractorId: 't1',
+  transportContractorAddressId: '',
   price: 1850,
   notificationEmails: ['ana@podravka.hr'],
   cargo: [cargo()],

@@ -33,15 +33,22 @@ export function Dash() {
   return <span className="text-muted-foreground">—</span>;
 }
 
-/** Flag + „Koprivnica, Hrvatska” under the name (list, detail header). */
+/** Flag + „Koprivnica, Hrvatska” under the name (list, detail header). Uses the first address; „+ N adresa” when more. */
 export function PlaceLine({ partner, className }: { partner: Partner; className?: string }) {
-  const place = partner.postalCode?.placeName;
-  const country = partner.countryCode ? getCountryName(partner.countryCode) : '';
-  if (!place && !country) return null;
+  const first = partner.addresses[0];
+  const place = first?.postalCode?.placeName;
+  const country = first?.countryCode ? getCountryName(first.countryCode) : '';
+  const extra = partner.addresses.length > 1 ? partner.addresses.length - 1 : 0;
+  if (!place && !country && !extra) return null;
   return (
     <span className={cn('flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground', className)}>
-      {partner.countryCode && <CountryFlag code={partner.countryCode} size="xxs" />}
+      {first?.countryCode && <CountryFlag code={first.countryCode} size="xxs" />}
       <span className="truncate">{[place, country].filter(Boolean).join(', ')}</span>
+      {extra > 0 && (
+        <span className="shrink-0 text-muted-foreground">
+          +{extra} {plural(extra, ['adresa', 'adrese', 'adresa'])}
+        </span>
+      )}
     </span>
   );
 }

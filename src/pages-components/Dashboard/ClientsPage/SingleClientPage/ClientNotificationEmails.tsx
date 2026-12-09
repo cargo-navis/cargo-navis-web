@@ -51,8 +51,12 @@ export function ClientNotificationEmails({ client }: { client: Client }) {
     try {
       await updateClient({
         name: client.name,
-        addressName: client.address.streetName,
-        addressPostalCodeId: client.address.postalCodeId,
+        addresses: client.addresses.map((address) => ({
+          id: address.id,
+          label: address.label,
+          streetName: address.streetName,
+          postalCodeId: address.postalCodeId,
+        })),
         taxId: client.taxId,
         termsOfPayment: client.termsOfPayment,
         notificationEmails,

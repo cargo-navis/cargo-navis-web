@@ -30,7 +30,9 @@ function CargoForm({ cargo = [emptyCargo()] }: { cargo?: CargoValues[] }) {
   const [values, setValues] = React.useState<ShipmentFormValues>(() => ({
     externalOrderReference: '',
     clientId: 'client-1',
+    clientAddressId: '',
     transportContractorId: TENANT,
+    transportContractorAddressId: '',
     price: '100',
     isAgency: false,
     agencyPrice: '',

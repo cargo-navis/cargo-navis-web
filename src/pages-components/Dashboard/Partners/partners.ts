@@ -10,6 +10,15 @@ import type { IconType } from '@/ui';
  */
 export type PartnerKind = 'client' | 'contractor';
 
+/** One address of a partner (branch, warehouse, seat); mirrors backend's `CompanyAddress`. */
+export interface PartnerAddress {
+  id: string;
+  label: string | null;
+  streetName: string;
+  postalCode: PostalCode | null;
+  countryCode: string;
+}
+
 /** One shape for both, mapped from today's Client / Contractor (src/lib/api/clients.d.ts, contractors.d.ts). */
 export interface Partner {
   id: string;
@@ -18,9 +27,10 @@ export interface Partner {
   /** Days; null when not set (today's API stores 0 / '' for „none”). Contractors: 0 = „Odmah” (the field is required
    * for them, so 0 is a real value). */
   termsOfPayment: number | null;
-  street: string;
-  postalCode: PostalCode | null;
-  countryCode: string;
+  /** All active addresses; order is authoritative, no primary one. */
+  addresses: PartnerAddress[];
+  /** The address the picker should default to: last used with this partner, or the only one. */
+  suggestedAddressId: string | null;
   /** Client: its notification contacts (first = the one shown in the list). Contractor: its email. */
   emails: string[];
 }
@@ -31,15 +41,35 @@ function toTerms(value: string | number | null | undefined, { zeroIsSet = false 
   return Number.isFinite(days) && (days > 0 || (zeroIsSet && days === 0)) ? days : null;
 }
 
-function toPostalCode(address: Client['address']): PostalCode | null {
-  return address.postalCodeId
-    ? {
-        id: address.postalCodeId,
-        postalCode: address.postalCode ?? '',
-        placeName: address.placeName ?? '',
-        countryCode: address.countryCode ?? '',
-      }
-    : null;
+type ApiAddress = {
+  id: string;
+  label: string | null;
+  streetName: string;
+  postalCodeId: string;
+  postalCode: string;
+  placeName: string;
+  countryCode: string;
+};
+
+function fromApiAddress(address: ApiAddress): PartnerAddress {
+  return {
+    id: address.id,
+    label: address.label ?? null,
+    streetName: address.streetName ?? '',
+    postalCode: address.postalCodeId
+      ? {
+          id: address.postalCodeId,
+          postalCode: address.postalCode ?? '',
+          placeName: address.placeName ?? '',
+          countryCode: address.countryCode ?? '',
+        }
+      : null,
+    countryCode: address.countryCode ?? '',
+  };
+}
+
+function toPartnerAddresses(addresses: ApiAddress[] | undefined): PartnerAddress[] {
+  return (addresses ?? []).map(fromApiAddress);
 }
 
 export function fromClient(client: Client): Partner {
@@ -48,9 +78,8 @@ export function fromClient(client: Client): Partner {
     name: client.name,
     taxId: client.taxId ?? '',
     termsOfPayment: toTerms(client.termsOfPayment),
-    street: client.address?.streetName ?? '',
-    postalCode: client.address ? toPostalCode(client.address) : null,
-    countryCode: client.address?.countryCode ?? '',
+    addresses: toPartnerAddresses(client.addresses),
+    suggestedAddressId: client.suggestedAddressId ?? null,
     emails: (client.notificationEmails ?? []).map((contact) => contact.email),
   };
 }
@@ -61,15 +90,23 @@ export function fromContractor(contractor: Contractor): Partner {
     name: contractor.name,
     taxId: contractor.taxId ?? '',
     termsOfPayment: toTerms(contractor.termsOfPayment, { zeroIsSet: true }),
-    street: contractor.address?.streetName ?? '',
-    postalCode: contractor.address ? toPostalCode(contractor.address) : null,
-    countryCode: contractor.address?.countryCode ?? '',
+    addresses: toPartnerAddresses(contractor.addresses),
+    suggestedAddressId: contractor.suggestedAddressId ?? null,
     emails: contractor.email ? [contractor.email] : [],
   };
 }
 
 export const toClientPartners = (clients: Client[]) => clients.map(fromClient);
 export const toContractorPartners = (contractors: Contractor[]) => contractors.map(fromContractor);
+
+/** The address the picker should pre-select for a partner (suggested id, else the only address, else null). */
+export function defaultAddressOf(partner: Partner): PartnerAddress | null {
+  if (partner.suggestedAddressId) {
+    const match = partner.addresses.find((address) => address.id === partner.suggestedAddressId);
+    if (match) return match;
+  }
+  return partner.addresses.length === 1 ? partner.addresses[0] : null;
+}
 
 interface PartnerWords {
   one: string;
@@ -139,9 +176,11 @@ export function normalizeSearch(value: string) {
 }
 
 export function partnerSearchText(partner: Partner) {
-  return normalizeSearch(
-    [partner.name, partner.postalCode?.placeName, partner.postalCode?.postalCode, partner.taxId, ...partner.emails]
-      .filter(Boolean)
-      .join(' ')
-  );
+  const addressBits = partner.addresses.flatMap((address) => [
+    address.label,
+    address.streetName,
+    address.postalCode?.placeName,
+    address.postalCode?.postalCode,
+  ]);
+  return normalizeSearch([partner.name, partner.taxId, ...addressBits, ...partner.emails].filter(Boolean).join(' '));
 }

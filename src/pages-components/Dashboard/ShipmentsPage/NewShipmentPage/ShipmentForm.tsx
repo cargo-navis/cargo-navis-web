@@ -47,7 +47,7 @@ import { assignVehicleHref } from '../shared/actions';
 import { formatEuro, formatKg, formatNumber } from '../shared/format';
 import { CargoList } from './CargoCard';
 import { Section, type ShipmentFormApi, ShipmentFormProvider } from './form-context';
-import { useSuggestedClient } from './hooks';
+import { useSuggestedClient, useSuggestedClientAddress } from './hooks';
 import { getShipmentSchema } from './schema';
 import { NoteFields, ShipmentFormFields } from './ShipmentFormFields';
 import type { ShipmentFields } from './types.d';
@@ -132,6 +132,11 @@ export function ShipmentForm({
   const dirty = JSON.stringify(values) !== JSON.stringify(baseline);
 
   const suggested = useSuggestedClient({ draft, onOpenClientForm: () => setPartnerDialog('client') });
+  const suggestedAddress = useSuggestedClientAddress({
+    draft,
+    clientId: values.clientId,
+    onAddressAdded: (addressId) => setValues((current) => ({ ...current, clientAddressId: addressId })),
+  });
 
   // KAN-112: a new shipment starts from the client's automatic contacts, filled in whenever a client is picked (today's
   // NotificationEmailsField); a saved shipment keeps its own list. Filling for the starting client isn't a change.
@@ -208,21 +213,36 @@ export function ShipmentForm({
         let saved: Shipment | undefined;
         const wasAgency = shipment.isAgency;
         if (wasAgency && data.isAgency) {
-          await updateAgencyShipment({ id: shipment.id, ...transformFormDataToAgencyPayload(data) });
+          await updateAgencyShipment({
+            id: shipment.id,
+            ...transformFormDataToAgencyPayload(data, { tenantId: tenant.id }),
+          });
         } else if (wasAgency && !data.isAgency) {
           // Conversion drops the outgoing order and keeps the cargo on the remaining one, then a plain patch.
           await convertToRegular({ id: shipment.id });
-          saved = await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
+          saved = await updateShipment({
+            id: shipment.id,
+            ...transformFormDataToPayload(data, { tenantId: tenant.id }),
+          });
         } else if (data.isAgency) {
           // Conversion only creates the outgoing order for the carrier; the rest goes through a patch afterwards.
           await convertToAgency({
             id: shipment.id,
             transportContractorId: data.transportContractorId,
+            ...(data.transportContractorId !== tenant.id && data.transportContractorAddressId
+              ? { transportContractorAddressId: data.transportContractorAddressId }
+              : {}),
             contractorPrice: data.agencyPrice ?? 0,
           });
-          await updateAgencyShipment({ id: shipment.id, ...transformFormDataToAgencyPayload(data) });
+          await updateAgencyShipment({
+            id: shipment.id,
+            ...transformFormDataToAgencyPayload(data, { tenantId: tenant.id }),
+          });
         } else {
-          saved = await updateShipment({ id: shipment.id, ...transformFormDataToPayload(data) });
+          saved = await updateShipment({
+            id: shipment.id,
+            ...transformFormDataToPayload(data, { tenantId: tenant.id }),
+          });
         }
         track('shipment updated', { type: data.isAgency ? 'agency' : 'own' });
         const addedStops = getAddedStops(shipment.vehicleStops, saved?.vehicleStops);
@@ -235,8 +255,8 @@ export function ShipmentForm({
 
       const draftId = draft?.id;
       const created = data.isAgency
-        ? await createAgencyShipment(transformFormDataToAgencyPayload(data, { draftId }))
-        : await createShipment(transformFormDataToPayload(data, { draftId }));
+        ? await createAgencyShipment(transformFormDataToAgencyPayload(data, { draftId, tenantId: tenant.id }))
+        : await createShipment(transformFormDataToPayload(data, { draftId, tenantId: tenant.id }));
       track('shipment created', {
         source: mode === 'draft' ? 'pdf' : mode === 'copy' ? 'copy' : 'manual',
         type: data.isAgency ? 'agency' : 'own',
@@ -248,7 +268,18 @@ export function ShipmentForm({
       void router.push(data.isAgency ? '/dashboard/shipments' : assignVehicleHref(created.id, { created: true }));
     } catch (error) {
       console.error(error);
-      showErrorToast({ title: 'Dogodila se greška s unosom naloga', description: 'Pokušaj ponovno.' });
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const message = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      if (status === 409 && message) {
+        showErrorToast({ title: message });
+      } else if ((status === 400 || status === 404) && message && /address/i.test(message)) {
+        showErrorToast({
+          title: 'Adresa klijenta ili podvozara nije odabrana ili više ne postoji.',
+          description: 'Osvježi stranicu i pokušaj ponovno.',
+        });
+      } else {
+        showErrorToast({ title: 'Dogodila se greška s unosom naloga', description: 'Pokušaj ponovno.' });
+      }
       setSaving(false);
     }
   }
@@ -298,11 +329,13 @@ export function ShipmentForm({
     setPartnerDirty(false);
     suggested.clearClientFormValues();
     if (!saved.id) return;
+    // A merge into an existing partner (same tax id) reports the address it just added.
+    const firstAddressId = saved.addressId ?? saved.partner?.addresses[0]?.id ?? '';
     if (kind === 'client') {
       suggested.hideSuggestion();
-      api.set({ clientId: saved.id }, 'clientId');
+      api.set({ clientId: saved.id, clientAddressId: firstAddressId }, 'clientId');
     } else {
-      api.set({ transportContractorId: saved.id });
+      api.set({ transportContractorId: saved.id, transportContractorAddressId: firstAddressId });
     }
   }
 
@@ -320,10 +353,21 @@ export function ShipmentForm({
       <div className="flex flex-col gap-6">
         {mode === 'draft' && draft && (
           <DraftBanners
+            addressSaving={suggestedAddress.saving}
+            addressSuggestion={
+              suggestedAddress.isBannerVisible
+                ? {
+                    placeName: suggestedAddress.suggested?.placeName ?? undefined,
+                    streetName: suggestedAddress.suggested?.streetName ?? undefined,
+                  }
+                : undefined
+            }
             draft={draft}
             suggestion={suggested.isBannerVisible ? suggested.suggestedClient : undefined}
             onAddSuggested={suggested.confirmSuggestion}
+            onAddSuggestedAddress={() => void suggestedAddress.addToClient()}
             onDismissSuggested={suggested.hideSuggestion}
+            onDismissSuggestedAddress={suggestedAddress.hideSuggestion}
           />
         )}
 
@@ -432,17 +476,25 @@ function SubmitBar({
   );
 }
 
-/** From draft: where the values came from (+ open the file), and the client the backend found in VIES. */
+/** From draft: where the values came from (+ open the file), and the client (or new address) the backend recognised. */
 function DraftBanners({
   draft,
   suggestion,
+  addressSuggestion,
+  addressSaving,
   onAddSuggested,
   onDismissSuggested,
+  onAddSuggestedAddress,
+  onDismissSuggestedAddress,
 }: {
   draft: ShipmentDraft;
   suggestion?: { name?: string | null; taxId: string };
+  addressSuggestion?: { placeName?: string; streetName?: string };
+  addressSaving: boolean;
   onAddSuggested(): void;
   onDismissSuggested(): void;
+  onAddSuggestedAddress(): void;
+  onDismissSuggestedAddress(): void;
 }) {
   const [opening, setOpening] = React.useState(false);
   const source = draftSourceWord(draft);
@@ -498,6 +550,23 @@ function DraftBanners({
               Dodaj klijenta
             </Button>
             <Button size="sm" variant="ghost" onClick={onDismissSuggested}>
+              Odbaci
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
+      {addressSuggestion && (
+        <Alert icon="IconMapPin" variant="warning">
+          <AlertTitle>Nova adresa klijenta iz {source}</AlertTitle>
+          <AlertDescription>
+            {[addressSuggestion.streetName, addressSuggestion.placeName].filter(Boolean).join(', ') ||
+              'Dodaj je klijentu da bi se mogla odabrati na nalogu.'}
+          </AlertDescription>
+          <AlertAction>
+            <Button loading={addressSaving} size="sm" onClick={onAddSuggestedAddress}>
+              Dodaj adresu
+            </Button>
+            <Button disabled={addressSaving} size="sm" variant="ghost" onClick={onDismissSuggestedAddress}>
               Odbaci
             </Button>
           </AlertAction>

@@ -38,7 +38,9 @@ const SHIPMENT = {
   orderNumber: '2041/2026',
   externalOrderReference: 'PO-1',
   clientId: 'cl1',
+  clientAddressId: 'cl1-a1',
   transportContractorId: 't1',
+  transportContractorAddressId: null,
   price: 1850,
   internalNote: 'Interna',
   externalNote: '',
@@ -74,7 +76,8 @@ function payloadOf(
   const data = getShipmentSchema(TENANT.id).validateSync(toShipmentFields(values), {
     abortEarly: false,
   }) as ShipmentFields;
-  return agency ? transformFormDataToAgencyPayload(data, { draftId }) : transformFormDataToPayload(data, { draftId });
+  const context = { draftId, tenantId: TENANT.id };
+  return agency ? transformFormDataToAgencyPayload(data, context) : transformFormDataToPayload(data, context);
 }
 
 const savedCargo = {
@@ -100,6 +103,7 @@ describe('Shipment form → today’s payload', () => {
     expect(payloadOf(values)).toEqual({
       externalOrderReference: 'PO-1',
       clientId: 'cl1',
+      clientAddressId: 'cl1-a1',
       transportContractorId: 't1',
       price: 1850,
       internalNote: 'Interna',
@@ -120,6 +124,7 @@ describe('Shipment form → today’s payload', () => {
     expect(payloadOf(values)).toEqual({
       externalOrderReference: 'PO-1',
       clientId: 'cl1',
+      clientAddressId: 'cl1-a1',
       transportContractorId: 't1',
       price: 1850,
       internalNote: 'Interna',
@@ -136,11 +141,18 @@ describe('Shipment form → today’s payload', () => {
       aiExtractedData: { ...SHIPMENT, id: undefined, notificationEmails: undefined },
     } as unknown as ShipmentDraft;
     const values = await fromDraft(draft, TENANT, fetchPostalCode);
-    const agency = { ...withAgency(values, true, TENANT.id), transportContractorId: 'k1', agencyPrice: '1520,5' };
+    const agency = {
+      ...withAgency(values, true, TENANT.id),
+      transportContractorId: 'k1',
+      transportContractorAddressId: 'k1-a1',
+      agencyPrice: '1520,5',
+    };
     expect(payloadOf(agency, { agency: true, draftId: 'd1' })).toEqual({
       externalOrderReference: 'PO-1',
       clientId: 'cl1',
+      clientAddressId: 'cl1-a1',
       transportContractorId: 'k1',
+      transportContractorAddressId: 'k1-a1',
       contractorPrice: 1520.5,
       price: 1850,
       internalNote: 'Interna',
@@ -155,6 +167,7 @@ describe('Shipment form → today’s payload', () => {
     const values: ShipmentFormValues = {
       ...emptyShipment(TENANT),
       clientId: 'cl1',
+      clientAddressId: 'cl1-a1',
       price: '900',
       cargo: [
         {
