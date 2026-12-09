@@ -189,19 +189,30 @@ export function PartnerDetail({
                 )}
               </Fact>
             )}
-            <Fact label="Adresa sjedišta">
-              <div className="flex flex-col">
-                <span>{partner.street || <Dash />}</span>
-                <span className="flex items-center gap-1.5">
-                  {partner.countryCode && <CountryFlag code={partner.countryCode} size="xxs" />}
-                  {[
-                    [partner.postalCode?.postalCode, partner.postalCode?.placeName].filter(Boolean).join(' '),
-                    partner.countryCode ? getCountryName(partner.countryCode) : '',
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </span>
-              </div>
+            <Fact label={partner.addresses.length > 1 ? 'Adrese' : 'Adresa sjedišta'}>
+              {partner.addresses.length === 0 ? (
+                <Dash />
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {partner.addresses.map((address) => (
+                    <div className="flex flex-col" key={address.id}>
+                      {address.label && (
+                        <span className="text-xs font-medium text-muted-foreground">{address.label}</span>
+                      )}
+                      <span>{address.streetName || <Dash />}</span>
+                      <span className="flex items-center gap-1.5">
+                        {address.countryCode && <CountryFlag code={address.countryCode} size="xxs" />}
+                        {[
+                          [address.postalCode?.postalCode, address.postalCode?.placeName].filter(Boolean).join(' '),
+                          address.countryCode ? getCountryName(address.countryCode) : '',
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </Fact>
           </Panel>
           {aside}

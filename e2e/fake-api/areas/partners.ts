@@ -1,4 +1,4 @@
-import type { Client } from '@/lib/api/clients.d';
+import type { Client, CompanyAddress } from '@/lib/api/clients.d';
 import type { Contractor } from '@/lib/api/contractors.d';
 
 import { noContent, notFound, ok, route } from '../http';
@@ -21,12 +21,23 @@ const address = (streetName: string, code: string) => {
   return { streetName, postalCodeId: id, ...rest };
 };
 
+const seedAddress = (streetName: string, code: string, id = newId()): CompanyAddress => {
+  const { id: postalCodeId, postalCode: postal, placeName, countryCode } = postalCode(code);
+  return { id, label: null, streetName, postalCodeId, postalCode: postal, placeName, countryCode };
+};
+
 export function seedPartners() {
+  const podravkaAddress = seedAddress('Ante Starčevića 32', '48000');
+  const atlanticAddress = seedAddress('Miramarska 23', '10000');
+  const krasAddress = seedAddress('Ravnice 48', '10000');
+  const brzicaAddress = seedAddress('Industrijska 5', '31000');
   const clients: Client[] = [
     {
       id: CLIENT.podravka,
       name: 'Podravka d.d.',
       address: address('Ante Starčevića 32', '48000'),
+      addresses: [podravkaAddress],
+      suggestedAddressId: podravkaAddress.id,
       taxId: '18928523252',
       termsOfPayment: '60',
       notificationEmails: [{ email: 'logistika@podravka.test', alwaysNotify: true }],
@@ -35,6 +46,8 @@ export function seedPartners() {
       id: CLIENT.atlantic,
       name: 'Atlantic Grupa d.d.',
       address: address('Miramarska 23', '10000'),
+      addresses: [atlanticAddress],
+      suggestedAddressId: atlanticAddress.id,
       taxId: '71149912416',
       termsOfPayment: '30',
       notificationEmails: [],
@@ -43,6 +56,8 @@ export function seedPartners() {
       id: CLIENT.kras,
       name: 'Kraš d.d.',
       address: address('Ravnice 48', '10000'),
+      addresses: [krasAddress],
+      suggestedAddressId: krasAddress.id,
       taxId: '94989605030',
       termsOfPayment: '45',
       notificationEmails: [],
@@ -53,6 +68,8 @@ export function seedPartners() {
       id: CONTRACTOR.brzica,
       name: 'Brzica prijevoz d.o.o.',
       address: address('Industrijska 5', '31000'),
+      addresses: [brzicaAddress],
+      suggestedAddressId: brzicaAddress.id,
       taxId: '55512345678',
       termsOfPayment: '30',
       email: 'dispo@brzica.test',
@@ -61,11 +78,40 @@ export function seedPartners() {
   return { clients, contractors };
 }
 
-/** Create/update bodies send `addressName` + `addressPostalCodeId`; the API answers with a resolved address. */
+/** Like the backend: each address nests its street and place under `address`. */
+function toWire<T extends Client | Contractor>(item: T) {
+  return {
+    ...item,
+    addresses: item.addresses.map(({ id, label, ...address }) => ({ id, label, address })),
+  };
+}
+
+/**
+ * Create/update bodies send `addresses` (an entry with `id` is kept and edited, without one is added, a missing one is
+ * removed) or the legacy `addressName` + `addressPostalCodeId`; the API answers with resolved addresses.
+ */
 function fromParams<T extends Client | Contractor>(current: Partial<T>, body: any): T {
-  const { addressName, addressPostalCodeId, termsOfPayment, ...rest } = body ?? {};
+  const { addressName, addressPostalCodeId, termsOfPayment, addresses, ...rest } = body ?? {};
   const next: any = { ...current, ...rest };
   if (termsOfPayment !== undefined) next.termsOfPayment = String(termsOfPayment);
+  if (Array.isArray(addresses)) {
+    next.addresses = addresses.map((entry: any): CompanyAddress => {
+      const code = postalCodeById(entry.postalCodeId);
+      return {
+        id: entry.id ?? newId(),
+        label: entry.label ?? null,
+        streetName: entry.streetName,
+        postalCodeId: entry.postalCodeId,
+        postalCode: code?.postalCode ?? '',
+        placeName: code?.placeName ?? '',
+        countryCode: code?.countryCode ?? '',
+      };
+    });
+    const first = next.addresses[0];
+    if (first) next.address = { ...first };
+    next.suggestedAddressId = next.addresses.length === 1 ? first.id : (current.suggestedAddressId ?? null);
+    return next;
+  }
   if (addressPostalCodeId || addressName) {
     const code = addressPostalCodeId ? postalCodeById(addressPostalCodeId) : undefined;
     next.address = {
@@ -87,22 +133,25 @@ function postalCodeById(id: string) {
 
 function crud<T extends Client | Contractor>(base: string, list: (db: any) => T[], what: string) {
   return [
-    route('GET', base, (_, db) => ok(list(db))),
+    route('GET', base, (_, db) => ok(list(db).map(toWire))),
     route('GET', `${base}/:id`, ({ params }, db) => {
       const item = list(db).find((entry) => entry.id === params.id);
-      return item ? ok(item) : notFound(what);
+      return item ? ok(toWire(item)) : notFound(what);
     }),
     route('POST', base, ({ body }, db) => {
-      const item = fromParams<T>({ id: newId(), notificationEmails: [] } as unknown as Partial<T>, body);
+      const item = fromParams<T>(
+        { id: newId(), notificationEmails: [], addresses: [], suggestedAddressId: null } as unknown as Partial<T>,
+        body
+      );
       list(db).push(item);
-      return ok(item, 201);
+      return ok(toWire(item), 201);
     }),
     route('PUT', `${base}/:id`, ({ params, body }, db) => {
       const items = list(db);
       const index = items.findIndex((entry) => entry.id === params.id);
       if (index < 0) return notFound(what);
       items[index] = fromParams<T>(items[index], body);
-      return ok(items[index]);
+      return ok(toWire(items[index]));
     }),
     route('DELETE', `${base}/:id`, ({ params }, db) => {
       const items = list(db);

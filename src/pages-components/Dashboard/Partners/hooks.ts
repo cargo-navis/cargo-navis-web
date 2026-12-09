@@ -9,6 +9,7 @@ import {
   updateClient,
   updateContractor,
 } from '@/lib/api';
+import type { CompanyAddressInput } from '@/lib/api/clients.d';
 
 import { fromClient, fromContractor, type Partner, type PartnerKind } from './partners';
 
@@ -27,8 +28,8 @@ export interface PartnerPayload {
   name: string;
   taxId: string;
   termsOfPayment: number | null;
-  addressName: string;
-  addressPostalCodeId: string;
+  /** Authoritative list: entries with `id` are updated, entries without are added, omitted entries are removed. */
+  addresses: CompanyAddressInput[];
   /** New client: its first notification contact; contractor: its email. Ignored when editing a client. */
   email: string;
 }
@@ -39,6 +40,8 @@ export interface SavedPartner {
   id: string;
   name: string;
   partner: Partner | null;
+  /** Set when the addresses were added to an existing partner: the first of them, to pre-select on a shipment. */
+  addressId?: string;
 }
 
 /** Create (no id) or update a partner with today's calls. */
@@ -56,8 +59,7 @@ export function useSavePartner(kind: PartnerKind, id?: string) {
         taxId: payload.taxId,
         // Today's forms send 0 for „no terms”.
         termsOfPayment: payload.termsOfPayment ?? 0,
-        addressName: payload.addressName,
-        addressPostalCodeId: payload.addressPostalCodeId,
+        addresses: payload.addresses,
       };
       if (kind === 'client') {
         if (id) {
@@ -74,6 +76,43 @@ export function useSavePartner(kind: PartnerKind, id?: string) {
       const contractor = { ...base, email: payload.email || undefined };
       const saved = id ? await updateContractor(id, contractor) : await createContractor(contractor);
       return result(saved ? fromContractor(saved) : null);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEY[kind]], type: 'all' }),
+  });
+}
+
+/** Adds addresses to an existing partner (same tax id as the one being created) instead of creating a duplicate. */
+export function useAddAddressesToPartner(kind: PartnerKind) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      partner,
+      added,
+    }: {
+      partner: Partner;
+      added: CompanyAddressInput[];
+    }): Promise<SavedPartner> => {
+      const existingIds = new Set(partner.addresses.map((address) => address.id));
+      const addresses: CompanyAddressInput[] = [
+        ...partner.addresses.map((address) => ({
+          id: address.id,
+          label: address.label,
+          streetName: address.streetName,
+          postalCodeId: address.postalCode?.id ?? '',
+        })),
+        ...added,
+      ];
+      // Only `addresses` is sent: the backend keeps name, tax id, terms and contacts as they are.
+      const saved =
+        kind === 'client'
+          ? fromClient(await updateClient(partner.id, { addresses }))
+          : fromContractor(await updateContractor(partner.id, { addresses }));
+      return {
+        id: partner.id,
+        name: saved.name || partner.name,
+        partner: saved,
+        addressId: saved.addresses.find((address) => !existingIds.has(address.id))?.id,
+      };
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [QUERY_KEY[kind]], type: 'all' }),
   });

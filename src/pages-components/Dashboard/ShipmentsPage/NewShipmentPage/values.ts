@@ -53,7 +53,11 @@ export interface CargoValues {
 export interface ShipmentFormValues {
   externalOrderReference: string;
   clientId: string;
+  /** Picked client address; '' when the client is the tenant or nothing is picked. */
+  clientAddressId: string;
   transportContractorId: string;
+  /** Picked contractor address; '' when the tenant drives or nothing is picked. */
+  transportContractorAddressId: string;
   price: string;
   isAgency: boolean;
   agencyPrice: string;
@@ -152,7 +156,9 @@ export const emptyCargo = (): CargoValues => ({
 export const emptyShipment = (tenant: Tenant): ShipmentFormValues => ({
   externalOrderReference: '',
   clientId: '',
+  clientAddressId: '',
   transportContractorId: tenant.id,
+  transportContractorAddressId: '',
   price: '',
   isAgency: false,
   agencyPrice: '',
@@ -168,14 +174,21 @@ export const emptyShipment = (tenant: Tenant): ShipmentFormValues => ({
  */
 export function withAgency(values: ShipmentFormValues, isAgency: boolean, tenantId: string): ShipmentFormValues {
   if (isAgency) {
+    const nextClientId = values.clientId === tenantId ? '' : values.clientId;
+    const nextContractorId = values.transportContractorId === tenantId ? '' : values.transportContractorId;
     return {
       ...values,
       isAgency,
-      transportContractorId: values.transportContractorId === tenantId ? '' : values.transportContractorId,
-      clientId: values.clientId === tenantId ? '' : values.clientId,
+      clientId: nextClientId,
+      // A client / contractor change wipes the picked address: it belongs to the former party.
+      clientAddressId: nextClientId === values.clientId ? values.clientAddressId : '',
+      transportContractorId: nextContractorId,
+      transportContractorAddressId:
+        nextContractorId === values.transportContractorId ? values.transportContractorAddressId : '',
     };
   }
-  return { ...values, isAgency, transportContractorId: tenantId };
+  // Going back to „vlastiti prijevoz”: the tenant drives, so the contractor address is dropped.
+  return { ...values, isAgency, transportContractorId: tenantId, transportContractorAddressId: '' };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -277,7 +290,9 @@ export async function fromCopy(
   const values: ShipmentFormValues = {
     externalOrderReference: shipment.externalOrderReference || '',
     clientId: shipment.clientId || '',
+    clientAddressId: shipment.clientAddressId || '',
     transportContractorId: shipment.transportContractorId || '',
+    transportContractorAddressId: shipment.transportContractorAddressId || '',
     price: numberText(shipment.price),
     // Today's copy started as an own shipment (the agency switch off).
     isAgency: false,
@@ -299,7 +314,9 @@ export async function fromEdit(
   const values: ShipmentFormValues = {
     externalOrderReference: shipment.externalOrderReference || '',
     clientId: shipment.clientId || '',
+    clientAddressId: shipment.clientAddressId || '',
     transportContractorId: shipment.transportContractorId || '',
+    transportContractorAddressId: shipment.transportContractorAddressId || '',
     price: numberText(shipment.price),
     isAgency: !!shipment.isAgency,
     agencyPrice: numberText(shipment.contractorPrice),
@@ -321,7 +338,9 @@ export async function fromDraft(
   const values: ShipmentFormValues = {
     externalOrderReference: ai.externalOrderReference || '',
     clientId: ai.clientId || '',
+    clientAddressId: ai.clientAddressId || '',
     transportContractorId: ai.transportContractorId || tenant.id,
+    transportContractorAddressId: ai.transportContractorAddressId || '',
     price: numberText(ai.price),
     isAgency: false,
     agencyPrice: '',
@@ -338,6 +357,7 @@ export function aiFieldsOf(values: ShipmentFormValues): Set<string> {
   const fields = new Set<string>();
   if (values.externalOrderReference) fields.add('externalOrderReference');
   if (values.clientId) fields.add('clientId');
+  if (values.clientAddressId) fields.add('clientAddressId');
   if (values.price) fields.add('price');
   if (values.internalNote) fields.add('internalNote');
   if (values.externalNote) fields.add('externalNote');
@@ -381,7 +401,9 @@ export function toShipmentFields(values: ShipmentFormValues): ShipmentFields {
   return {
     externalOrderReference: values.externalOrderReference,
     clientId: values.clientId,
+    clientAddressId: values.clientAddressId,
     transportContractorId: values.transportContractorId,
+    transportContractorAddressId: values.transportContractorAddressId,
     price: parseNumber(values.price),
     internalNote: values.internalNote,
     externalNote: values.externalNote,
@@ -430,9 +452,11 @@ export function fieldKeyOf(path: string | undefined, cargo: CargoValues[]): stri
 export function fieldOrder(values: ShipmentFormValues): string[] {
   return [
     'clientId',
+    'clientAddressId',
     'price',
     'externalOrderReference',
     'transportContractorId',
+    'transportContractorAddressId',
     'agencyPrice',
     'notificationEmails',
     ...values.cargo.flatMap((cargo) =>

@@ -91,6 +91,11 @@ export function getShipmentSchema(tenantId: string) {
           const { isAgency } = this.parent as { isAgency?: boolean };
           return !(isAgency && value === tenantId);
         }),
+      clientAddressId: Yup.string().test('required-when-external', 'Odaberi adresu klijenta.', function (value) {
+        const { clientId } = this.parent as { clientId?: string };
+        if (!clientId || clientId === tenantId) return true;
+        return !!value;
+      }),
       price: Yup.number()
         .typeError('Upiši cijenu.')
         .required('Upiši cijenu.')
@@ -106,6 +111,15 @@ export function getShipmentSchema(tenantId: string) {
           const { isAgency } = this.parent as { isAgency?: boolean };
           return !(isAgency && value === tenantId);
         }),
+      transportContractorAddressId: Yup.string().test(
+        'required-when-external',
+        'Odaberi adresu podvozara.',
+        function (value) {
+          const { transportContractorId } = this.parent as { transportContractorId?: string };
+          if (!transportContractorId || transportContractorId === tenantId) return true;
+          return !!value;
+        }
+      ),
       isAgency: Yup.boolean().optional(),
       agencyPrice: Yup.number()
         .transform((value, original) => (original === '' || original === null ? undefined : value))

@@ -20,22 +20,39 @@ export const fetchPostalCodeData = async (postalCodeId: string) => {
   }
 };
 
-// Function to transform form data into the format defined in types.ts
+/**
+ * Builds the CreateShipmentData body. `tenantId` is used to leave the client / contractor address off the body when
+ * the party is the tenant (backend auto-sets it then); for an external party the id is always sent (required by BE).
+ */
 export const transformFormDataToPayload = (
   formData: ShipmentFields,
-  context?: { draftId?: string }
+  context?: { draftId?: string; tenantId?: string }
 ): Omit<CreateShipmentData, 'id'> => {
-  const { externalOrderReference, clientId, transportContractorId, price, internalNote, externalNote, cargo } =
-    formData;
+  const {
+    externalOrderReference,
+    clientId,
+    clientAddressId,
+    transportContractorId,
+    transportContractorAddressId,
+    price,
+    internalNote,
+    externalNote,
+    cargo,
+  } = formData;
 
   const payload: Partial<Omit<CreateShipmentData, 'id'>> = {};
+  const tenantId = context?.tenantId;
 
   // Only add shipment-level fields that are present in formData. We use `??`
   // rather than `||` for numerics so a legitimate 0 isn't swallowed; the
   // FieldState-style BE patch treats absent fields as untouched.
   if ('externalOrderReference' in formData) payload.externalOrderReference = externalOrderReference ?? '';
   if ('clientId' in formData) payload.clientId = clientId;
+  if (clientId && clientId !== tenantId && clientAddressId) payload.clientAddressId = clientAddressId;
   if ('transportContractorId' in formData) payload.transportContractorId = transportContractorId;
+  if (transportContractorId && transportContractorId !== tenantId && transportContractorAddressId) {
+    payload.transportContractorAddressId = transportContractorAddressId;
+  }
   if ('price' in formData && price !== undefined) payload.price = price;
   if ('internalNote' in formData) payload.internalNote = internalNote ?? '';
   // „Napomena za podvozara” exists on agency shipments only (hidden on own ones; the backend keeps it on the outgoing
@@ -133,16 +150,23 @@ export const transformFormDataToPayload = (
 // splitting happens on the client anymore.
 export const transformFormDataToAgencyPayload = (
   formData: ShipmentFields,
-  context?: { draftId?: string }
+  context?: { draftId?: string; tenantId?: string }
 ): CreateAgencyShipmentData => {
-  const { clientId, transportContractorId, agencyPrice } = formData;
+  const { clientId, clientAddressId, transportContractorId, transportContractorAddressId, agencyPrice } = formData;
+  const tenantId = context?.tenantId;
 
-  return {
-    ...transformFormDataToPayload(formData, context),
+  const base = transformFormDataToPayload(formData, context);
+  const result = {
+    ...base,
     clientId,
     transportContractorId,
-    contractorPrice: agencyPrice,
+    contractorPrice: agencyPrice ?? 0,
   } as CreateAgencyShipmentData;
+  if (clientId && clientId !== tenantId && clientAddressId) result.clientAddressId = clientAddressId;
+  if (transportContractorId && transportContractorId !== tenantId && transportContractorAddressId) {
+    result.transportContractorAddressId = transportContractorAddressId;
+  }
+  return result;
 };
 
 export const getSuggestedNewClient = (draft?: ShipmentDraft): SuggestedNewClient | undefined => {

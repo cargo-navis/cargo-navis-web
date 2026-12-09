@@ -28,6 +28,7 @@ const cargo = (overrides: Fields = {}, metadata: Fields = {}): Fields => ({
 
 const ownShipment = (overrides: Fields = {}): Fields => ({
   clientId: 'cl1',
+  clientAddressId: 'cl1-a1',
   transportContractorId: TENANT_ID,
   price: 1850,
   isAgency: false,
@@ -37,7 +38,13 @@ const ownShipment = (overrides: Fields = {}): Fields => ({
 });
 
 const agencyShipment = (overrides: Fields = {}): Fields =>
-  ownShipment({ isAgency: true, transportContractorId: 'k1', agencyPrice: 1500, ...overrides });
+  ownShipment({
+    isAgency: true,
+    transportContractorId: 'k1',
+    transportContractorAddressId: 'k1-a1',
+    agencyPrice: 1500,
+    ...overrides,
+  });
 
 /** Every error as `path: message`. */
 function errorsOf(values: Fields) {
@@ -101,13 +108,41 @@ describe('getShipmentSchema · shipment', () => {
   });
 });
 
+describe('getShipmentSchema · partner addresses', () => {
+  it('an external client needs an address', () => {
+    expect(errorsOf(ownShipment({ clientAddressId: '' }))).toEqual(['clientAddressId: Odaberi adresu klijenta.']);
+  });
+
+  it('an external contractor needs an address', () => {
+    expect(errorsOf(agencyShipment({ transportContractorAddressId: '' }))).toEqual([
+      'transportContractorAddressId: Odaberi adresu podvozara.',
+    ]);
+  });
+
+  it('the tenant needs no address (the backend sets its own)', () => {
+    expect(errorsOf(ownShipment({ transportContractorAddressId: '' }))).toEqual([]);
+    expect(
+      errorsOf(
+        ownShipment({
+          clientId: TENANT_ID,
+          clientAddressId: '',
+          transportContractorId: 'k1',
+          transportContractorAddressId: 'k1-a1',
+        })
+      )
+    ).toEqual([]);
+  });
+});
+
 describe('getShipmentSchema · own shipment vs agency', () => {
   it('own shipment: the tenant is the contractor or the client', () => {
-    expect(errorsOf(ownShipment({ clientId: TENANT_ID, transportContractorId: 'k1' }))).toEqual([]);
+    expect(
+      errorsOf(ownShipment({ clientId: TENANT_ID, transportContractorId: 'k1', transportContractorAddressId: 'k1-a1' }))
+    ).toEqual([]);
   });
 
   it('own shipment: the tenant must take part', () => {
-    expect(errorsOf(ownShipment({ transportContractorId: 'k1' }))).toEqual([
+    expect(errorsOf(ownShipment({ transportContractorId: 'k1', transportContractorAddressId: 'k1-a1' }))).toEqual([
       'clientId: Tvoja tvrtka mora biti klijent ili podvozar.',
     ]);
   });

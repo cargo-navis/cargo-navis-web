@@ -13,6 +13,7 @@ import { Icon } from '@/ui';
 
 import { formatEuro, formatNumber, getMargin } from '../shared/format';
 import { STATUS_TEXT } from '../shared/tones';
+import { CompanyAddressCombobox } from './CompanyAddressCombobox';
 import {
   AiMark,
   ChoiceCards,
@@ -28,9 +29,35 @@ import { fieldDomId, parseNumber, withAgency } from './values';
 
 /** Shipment fields (lab /nalog-form `NalogFields`): client, price, external ref, KAN-112 recipients, „Tko vozi?”. */
 export function ShipmentFormFields({ onNewClient, onNewContractor }: { onNewClient(): void; onNewContractor(): void }) {
-  const { values, set, errorOf, touch, clients } = useShipmentForm();
+  const { values, set, errorOf, touch, clients, tenantId } = useShipmentForm();
   const clientError = errorOf('clientId');
+  const addressError = errorOf('clientAddressId');
   const priceError = errorOf('price');
+  const client = clients.find((item) => item.id === values.clientId);
+  const clientIsTenant = values.clientId === tenantId;
+  const clientAddresses = client?.addresses ?? [];
+
+  // Auto-pick an address whenever the picked client changes: suggested first, then the only address, then nothing.
+  // With a single address the field stays hidden, so the form looks like it did before multiple addresses.
+  React.useEffect(() => {
+    if (!values.clientId || clientIsTenant) {
+      if (values.clientAddressId) set({ clientAddressId: '' });
+      return;
+    }
+    if (!client) return;
+    const stillValid =
+      values.clientAddressId && client.addresses.some((address) => address.id === values.clientAddressId);
+    if (stillValid) return;
+    const next =
+      client.suggestedAddressId && client.addresses.find((address) => address.id === client.suggestedAddressId)
+        ? client.suggestedAddressId
+        : client.addresses.length === 1
+          ? client.addresses[0].id
+          : '';
+    if (next !== values.clientAddressId) set({ clientAddressId: next }, 'clientAddressId');
+    // The effect follows the picked client; its address list is stable per client.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.clientId, clientIsTenant, client?.addresses.length, client?.suggestedAddressId]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -53,6 +80,29 @@ export function ShipmentFormFields({ onNewClient, onNewContractor }: { onNewClie
             <FieldLink onClick={onNewClient}>+ Novi klijent</FieldLink>
           </div>
         </Field>
+        {!!client && !clientIsTenant && clientAddresses.length === 0 && (
+          <Field className="sm:col-span-2" data-invalid>
+            <Label htmlFor={fieldDomId('clientAddressId')}>Adresa klijenta</Label>
+            <ErrorText>{`${client.name} nema adresu. Dodaj je na stranici klijenta pa spremi nalog.`}</ErrorText>
+          </Field>
+        )}
+        {!!client && !clientIsTenant && clientAddresses.length > 1 && (
+          <Field className="sm:col-span-2" data-invalid={addressError ? true : undefined}>
+            <Label field="clientAddressId" htmlFor={fieldDomId('clientAddressId')}>
+              Adresa klijenta
+            </Label>
+            <CompanyAddressCombobox
+              addresses={clientAddresses}
+              id={fieldDomId('clientAddressId')}
+              invalid={!!addressError}
+              placeholder="Odaberi adresu klijenta"
+              value={values.clientAddressId}
+              onBlur={() => touch('clientAddressId')}
+              onChange={(clientAddressId) => set({ clientAddressId }, 'clientAddressId')}
+            />
+            <ErrorText>{addressError}</ErrorText>
+          </Field>
+        )}
         <Field data-invalid={priceError ? true : undefined}>
           <Label field="price" htmlFor={fieldDomId('price')}>
             Cijena
@@ -88,10 +138,36 @@ export function ShipmentFormFields({ onNewClient, onNewContractor }: { onNewClie
 function AgencyFields({ onNewContractor }: { onNewContractor(): void }) {
   const { values, set, errorOf, touch, contractors, tenantId } = useShipmentForm();
   const contractorError = errorOf('transportContractorId');
+  const addressError = errorOf('transportContractorAddressId');
   const priceError = errorOf('agencyPrice');
   const price = parseNumber(values.price);
   const contractorPrice = parseNumber(values.agencyPrice);
   const { earnings, percent, isLoss } = getMargin(price ?? 0, contractorPrice ?? 0);
+  const contractor = contractors.find((item) => item.id === values.transportContractorId);
+  const contractorIsTenant = values.transportContractorId === tenantId;
+  const contractorAddresses = contractor?.addresses ?? [];
+
+  // Auto-pick the contractor's address, mirror of the client effect above.
+  React.useEffect(() => {
+    if (!values.transportContractorId || contractorIsTenant) {
+      if (values.transportContractorAddressId) set({ transportContractorAddressId: '' });
+      return;
+    }
+    if (!contractor) return;
+    const stillValid =
+      values.transportContractorAddressId &&
+      contractor.addresses.some((address) => address.id === values.transportContractorAddressId);
+    if (stillValid) return;
+    const next =
+      contractor.suggestedAddressId &&
+      contractor.addresses.find((address) => address.id === contractor.suggestedAddressId)
+        ? contractor.suggestedAddressId
+        : contractor.addresses.length === 1
+          ? contractor.addresses[0].id
+          : '';
+    if (next !== values.transportContractorAddressId) set({ transportContractorAddressId: next });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.transportContractorId, contractorIsTenant, contractor?.addresses.length, contractor?.suggestedAddressId]);
 
   return (
     <>
@@ -125,6 +201,27 @@ function AgencyFields({ onNewContractor }: { onNewContractor(): void }) {
               <FieldLink onClick={onNewContractor}>+ Novi podvozar</FieldLink>
             </div>
           </Field>
+          {!!contractor && !contractorIsTenant && contractorAddresses.length === 0 && (
+            <Field data-invalid>
+              <Label htmlFor={fieldDomId('transportContractorAddressId')}>Adresa podvozara</Label>
+              <ErrorText>{`${contractor.name} nema adresu. Dodaj je na stranici podvozara pa spremi nalog.`}</ErrorText>
+            </Field>
+          )}
+          {!!contractor && !contractorIsTenant && contractorAddresses.length > 1 && (
+            <Field data-invalid={addressError ? true : undefined}>
+              <Label htmlFor={fieldDomId('transportContractorAddressId')}>Adresa podvozara</Label>
+              <CompanyAddressCombobox
+                addresses={contractorAddresses}
+                id={fieldDomId('transportContractorAddressId')}
+                invalid={!!addressError}
+                placeholder="Odaberi adresu podvozara"
+                value={values.transportContractorAddressId}
+                onBlur={() => touch('transportContractorAddressId')}
+                onChange={(transportContractorAddressId) => set({ transportContractorAddressId })}
+              />
+              <ErrorText>{addressError}</ErrorText>
+            </Field>
+          )}
           <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field data-invalid={priceError ? true : undefined}>
               <Label htmlFor={fieldDomId('agencyPrice')}>Cijena podvozara</Label>

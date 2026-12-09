@@ -28,8 +28,7 @@ test.describe('Clients', () => {
     expect(fakeApi.calls('POST', '/api/clients')[0].body).toMatchObject({
       name: VIES.ledo.name,
       taxId: `HR${VIES.ledo.number}`,
-      addressName: VIES.ledo.street,
-      addressPostalCodeId: postalCode('10000').id,
+      addresses: [{ label: null, streetName: VIES.ledo.street, postalCodeId: postalCode('10000').id }],
       notificationEmails: [],
     });
   });
@@ -54,6 +53,22 @@ test.describe('Clients', () => {
     expect(fakeApi.calls('PUT', `/api/clients/${CLIENT.kras}`)[0].body).toMatchObject({
       name: 'Kraš prehrambena industrija d.d.',
     });
+  });
+
+  test('a known tax id adds the address to that client instead of a duplicate', async ({ page, fakeApi }) => {
+    await page.goto('/dashboard/clients/new');
+    await page.getByLabel('Naziv tvrtke').fill('Podravka skladište');
+    await page.getByLabel('Porezni broj').fill('18928523252');
+    await page.getByLabel('Ulica i broj').fill('Danica 5');
+    await expect(page.getByText('Klijent s ovim poreznim brojem već postoji')).toBeVisible();
+    await pick(page, page.getByRole('combobox', { name: 'Poštanski broj i mjesto' }), '48000', /48000\s*Koprivnica/);
+    await page.getByRole('button', { name: 'Dodaj na Podravka d.d.' }).click();
+
+    await expectToast(page, 'Adresa dodana: Podravka d.d.');
+    expect(fakeApi.calls('POST', '/api/clients')).toHaveLength(0);
+    const { addresses } = fakeApi.calls('PUT', `/api/clients/${CLIENT.podravka}`)[0].body;
+    expect(addresses).toHaveLength(2);
+    expect(addresses[1]).toMatchObject({ streetName: 'Danica 5', postalCodeId: postalCode('48000').id });
   });
 
   test('contacts: add one for every new shipment', async ({ page, fakeApi }) => {
@@ -109,7 +124,7 @@ test.describe('Contractors', () => {
       name: 'Cesta d.o.o.',
       taxId: 'HR12312312312',
       termsOfPayment: 15,
-      addressPostalCodeId: postalCode('51000').id,
+      addresses: [expect.objectContaining({ postalCodeId: postalCode('51000').id })],
     });
   });
 
