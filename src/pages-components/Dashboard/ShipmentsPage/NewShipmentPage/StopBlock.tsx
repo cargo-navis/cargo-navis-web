@@ -235,6 +235,7 @@ function StopDialog({
   onClose(): void;
 }) {
   const meta = KIND[kind];
+  const { values } = useShipmentForm();
   const [initial, setInitial] = React.useState<StopValues>(() => stop ?? emptyStop());
   const [draft, setDraft] = React.useState<StopValues>(initial);
   const [touched, setTouched] = React.useState<Partial<Record<keyof StopErrors, boolean>>>({});
@@ -248,6 +249,38 @@ function StopDialog({
 
   const setAddress = (patch: Partial<StopValues['address']>) =>
     setDraft((current) => ({ ...current, address: { ...current.address, ...patch } }));
+
+  // Addresses already on other cargo stops of this shipment: one click copies the address only (street, country, postal),
+  // leaving company, date, reference and note for the user. Duplicates of the same address are offered once, and the
+  // current draft's address is left out.
+  const addressSuggestions = React.useMemo(() => {
+    const seen = new Set<string>();
+    return values.cargo.flatMap((otherCargo) =>
+      (['loading', 'unloading'] as const).flatMap((otherKind) => {
+        if (otherCargo.key === cargo.key && otherKind === kind) return [];
+        const other = otherCargo[otherKind];
+        if (!other?.address.streetName || !other.address.postalCodeId.value) return [];
+        const key = `${other.address.streetName}|${other.address.postalCodeId.value}`;
+        if (seen.has(key)) return [];
+        if (
+          draft.address.streetName === other.address.streetName &&
+          draft.address.postalCodeId.value === other.address.postalCodeId.value
+        )
+          return [];
+        seen.add(key);
+        const { postalCode, placeName } = postalParts(other.address.postalCodeId.label);
+        return [
+          {
+            key,
+            streetName: other.address.streetName,
+            countryCode: other.address.countryCode,
+            postalCodeId: other.address.postalCodeId,
+            label: `${other.address.streetName} · ${postalCode}${placeName ? ` ${placeName}` : ''}`,
+          },
+        ];
+      })
+    );
+  }, [values.cargo, cargo.key, kind, draft.address.streetName, draft.address.postalCodeId.value]);
 
   // A postal code without a country (AI drafts): take the country from the postal code, so the search works too.
   const missingCountryFor = !draft.address.countryCode ? draft.address.postalCodeId.value : undefined;
@@ -313,6 +346,28 @@ function StopDialog({
                 onBlur={leave('street')}
                 onChange={(event) => setAddress({ streetName: event.target.value })}
               />
+              {addressSuggestions.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {addressSuggestions.map((suggestion) => (
+                    <Button
+                      className="text-muted-foreground"
+                      key={suggestion.key}
+                      size="xs"
+                      type="button"
+                      variant="ghost"
+                      onClick={() =>
+                        setAddress({
+                          streetName: suggestion.streetName,
+                          countryCode: suggestion.countryCode,
+                          postalCodeId: suggestion.postalCodeId,
+                        })
+                      }
+                    >
+                      <Icon data-icon="inline-start" icon="IconCopy" size="xs" /> {suggestion.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <ErrorText>{show('street')}</ErrorText>
             </Field>
             <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
